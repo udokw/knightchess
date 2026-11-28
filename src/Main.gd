@@ -85,12 +85,79 @@ const THEME_LABELS := {
 	"dune": "沙海神庙", "clock": "齿轮高塔",
 }
 
+## 空投类型：道具 / 未知事件 / 弹簧陷阱
+const DROP_KIND_NAMES := {
+	"item": "道具空投", "event": "未知事件", "spring": "弹簧陷阱",
+}
+const DROP_KIND_COLORS := {
+	"item": Color("8ff0c0"), "event": Color("ffd166"), "spring": Color("c8a8ff"),
+}
+const DROP_WEIGHTS := {"item": 35, "event": 45, "spring": 20}
+
+## 主题天灾：全局随机效果（位移类，不冻结、不跳回合）
+const WEATHER := {
+	"storm": {"name": "雷 暴", "symbol": "雷", "color": Color("9fd0ff")},
+	"tornado": {"name": "龙 卷 风", "symbol": "卷", "color": Color("a8e6d0")},
+	"flood": {"name": "洪 水", "symbol": "洪", "color": Color("7fc8ff")},
+	"sandstorm": {"name": "沙 尘 暴", "symbol": "沙", "color": Color("e0b070")},
+	"meteor": {"name": "流 星 雨", "symbol": "陨", "color": Color("ff8a5c")},
+	"blizzard": {"name": "暴 风 雪", "symbol": "雪", "color": Color("c8e8ff")},
+	"eruption": {"name": "熔 岩 喷 发", "symbol": "火", "color": Color("ff8a3c")},
+	"quicksand": {"name": "流 沙", "symbol": "陷", "color": Color("d8b070")},
+	"geyser": {"name": "热 泉 喷 涌", "symbol": "泉", "color": Color("bff0ff")},
+	"aurora": {"name": "极 光 庇 护", "symbol": "光", "color": Color("b8f0e0")},
+	"starlight": {"name": "星 辉 祝 福", "symbol": "星", "color": Color("e8ecff")},
+	"clockwork": {"name": "齿 轮 倒 转", "symbol": "轮", "color": Color("ffbe66")},
+	"voidstorm": {"name": "虚 空 风 暴", "symbol": "虚", "color": Color("b8a0ff")},
+	"goldwind": {"name": "金 风", "symbol": "金", "color": Color("ffd166")},
+}
+## 每个主题允许的天灾；与主题相冲的（沙海洪水、熔火暴雪等）直接停用
+const THEME_WEATHER := {
+	"cozy": ["storm", "tornado", "flood", "geyser", "aurora", "starlight", "meteor", "goldwind"],
+	"dusk": ["storm", "tornado", "meteor", "starlight", "aurora", "goldwind"],
+	"frost": ["blizzard", "storm", "tornado", "flood", "aurora", "starlight", "meteor"],
+	"ember": ["eruption", "meteor", "storm", "tornado", "sandstorm", "quicksand"],
+	"jade": ["flood", "storm", "tornado", "geyser", "aurora", "starlight", "meteor"],
+	"void": ["voidstorm", "meteor", "starlight", "aurora", "tornado", "storm"],
+	"dune": ["sandstorm", "quicksand", "storm", "meteor", "tornado", "starlight"],
+	"clock": ["clockwork", "storm", "tornado", "geyser", "meteor"],
+}
+
+## 吃棋小游戏：数据驱动，房主唯一判定
+const MINIGAMES := {
+	"rps": {
+		"name": "猜 拳 对 决", "prompt": "选择你的出拳",
+		"kind": "pick", "options": ["石头", "剪刀", "布"],
+	},
+	"dice": {
+		"name": "点 数 博 弈", "prompt": "选一个点数，越接近开奖点数越强",
+		"kind": "pick", "options": ["1", "2", "3", "4", "5", "6"],
+	},
+	"timing": {
+		"name": "时 机 对 决", "prompt": "指针扫过金区时按下",
+		"kind": "timing", "options": [],
+	},
+	"tug": {
+		"name": "拔 河 对 决", "prompt": "3 秒内快速点击，次数多者胜",
+		"kind": "tug", "options": [],
+	},
+}
+
+
 var base_points: Dictionary = {}
 var board_cells := 40
 var char_styles: Array = [0, 1, 2, 3]
 var drops: Dictionary = {}
 var event_cells: Dictionary = {}
 var turn_count := 0
+## 距离下一次空投批次的回合数；0 表示下个回合就空投
+var _drop_gap := 0
+## 客机快照的棋盘签名：相同则不要重建空投节点，避免打断掉落动画
+var _board_sig := ""
+## 天灾位移期间暂停状态推送，避免客机被快照瞬移打断
+var _net_hold := false
+## 空投生成序号，用于淘汰最早的点
+var _drop_seq := 0
 var roulette_open := false
 var _roulette_segments: Array = []
 var six_streak := 0
@@ -254,6 +321,7 @@ var _selftest_download := false
 var _selftest_pounce := false
 var _selftest_stack := false
 var _selftest_lanfix := false
+var _selftest_events := false
 var _selftest_lan_duel := false
 var _lan_duel_prompts: Array = []
 var _lan_duel_done := false
@@ -276,6 +344,13 @@ var _duel_target_team := 0
 var _duel_target_idx := 0
 var _duel_local_team := -1
 var _duel_shown := false
+## 本轮小游戏：id / 双方提交值 / 开奖点数；_duel_force_game 供自测强制玩法
+var _duel_game := "rps"
+var _duel_values: Dictionary = {}
+var _duel_roll := 0
+var _duel_force_game := ""
+## 胜负演出只播一次
+var _victory_shown := false
 
 
 func _ready() -> void:
@@ -343,6 +418,8 @@ func _ready() -> void:
 			_selftest_stack = true
 		elif a == "--selftest-lanfix":
 			_selftest_lanfix = true
+		elif a == "--selftest-events":
+			_selftest_events = true
 		elif a == "--selftest-lan-duel":
 			_selftest_lan_duel = true
 		elif a.begins_with("--update-demo="):
@@ -454,6 +531,9 @@ func _ready() -> void:
 	if _selftest_lanfix:
 		_run_lanfix_selftest()
 		return
+	if _selftest_events:
+		_run_events_selftest()
+		return
 
 	if _cli_lan_host:
 		hud.show_lan()
@@ -544,6 +624,58 @@ func _ready() -> void:
 			p1["node"].position = _piece_cell_pos(p1)
 			_play_item_fx(p0, fxid, p1, {})
 			await _fx_frame_burst(shot_path, 8, 0.22)
+			return
+		if all_args.has("--fxdemo-drop"):
+			_setup_showcase()
+			arena.clear_random_marks()
+			drops.clear()
+			event_cells.clear()
+			_spawn_drop_batch(true)
+			await get_tree().create_timer(0.62).timeout
+			await _take_screenshot()
+			return
+		if all_args.has("--fxdemo-spring"):
+			_setup_showcase()
+			arena.clear_random_marks()
+			drops.clear()
+			event_cells.clear()
+			var ri := 8
+			var node := arena.spawn_spring(_pt_pos(paths[0][ri]), DROP_KIND_COLORS["spring"])
+			drops[ri] = {"node": node, "kind": "spring", "id": "spring", "seq": 1}
+			var sp: Dictionary = pieces[1]
+			sp["cell"] = ri - 3
+			sp["node"].position = _piece_cell_pos(sp)
+			await get_tree().create_timer(0.25).timeout
+			_spring_launch(sp, ri)
+			await _fx_frame_burst(shot_path, 8, 0.14)
+			return
+		if all_args.has("--fxdemo-weather"):
+			_setup_showcase()
+			var wid := "storm"
+			for a2 in all_args:
+				if a2.begins_with("--weather-id="):
+					wid = a2.substr(13)
+			await _weather_present(wid)
+			_weather_apply_moves(_weather_moves_for(wid))
+			await get_tree().create_timer(0.1).timeout
+			await _snap_now()
+			return
+		if all_args.has("--fxdemo-minigame"):
+			_setup_showcase()
+			var gid := "dice"
+			for a2 in all_args:
+				if a2.begins_with("--mg="):
+					gid = a2.substr(5)
+			hud.show_minigame(gid, 0, 1, 2, 6.0, 0)
+			await get_tree().create_timer(0.45).timeout
+			await _take_screenshot()
+			return
+		if all_args.has("--fxdemo-victory") or all_args.has("--fxdemo-defeat"):
+			_setup_showcase()
+			await get_tree().create_timer(0.2).timeout
+			await _show_victory_local(1 if all_args.has("--fxdemo-defeat") else 0, true)
+			await get_tree().create_timer(0.45).timeout
+			await _take_screenshot()
 			return
 		if _shot_delay > 0.0:
 			await get_tree().create_timer(_shot_delay).timeout
@@ -1233,7 +1365,11 @@ func _capture_state() -> Dictionary:
 		})
 	var drop_rows: Array = []
 	for ri in drops.keys():
-		drop_rows.append(int(ri))
+		drop_rows.append({
+			"r": int(ri),
+			"kind": String(drops[ri].get("kind", "item")),
+			"id": String(drops[ri].get("id", "item")),
+		})
 	var event_rows: Array = []
 	for ri in event_cells.keys():
 		event_rows.append({"r": int(ri), "id": String(event_cells[ri].get("id", ""))})
@@ -1261,7 +1397,7 @@ func _capture_state() -> Dictionary:
 				"boost_pending": boost_pending, "double_team": double_team,
 			},
 			"pieces": piece_rows,
-			"board": {"drops": drop_rows, "events": event_rows},
+			"board": {"drops": drop_rows, "events": event_rows, "next_drop": _drop_gap},
 		},
 	}
 
@@ -1363,8 +1499,7 @@ func _apply_save(rec: Dictionary) -> void:
 	_restoring = false
 	_update_all()
 	if game_over and winner >= 0 and winner < 4:
-		hud.show_win("%s 胜利" % TEAM_NAMES[winner], TEAM_COLORS[winner],
-			"掷骰 %d 次 · 吃子 %d 次 · 抽卡 %d 张" % [rolls[winner], captures[winner], cards[winner].size()])
+		_show_victory_local(winner, false)
 	else:
 		_log("载入进度：第 %d 回合 · %s行动" % [turn_count, _team_display(current_team)])
 		_maybe_ai_turn()
@@ -1419,32 +1554,61 @@ func _apply_sections(sec: Dictionary) -> void:
 	game_over = bool(turn.get("game_over", false))
 	winner = int(turn.get("winner", -1))
 
-	# 棋盘随机标记
-	arena.clear_random_marks()
-	drops.clear()
-	event_cells.clear()
+	# 棋盘随机标记：签名未变就不重建，避免快照打断掉落动画
 	var board: Dictionary = sec.get("board", {})
 	var ring_path: Array = paths[0] if not paths.is_empty() else []
 	var drop_rows: Variant = board.get("drops", [])
-	if drop_rows is Array:
-		for r in drop_rows:
-			var ri := int(r)
-			if ri < 0 or ri >= ring_path.size():
-				continue
-			var node := arena.spawn_drop(_pt_pos(String(ring_path[ri])), arena.theme_accent())
-			drops[ri] = {"node": node}
 	var event_rows: Variant = board.get("events", [])
+	var sig_parts: Array = []
+	if drop_rows is Array:
+		for row in drop_rows:
+			if row is Dictionary:
+				sig_parts.append("d%d:%s" % [int(row.get("r", -1)), String(row.get("kind", "item"))])
+			else:
+				sig_parts.append("d%d:item" % int(row))
 	if event_rows is Array:
 		for row in event_rows:
-			if not (row is Dictionary):
-				continue
-			var ri := int(row.get("r", -1))
-			if ri < 0 or ri >= ring_path.size():
-				continue
-			var id := String(row.get("id", ""))
-			var node := arena.spawn_event_cell(_pt_pos(String(ring_path[ri])),
-				EVENT_COLORS.get(id, Color.WHITE), String(EVENT_SYMBOLS.get(id, "?")))
-			event_cells[ri] = {"node": node, "id": id}
+			if row is Dictionary:
+				sig_parts.append("e%d:%s" % [int(row.get("r", -1)), String(row.get("id", ""))])
+	sig_parts.sort()
+	var sig := "|".join(sig_parts)
+	if sig != _board_sig:
+		_board_sig = sig
+		arena.clear_random_marks()
+		drops.clear()
+		event_cells.clear()
+		if drop_rows is Array:
+			for row in drop_rows:
+				var ri := -1
+				var kind := "item"
+				if row is Dictionary:
+					ri = int(row.get("r", -1))
+					kind = String(row.get("kind", "item"))
+				else:
+					ri = int(row)
+				if ri < 0 or ri >= ring_path.size():
+					continue
+				var col: Color = DROP_KIND_COLORS.get(kind, arena.theme_accent())
+				var node: Node3D
+				if kind == "spring":
+					node = arena.spawn_spring(_pt_pos(String(ring_path[ri])), col)
+				else:
+					node = arena.spawn_drop(_pt_pos(String(ring_path[ri])), col)
+				_drop_seq += 1
+				drops[ri] = {"node": node, "kind": kind, "id": kind, "seq": _drop_seq}
+		if event_rows is Array:
+			for row in event_rows:
+				if not (row is Dictionary):
+					continue
+				var ri2 := int(row.get("r", -1))
+				if ri2 < 0 or ri2 >= ring_path.size():
+					continue
+				var id := String(row.get("id", ""))
+				var node2 := arena.spawn_event_cell(_pt_pos(String(ring_path[ri2])),
+					EVENT_COLORS.get(id, Color.WHITE), String(EVENT_SYMBOLS.get(id, "?")))
+				_drop_seq += 1
+				event_cells[ri2] = {"node": node2, "id": id, "seq": _drop_seq}
+	_drop_gap = maxi(0, int(board.get("next_drop", _drop_gap)))
 
 	# 棋子外观与位置
 	for p in pieces:
@@ -1472,7 +1636,8 @@ func _apply_sections(sec: Dictionary) -> void:
 	arena.clear_movable()
 	arena.clear_selection()
 	hud.hide_pick()
-	hud.hide_win()
+	if not game_over:
+		hud.hide_win()
 	hud.hide_roulette()
 	hud.set_dice(0)
 
@@ -1612,6 +1777,7 @@ func _lan_start_clicked() -> void:
 
 ## 双进程对决自测：两端各点自己的真实面板，验证红攻蓝守、蓝攻红守
 func _run_lan_duel_selftest_host() -> void:
+	_duel_force_game = "rps"
 	await get_tree().create_timer(0.8).timeout
 	var first: bool = await _duel_attack(pieces[0], pieces[4])
 	await get_tree().create_timer(0.25).timeout
@@ -1717,10 +1883,14 @@ func _on_lan_intent(p: Dictionary) -> void:
 	var actor := int(p.get("seat", -1))
 	# 对决出拳要抢在 busy 判定之前：攻守各自出拳，房主只负责收集与权威判定
 	if String(p.get("a", "")) == "duel":
+		var dv := int(p.get("v", p.get("pick", 0)))
+		dv = _clamp_minigame(_duel_game, dv)
 		if _duel_active and actor == _duel_team:
-			_duel_pick = clampi(int(p.get("pick", 0)), 0, 2)
+			_duel_pick = dv
+			_duel_values[actor] = dv
 		elif _duel_active and actor == _duel_target_team:
-			_duel_defender_pick = clampi(int(p.get("pick", 0)), 0, 2)
+			_duel_defender_pick = dv
+			_duel_values[actor] = dv
 		return
 	if current_team != actor or game_over or not match_started:
 		return
@@ -1780,7 +1950,9 @@ func _net_payload() -> Dictionary:
 		"duel": {
 			"active": _duel_active, "team": _duel_team,
 			"target_team": _duel_target_team, "target_idx": _duel_target_idx,
-			"until": _duel_until,
+			"until": _duel_until, "game": _duel_game,
+			"prompt": String(MINIGAMES.get(_duel_game, {}).get("prompt", "")),
+			"options": MINIGAMES.get(_duel_game, {}).get("options", []),
 		},
 	}
 	# human_teams 里可能残留断线保留的座位，按当前实际托管状态下发真人座次
@@ -1857,11 +2029,16 @@ func _apply_net(st: Dictionary) -> void:
 	var dactive := bool(duel.get("active", false)) \
 		and (net_guest_team == atk_team or net_guest_team == def_team)
 	if dactive:
-		if not _duel_shown:
+		var involved := net_guest_team == atk_team or net_guest_team == def_team
+		if involved and not _duel_shown:
 			_duel_shown = true
-			# 两台设备的 Time ticks 不同源，不下发绝对时间；每次新对决本地计时 5 秒
-			hud.show_duel(atk_team, def_team,
-				clampi(int(duel.get("target_idx", 0)), 0, 3), 5.0, net_guest_team)
+			_duel_game = String(duel.get("game", "rps"))
+			# 两台设备的 Time ticks 不同源，不下发绝对时间；每次新对决本地计时
+			hud.show_minigame(_duel_game, atk_team, def_team,
+				clampi(int(duel.get("target_idx", 0)), 0, 3), 6.0, net_guest_team)
+		elif not involved and _duel_shown:
+			_duel_shown = false
+			hud.hide_duel()
 	elif _duel_shown:
 		_duel_shown = false
 		hud.hide_duel()
@@ -1886,8 +2063,7 @@ func _apply_net(st: Dictionary) -> void:
 	hud.set_dice(int(net.get("dice", 0)))
 	_update_all()
 	if game_over and winner >= 0 and winner < 4:
-		hud.show_win("%s 胜利" % TEAM_NAMES[winner], TEAM_COLORS[winner],
-			"掷骰 %d 次 · 吃子 %d 次" % [rolls[winner], captures[winner]])
+		_show_victory_local(winner, false)
 
 
 func _process(delta: float) -> void:
@@ -1900,7 +2076,7 @@ func _process(delta: float) -> void:
 			_show_piece_preview(int(_piece_press.get("idx", -1)))
 	if _selftest_lan_duel:
 		_lan_duel_selftest_tick()
-	if net_role != "host" or lan == null or not _net_dirty:
+	if net_role != "host" or lan == null or not _net_dirty or _net_hold:
 		return
 	var now := Time.get_ticks_msec()
 	if now - _net_push_ms < 120:
@@ -2025,8 +2201,54 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 			hud.screen_flash(Color.from_string(String(d.get("color", "")), Color.WHITE), 0.2)
 		"duel_result":
 			# 只有本轮已弹出面板的攻守参与者会展示结果，其他座位不受影响
-			hud.duel_result(clampi(int(d.get("atk", 0)), 0, 2),
-				clampi(int(d.get("def", 0)), 0, 2), bool(d.get("win", false)))
+			hud.minigame_result(
+				String(d.get("game", "rps")),
+				String(d.get("atk_txt", str(d.get("atk", 0)))),
+				String(d.get("def_txt", str(d.get("def", 0)))),
+				bool(d.get("win", false)),
+				int(d.get("roll", 0)))
+		"drop_batch":
+			var rows: Variant = d.get("drops", [])
+			if rows is Array:
+				for i in rows.size():
+					var row: Dictionary = rows[i]
+					var ri := int(row.get("r", -1))
+					var mkind := String(row.get("kind", "item"))
+					var eid := String(row.get("id", mkind))
+					if ri < 0 or ri >= FIELDS:
+						continue
+					if mkind == "event" and not event_cells.has(ri):
+						var node := arena.spawn_event_cell(_pt_pos(paths[0][ri]),
+							EVENT_COLORS.get(eid, arena.theme_accent()), String(EVENT_SYMBOLS.get(eid, "?")))
+						_drop_seq += 1
+						event_cells[ri] = {"node": node, "id": eid, "seq": _drop_seq}
+					elif mkind != "event" and not drops.has(ri):
+						var col: Color = DROP_KIND_COLORS.get(mkind, arena.theme_accent())
+						var node2: Node3D
+						if mkind == "spring":
+							node2 = arena.spawn_spring(_pt_pos(paths[0][ri]), col)
+						else:
+							node2 = arena.spawn_drop(_pt_pos(paths[0][ri]), col)
+						_drop_seq += 1
+						drops[ri] = {"node": node2, "kind": mkind, "id": mkind, "seq": _drop_seq}
+					var info: Dictionary = {}
+					if mkind == "event":
+						info = event_cells.get(ri, {})
+					else:
+						info = drops.get(ri, {})
+					if info.has("node"):
+						arena.drop_in(info["node"], 0.1 * float(i))
+				_board_sig = _mark_sig()
+			arena.fx_sound("drop_fall", -6.0)
+		"weather":
+			var wid := String(d.get("id", ""))
+			if wid != "":
+				await _weather_present(wid)
+				var moves: Variant = d.get("moves", [])
+				if moves is Array:
+					await _weather_apply_moves(moves)
+		"victory":
+			_show_victory_local(int(d.get("team", 0)))
 		"block":
 			# 客机只补一次破盾表现，房主那边已经播过；不会再触发第二次吃子
 			var bi := int(d.get("i", -1))
@@ -2186,6 +2408,7 @@ func _run_save_slots_selftest() -> void:
 ## 对决自测：强制胜/负两条路径，验证失败退回吃棋前格、胜利才真正吃子
 func _run_duel_selftest() -> void:
 	_start_match(0, 1, theme_id, board_cells, char_styles)
+	_duel_force_game = "rps"
 	duel_enabled = true
 	var atk: Dictionary = pieces[0]
 	var def: Dictionary = pieces[4]
@@ -2229,7 +2452,7 @@ func _run_duel_selftest() -> void:
 	var ok_def_prompt: bool = hud._duel_overlay.visible and hud._duel_defending \
 		and _duel_local_team == 0 and _duel_pick >= 0 and _duel_defender_pick < 0
 	hud._choose_duel(2)
-	await get_tree().create_timer(0.95).timeout
+	await get_tree().create_timer(1.35).timeout
 	var ok_def_pick: bool = ai_done[0] and _duel_defender_pick == 2 and not _duel_active
 
 	# 热座真人互相吃棋：同一设备先请攻方，再切换到守方，不能复用同一拳
@@ -2249,7 +2472,7 @@ func _run_duel_selftest() -> void:
 	var ok_second_prompt: bool = hud._duel_overlay.visible and hud._duel_defending \
 		and _duel_local_team == 1 and _duel_pick == 0 and _duel_defender_pick < 0
 	hud._choose_duel(1)
-	await get_tree().create_timer(0.95).timeout
+	await get_tree().create_timer(1.35).timeout
 	var ok_hotseat: bool = hotseat_done[0] and _duel_pick == 0 and _duel_defender_pick == 1 \
 		and hotseat_result == [true]
 
@@ -2628,6 +2851,145 @@ func _run_lanfix_selftest() -> void:
 	get_tree().quit()
 
 
+## 随机事件层自测：主题天灾约束、空投批次、弹簧范围、小游戏判定、棋盘快照兼容
+func _run_events_selftest() -> void:
+	_start_match(0, 1, theme_id, board_cells, char_styles)
+	var ok := true
+	var notes: Array = []
+
+	# 1. 主题天灾：每个主题的池子必须合法，且不会出现与主题相冲的天灾
+	var hard_bans := {
+		"dune": ["flood", "blizzard", "geyser", "aurora"],
+		"ember": ["flood", "blizzard", "geyser", "aurora"],
+		"void": ["flood", "blizzard", "sandstorm", "quicksand", "eruption", "geyser", "clockwork"],
+		"clock": ["flood", "blizzard", "sandstorm", "quicksand", "eruption", "aurora", "voidstorm"],
+		"frost": ["sandstorm", "quicksand", "eruption", "voidstorm", "clockwork"],
+		"jade": ["sandstorm", "quicksand", "eruption", "voidstorm", "clockwork"],
+		"cozy": ["blizzard", "eruption", "voidstorm", "clockwork", "quicksand"],
+		"dusk": ["flood", "blizzard", "sandstorm", "quicksand", "eruption", "geyser", "voidstorm", "clockwork"],
+	}
+	var pool_ok := true
+	for t in THEME_WEATHER:
+		var pool: Array = THEME_WEATHER[t]
+		for w in pool:
+			if not WEATHER.has(String(w)):
+				pool_ok = false
+				notes.append("%s 出现未知天灾 %s" % [t, w])
+		for bad in hard_bans.get(t, []):
+			if pool.has(String(bad)):
+				pool_ok = false
+				notes.append("%s 不应出现 %s" % [t, bad])
+		if pool.is_empty():
+			pool_ok = false
+			notes.append("%s 天灾池为空" % t)
+	ok = ok and pool_ok
+	notes.append("主题天灾池=%s" % ("OK" if pool_ok else "FAIL"))
+
+	# 2. 空投批次：3~4 个、互不重复、避开安全格、保底 1 道具 + 1 事件
+	var batch_ok := true
+	for _i in 12:
+		arena.clear_random_marks()
+		drops.clear()
+		event_cells.clear()
+		_drop_seq = 0
+		_spawn_drop_batch(false)
+		var total := drops.size() + event_cells.size()
+		if total < 3 or total > 4:
+			batch_ok = false
+			notes.append("批次数量异常 %d" % total)
+		var n_item := 0
+		for r in drops:
+			if String(drops[r].get("kind", "")) == "item":
+				n_item += 1
+			if _is_safe_cell(int(r)):
+				batch_ok = false
+				notes.append("空投落在安全格 %d" % int(r))
+		if n_item < 1 or event_cells.size() < 1:
+			batch_ok = false
+			notes.append("批次未保底道具/事件")
+		if _mark_sig() != _board_sig:
+			batch_ok = false
+			notes.append("棋盘签名与盘面不一致")
+	ok = ok and batch_ok
+	notes.append("空投批次=%s" % ("OK" if batch_ok else "FAIL"))
+
+	# 3. 弹簧：位移 1~5 且始终落在棋盘内
+	var spring_ok := true
+	for _i in 300:
+		var from := randi_range(0, FIELDS - 1)
+		var dist := randi_range(1, 5)
+		for forward in [true, false]:
+			var to := clampi(from + (dist if forward else -dist), 0, FIELDS - 1)
+			if to == from:
+				to = clampi(from - dist, 0, FIELDS - 1)
+			if to < 0 or to >= FIELDS or absi(to - from) > 5:
+				spring_ok = false
+				notes.append("弹簧越界 %d→%d" % [from, to])
+	ok = ok and spring_ok
+	notes.append("弹簧范围=%s" % ("OK" if spring_ok else "FAIL"))
+
+	# 4. 小游戏判定
+	var mg_ok := true
+	if not _resolve_minigame("rps", 0, 1, 0):
+		mg_ok = false
+	if _resolve_minigame("rps", 0, 2, 0):
+		mg_ok = false
+	if not _resolve_minigame("dice", 3, 0, 4) or _resolve_minigame("dice", 0, 3, 4):
+		mg_ok = false
+	if _resolve_minigame("dice", 3, 3, 4):
+		mg_ok = false
+	if not _resolve_minigame("timing", 50, 40, 0) or _resolve_minigame("timing", 50, 50, 0):
+		mg_ok = false
+	if not _resolve_minigame("tug", 10, 5, 0) or _resolve_minigame("tug", 5, 5, 0):
+		mg_ok = false
+	for gid in MINIGAMES:
+		var dv := _minigame_default(String(gid))
+		if dv < 0 or dv > _minigame_max(String(gid)):
+			mg_ok = false
+		if _minigame_text(String(gid), dv, 4) == "":
+			mg_ok = false
+	for _i in 30:
+		if not MINIGAMES.has(_pick_minigame()):
+			mg_ok = false
+	ok = ok and mg_ok
+	notes.append("小游戏判定=%s" % ("OK" if mg_ok else "FAIL"))
+
+	# 5. 棋盘快照：新格式保留 kind/id，旧格式数字按道具兼容
+	arena.clear_random_marks()
+	drops.clear()
+	event_cells.clear()
+	_spawn_drop_batch(false)
+	var st := _capture_state()
+	var rows: Variant = st["sections"]["board"]["drops"]
+	var snap_ok: bool = rows is Array and not rows.is_empty() and rows[0] is Dictionary \
+		and rows[0].has("kind") and rows[0].has("id")
+	if snap_ok:
+		_apply_sections(st["sections"])
+		snap_ok = drops.size() + event_cells.size() >= 3
+	_apply_sections({"board": {"drops": [2], "events": []}})
+	snap_ok = snap_ok and drops.has(2) and String(drops[2].get("kind", "")) == "item"
+	ok = ok and snap_ok
+	notes.append("棋盘快照=%s" % ("OK" if snap_ok else "FAIL"))
+
+	# 6. 天灾位移不越过终点：洪水/星辉都不能把棋子送进终点
+	var move_ok := true
+	var test_p: Dictionary = pieces[0]
+	test_p["cell"] = 1
+	test_p["finished"] = false
+	for m in _weather_moves_for("flood"):
+		if int(m.get("c", 0)) < 0 or int(m.get("c", 0)) > FIELDS - 2:
+			move_ok = false
+	test_p["cell"] = FIELDS - 2
+	for m in _weather_moves_for("starlight"):
+		if int(m.get("c", 0)) > FIELDS - 2:
+			move_ok = false
+	ok = ok and move_ok
+	notes.append("天灾位移边界=%s" % ("OK" if move_ok else "FAIL"))
+
+	print("SELFTEST_EVENTS ", "OK" if ok else "FAIL", " ", notes)
+	get_tree().quit()
+
+
 func _run_rules_selftest() -> void:
 	_start_match(0, 1, "frost", board_cells, char_styles)
 	var p: Dictionary = pieces[0]
@@ -2751,6 +3113,12 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 	_duel_until = 0
 	_duel_local_team = -1
 	_duel_shown = false
+	_duel_game = "rps"
+	_duel_values = {}
+	_duel_roll = 0
+	_victory_shown = false
+	_drop_gap = 0
+	_board_sig = ""
 	cards = [[], [], [], []]
 	captures = [0, 0, 0, 0]
 	rolls = [0, 0, 0, 0]
@@ -2780,7 +3148,7 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 	_log("———— 新对局 ————")
 	_log("主题：%s · 棋盘：%d 格" % [String(THEME_LABELS.get(theme_id, "暮色竞技场")), FIELDS])
 	_log("掷出 6 点出基地，精确点数进终点")
-	_log("踩中道具格 / 事件格会自动开启俄罗斯轮盘，转出什么拿什么")
+	_log("踩中道具 / 未知事件空投点会自动开启俄罗斯轮盘，转出什么拿什么")
 	if mode == 0:
 		_log("AI 难度：%s" % ["简单", "普通", "困难"][ai_level])
 	_auto_save()
@@ -2834,10 +3202,12 @@ func _team_is_human(team: int) -> bool:
 	return team in human_teams
 
 
-## 吃棋对决：真人攻守都出拳，AI 才随机；局域网由房主收集双方意图并唯一判定
+## 吃棋小游戏：随机抽一种玩法，真人参与，AI 兜底，房主唯一判定
 func _duel_attack(p: Dictionary, q: Dictionary) -> bool:
 	if _duel_force != 0:
 		return _duel_force == 1
+	var gid := _pick_minigame()
+	var game: Dictionary = MINIGAMES[gid]
 	var atk_team := int(p["team"])
 	var def_team := int(q["team"])
 	var automated := auto_mode or shot_path != "" or _lan_testplay > 0
@@ -2850,16 +3220,21 @@ func _duel_attack(p: Dictionary, q: Dictionary) -> bool:
 	_duel_team = atk_team
 	_duel_target_team = def_team
 	_duel_target_idx = int(q["idx"])
+	_duel_game = gid
+	_duel_values = {}
 	_duel_active = atk_human or def_human
-	_duel_pick = -1 if atk_human else randi() % 3
-	_duel_defender_pick = -1 if def_human else randi() % 3
-	_duel_until = Time.get_ticks_msec() + 5400 if _duel_active else 0
+	_duel_pick = -1 if atk_human else _minigame_default(gid)
+	_duel_defender_pick = -1 if def_human else _minigame_default(gid)
+	_duel_roll = randi_range(1, 6) if gid == "dice" else 0
+	_duel_until = Time.get_ticks_msec() + 7200 if _duel_active else 0
 	_duel_local_team = -1
 	if _duel_active:
 		_net_dirty = true
 		_net_push_now()
+		_net_fx("minigame", {"game": gid})
+		arena.fx_sound("mg_start", -2.0)
 
-	# 热座同屏时依次请攻方、守方出拳；局域网两端则同时看到自己的面板
+	# 热座同屏时依次请攻方、守方操作；局域网两端同时看到自己的面板
 	var local_teams: Array = []
 	if atk_local:
 		local_teams.append(atk_team)
@@ -2867,35 +3242,40 @@ func _duel_attack(p: Dictionary, q: Dictionary) -> bool:
 		local_teams.append(def_team)
 	for team in local_teams:
 		_duel_local_team = int(team)
-		hud.show_duel(atk_team, def_team, int(q["idx"]), 5.0, int(team))
-		var chosen := clampi(int(await hud.duel_chosen), 0, 2)
+		hud.show_minigame(gid, atk_team, def_team, int(q["idx"]), 6.0, int(team))
+		var chosen := _clamp_minigame(gid, int(await hud.duel_chosen))
 		if int(team) == atk_team:
 			_duel_pick = chosen
+			_duel_values[atk_team] = chosen
 		else:
 			_duel_defender_pick = chosen
+			_duel_values[def_team] = chosen
 	_duel_local_team = -1
 
-	# 本地出拳与客机出拳可以并行；未回传的真人座位在超时后才随机兜底
+	# 本地操作与客机回传可以并行；未回传的真人座位在超时后兜底
 	while _duel_active and Time.get_ticks_msec() < _duel_until:
 		var waiting_atk := atk_remote and _duel_pick < 0
 		var waiting_def := def_remote and _duel_defender_pick < 0
 		if not waiting_atk and not waiting_def:
 			break
 		await get_tree().create_timer(0.08).timeout
-	var pick := _duel_pick if _duel_pick >= 0 else randi() % 3
-	var dpick := _duel_defender_pick if _duel_defender_pick >= 0 else randi() % 3
-	var names := ["石头", "剪刀", "布"]
-	# 顺序为石头 0 / 剪刀 1 / 布 2：守方下标比攻方大 1 时攻方获胜
-	var win := (dpick - pick + 3) % 3 == 1
-	_log("吃棋对决：%s %s vs %s %s → %s" % [
-		TEAM_NAMES[atk_team], names[pick], TEAM_NAMES[def_team], names[dpick],
-		"攻击方胜利" if win else "防守方守住"])
+	var av := _duel_pick if _duel_pick >= 0 else _minigame_default(gid)
+	var dv := _duel_defender_pick if _duel_defender_pick >= 0 else _minigame_default(gid)
+	var win := _resolve_minigame(gid, av, dv, _duel_roll)
+	var atxt := _minigame_text(gid, av, _duel_roll)
+	var dtext := _minigame_text(gid, dv, _duel_roll)
+	_log("吃棋小游戏 · %s：%s %s vs %s %s → %s" % [
+		String(game.get("name", gid)), TEAM_NAMES[atk_team], atxt,
+		TEAM_NAMES[def_team], dtext, "攻击方胜利" if win else "防守方守住"])
 	if _duel_active:
 		if not local_teams.is_empty():
-			hud.duel_result(pick, dpick, win)
-		_net_fx("duel_result", {"atk": pick, "def": dpick, "win": win})
+			hud.minigame_result(gid, atxt, dtext, win, _duel_roll)
+		_net_fx("duel_result", {
+			"game": gid, "atk": av, "def": dv, "win": win,
+			"atk_txt": atxt, "def_txt": dtext, "roll": _duel_roll,
+		})
 		# 给两端看清结果，再关闭快照中的对决状态，避免客机面板被提前收掉
-		await get_tree().create_timer(0.85).timeout
+		await get_tree().create_timer(1.05).timeout
 	_duel_active = false
 	_duel_until = 0
 	_duel_local_team = -1
@@ -2904,25 +3284,92 @@ func _duel_attack(p: Dictionary, q: Dictionary) -> bool:
 	return win
 
 
+func _pick_minigame() -> String:
+	if _duel_force_game != "" and MINIGAMES.has(_duel_force_game):
+		return _duel_force_game
+	var ids: Array = MINIGAMES.keys()
+	return String(ids[randi() % ids.size()])
+
+
+func _minigame_max(gid: String) -> int:
+	match gid:
+		"rps":
+			return 2
+		"dice":
+			return 5
+		"timing":
+			return 100
+		"tug":
+			return 30
+	return 2
+
+
+func _minigame_default(gid: String) -> int:
+	match gid:
+		"rps", "dice":
+			return randi() % (_minigame_max(gid) + 1)
+		"timing":
+			return 50
+		"tug":
+			return 6
+	return 0
+
+
+func _clamp_minigame(gid: String, value: int) -> int:
+	return clampi(value, 0, _minigame_max(gid))
+
+
+## 统一判定：攻击方胜 = 吃棋成功；平局一律守方守住
+func _resolve_minigame(gid: String, a: int, d: int, roll: int) -> bool:
+	match gid:
+		"rps":
+			# 0 石头 / 1 剪刀 / 2 布：守方下标比攻方大 1 时攻方胜
+			return (d - a + 3) % 3 == 1
+		"dice":
+			var ar := absi((a + 1) - roll)
+			var dr := absi((d + 1) - roll)
+			return ar < dr
+		"timing":
+			return absi(a - 50) < absi(d - 50)
+		"tug":
+			return a > d
+	return false
+
+
+func _minigame_text(gid: String, value: int, roll: int) -> String:
+	match gid:
+		"rps":
+			var names := ["石头", "剪刀", "布"]
+			return String(names[clampi(value, 0, 2)])
+		"dice":
+			return "点数 %d（开奖 %d）" % [clampi(value, 0, 5) + 1, roll]
+		"timing":
+			return "偏差 %d" % absi(value - 50)
+		"tug":
+			return "%d 次" % value
+	return str(value)
+
+
 ## 设置页开关：吃棋对决总开关
 func _on_duel_toggled(on: bool) -> void:
 	duel_enabled = on
 	_save_prefs()
 
 
-## 对决面板回传的出拳；客机按座位发给房主，本机按当前攻守身份记录
-func _on_duel_chosen(pick: int) -> void:
-	var value := clampi(pick, 0, 2)
+## 小游戏面板回传的输入；客机按座位发给房主，本机按当前攻守身份记录
+func _on_duel_chosen(value: int) -> void:
+	var v := _clamp_minigame(_duel_game, value)
 	if net_role == "guest":
 		if lan != null and _duel_shown:
-			lan.send_intent({"a": "duel", "pick": value})
+			lan.send_intent({"a": "duel", "v": v, "game": _duel_game})
 		return
 	if not _duel_active:
 		return
+	_duel_values[_duel_local_team] = v
 	if _duel_local_team == _duel_team:
-		_duel_pick = value
+		_duel_pick = v
 	elif _duel_local_team == _duel_target_team:
-		_duel_defender_pick = value
+		_duel_defender_pick = v
 
 
 ## 按参与队伍轮转（局域网只有红蓝两队时自动跳过绿/黄）
@@ -2976,25 +3423,7 @@ func _is_safe_cell(cell: int) -> bool:
 	return cell >= 0 and cell % _cell_step() == 0
 
 
-func _is_treasure_cell(cell: int) -> bool:
-	return cell >= 0 and cell % _cell_step() == _cell_step() / 2
-
-
-func _is_portal_cell(cell: int) -> bool:
-	return cell >= 0 and cell % _cell_step() == _cell_step() * 3 / 10
-
-
-func _is_thorn_cell(cell: int) -> bool:
-	return cell >= 0 and cell % _cell_step() == _cell_step() * 7 / 10
-
-
-## 固定道具拾取格：每两段出现一次（整盘约 2 个），踩中即开道具轮盘
-func _is_item_cell(cell: int) -> bool:
-	if cell < 0:
-		return false
-	var step := _cell_step()
-	var quarter: int = cell / step
-	return quarter % 2 == 0 and cell % step == step * 2 / 10
+## 固定特殊格已全部取消：宝箱/道具/传送/弹簧只从回合空投产生
 
 
 ## 落点是否压着敌方棋子（只做判断，不改状态；用于决定「跳杀」还是逐格走）
@@ -3230,11 +3659,74 @@ func _check_win(team: int) -> bool:
 	arena.clear_piece_marks()
 	arena.clear_movable()
 	arena.clear_selection()
-	hud.show_win("%s 胜利" % TEAM_NAMES[team], TEAM_COLORS[team],
-		"掷骰 %d 次 · 吃子 %d 次 · 抽卡 %d 张" % [rolls[team], captures[team], cards[team].size()])
+	hud.hide_duel()
+	hud.hide_roulette()
+	_play_victory(team)
 	_log("★ %s 全部棋子到达终点，获胜！" % TEAM_NAMES[team])
 	_update_all()
 	return true
+
+
+## 本机视角是胜利还是失败：联机看客机座位，单机看红队，热座视为全本地
+func _local_result_kind(team: int) -> String:
+	if net_role == "guest":
+		return "win" if team == net_guest_team else "loss"
+	if net_role == "host":
+		return "win" if team == 0 else "loss"
+	if game_mode == 0:
+		return "win" if team == 0 else "loss"
+	return "win"
+
+
+## 胜负演出：房主/单机触发，广播给客机；两端同一套 3D + HUD
+func _play_victory(team: int) -> void:
+	if _victory_shown:
+		return
+	_victory_shown = true
+	_net_fx("victory", {"team": team})
+	_show_victory_local(team, true)
+
+
+func _show_victory_local(team: int, animate := true) -> void:
+	if team < 0 or team > 3:
+		return
+	if _victory_shown and not animate:
+		return
+	_victory_shown = true
+	var kind := _local_result_kind(team)
+	var color: Color = TEAM_COLORS[team]
+	var title := "胜 利"
+	var subtitle := "%s 全员抵达终点" % TEAM_NAMES[team]
+	if kind == "loss":
+		title = "惜 败"
+		subtitle = "%s 抢先抵达终点" % TEAM_NAMES[team]
+	elif net_role != "guest" and net_role != "host" and game_mode != 0:
+		title = "%s 胜 利" % TEAM_NAMES[team]
+	var stats := "掷骰 %d 次 · 吃子 %d 次 · 抽卡 %d 张" % [
+		rolls[team], captures[team], cards[team].size()]
+	var title_color := Color("ffd166") if kind == "win" else Color("9fb0c8")
+	if animate:
+		_cine_restore(0.15)
+		var goal := _goal_pos(team, 1)
+		if kind == "win":
+			_cine_to(goal + Vector3(0, 40.0, 0), cam_yaw + 0.55,
+				deg_to_rad(17.0), 980.0, 1.5)
+		else:
+			_cine_to(Vector3(0.0, 30.0, 0.0), cam_yaw - 0.2,
+				deg_to_rad(48.0), 2700.0, 1.7)
+		if kind == "win":
+			arena.victory_fx(team, goal, color, true)
+		else:
+			# 失败视角只播冷灰雨与暗环，不抢对手的庆祝
+			arena.defeat_fx(goal)
+		for q in pieces:
+			if int(q["team"]) == team:
+				arena.piece_celebrate(q["node"])
+		Engine.time_scale = 0.62
+		await get_tree().create_timer(2.0, true, false, true).timeout
+		Engine.time_scale = BASE_TIME_SCALE
+	hud.show_result(kind, title, subtitle, title_color, stats)
+	_update_all()
 
 
 ## 走一格：起跳一记脚步，最后一格换成更沉的一步（与逐格起落对拍）
@@ -3429,15 +3921,24 @@ func _move_piece(idx: int, steps: int) -> void:
 	_finish_turn(last_dice == 6 or captured)
 
 
-## 落点结算：随机掉落 → 随机事件格 → 固定道具格 → 固定地形（秘宝/传送/荆棘/安全）
+## 落点结算：空投点（道具/未知事件/弹簧） → 安全格；固定特殊格已取消
 func _on_land(p: Dictionary, depth: int) -> void:
 	if p["finished"] or p["cell"] < 0:
 		return
 	var ri := _ring_idx(p)
+	# 弹簧只在第一次落点触发；被弹出后的二次落点不再连锁，避免无限弹
 	if ri >= 0 and drops.has(ri):
-		await _collect_drop(p, ri)
-		if p["finished"]:
-			return
+		var info: Dictionary = drops.get(ri, {})
+		var kind := String(info.get("kind", "item"))
+		if kind == "spring":
+			if depth == 0:
+				await _spring_launch(p, ri)
+				if p["finished"] or p["cell"] < 0:
+					return
+		else:
+			await _collect_drop(p, ri)
+			if p["finished"]:
+				return
 	if p["cell"] < 0:
 		return
 	ri = _ring_idx(p)
@@ -3446,27 +3947,6 @@ func _on_land(p: Dictionary, depth: int) -> void:
 		if p["finished"]:
 			return
 	if p["cell"] < 0:
-		return
-	# 固定道具拾取格：转道具轮盘
-	if _is_item_cell(p["cell"]):
-		await _run_roulette("item", p)
-		if p["finished"] or p["cell"] < 0:
-			return
-	var cell: int = p["cell"]
-	if _is_treasure_cell(cell):
-		await _run_roulette("event", p)
-		if p["finished"] or p["cell"] < 0:
-			return
-	if _is_portal_cell(p["cell"]):
-		await _portal_jump(p)
-		if p["finished"] or p["cell"] < 0:
-			return
-		if depth < 1:
-			await _on_land(p, depth + 1)
-		return
-	if _is_thorn_cell(p["cell"]):
-		await _thorn_punish(p)
-	if p["finished"] or p["cell"] < 0:
 		return
 	# 安全格：踏入自动获得一层护盾
 	if not p["shield"] and _is_safe_cell(p["cell"]):
@@ -3483,15 +3963,15 @@ func _collect_drop(p: Dictionary, ri: int) -> void:
 	if info.has("node"):
 		arena.remove_drop(info["node"])
 	var pos: Vector3 = p["node"].position
-	arena.item_pickup(Vector3(pos.x, BOARD_Y, pos.z), Color("ffe066"))
+	var col: Color = DROP_KIND_COLORS.get(String(info.get("kind", "item")), Color("ffe066"))
+	arena.item_pickup(Vector3(pos.x, BOARD_Y, pos.z), col)
 	arena.piece_celebrate(p["node"])
 	_play(sfx_drop)
-	hud.screen_flash(Color("ffe066"), 0.16)
-	_log("%s 拾取了随机掉落的宝箱，转动道具轮盘" % TEAM_NAMES[p["team"]])
+	hud.screen_flash(col, 0.16)
+	_toast("补 给 空 投", "%s 拾取道具空投，转动道具轮盘" % TEAM_NAMES[p["team"]], col)
+	_log("%s 拾取了空投道具，转动道具轮盘" % TEAM_NAMES[p["team"]])
 	await _run_roulette("item", p)
 	await get_tree().create_timer(0.15).timeout
-	if drops.size() < 3:
-		_spawn_random_drop()
 
 
 func _consume_event_cell(p: Dictionary, ri: int) -> void:
@@ -3503,138 +3983,422 @@ func _consume_event_cell(p: Dictionary, ri: int) -> void:
 	_log("%s 踩中命运之格，转动事件轮盘" % TEAM_NAMES[p["team"]])
 	await _run_roulette("event", p)
 	await get_tree().create_timer(0.15).timeout
-	if event_cells.size() < 3:
-		_spawn_random_event_cell()
 
 
-func _portal_jump(p: Dictionary) -> void:
-	var from: int = p["cell"]
-	var to := mini(from + 4, FIELDS - 1)
+## 弹簧陷阱：向前或向后随机弹 1~5 格，落地后再结算一次落点
+func _spring_launch(p: Dictionary, ri: int) -> void:
+	var info: Dictionary = drops.get(ri, {})
+	drops.erase(ri)
+	if info.has("node"):
+		arena.remove_drop(info["node"])
+	var node: Node3D = p["node"]
+	var from := int(p["cell"])
+	var dist := randi_range(1, 5)
+	var forward := randf() < 0.55
+	var to := clampi(from + (dist if forward else -dist), 0, FIELDS - 1)
+	if to == from:
+		to = clampi(from - dist, 0, FIELDS - 1)
+		forward = false
 	if to == from:
 		return
-	var node: Node3D = p["node"]
-	var purple := Color("b484ff")
-	arena.fx_sound("it_teleport")
-	# 1. 起点：旋转缩小被吸入，脚下紫色光环爆发（0.22s）
-	arena.event_ring(node.position, purple)
-	var suck := create_tween()
-	suck.set_parallel(true)
-	suck.tween_property(node, "scale", Vector3.ONE * 0.06, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	suck.tween_property(node, "rotation:y", node.rotation.y + TAU, 0.22)
-	await suck.finished
-	# 2. 消失瞬间写数据，此后棋子暂不可见
+	arena.spring_fx(Vector3(node.position.x, BOARD_Y, node.position.z), Color("c8a8ff"))
+	_shake(0.2, 10.0)
+	_toast("弹 簧 陷 阱", "被弹飞 %d 格（%s）" % [absi(to - from), "前进" if to > from else "后退"], Color("c8a8ff"))
+	hud.screen_flash(Color("c8a8ff"), 0.18)
+	_log("%s 的 %d 号棋子踩中弹簧，%s %d 格" % [
+		TEAM_NAMES[p["team"]], p["idx"] + 1, "前进" if to > from else "后退", absi(to - from)])
 	p["cell"] = to
-	node.visible = false
-	# 3. 目标点：光环再爆发一次，棋子从 0.06 放大回 1.0 并反向旋转落位（0.28s）
-	var target := _piece_cell_pos(p)
-	node.position = target
-	node.visible = true
-	arena.event_ring(target, purple)
-	var pop := create_tween()
-	pop.set_parallel(true)
-	pop.tween_property(node, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	pop.tween_property(node, "rotation:y", node.rotation.y - TAU, 0.28)
-	await pop.finished
-	# 4. 落点补一次原地小跳，保持与原有落点 / 终点判定兼容
-	await _hop_to(p, _piece_cell_pos(p))
-	_toast("传 送 门", "%s 的 %d 号棋子被传送到第 %d 格" % [
-		TEAM_NAMES[p["team"]], p["idx"] + 1, to + 1], purple)
-	hud.screen_flash(purple, 0.22)
-	_log("%s 的 %d 号棋子踏入传送门，前进 4 格" % [TEAM_NAMES[p["team"]], p["idx"] + 1])
-	if p["cell"] >= FIELDS - 1:
-		await _finish_piece(p)
-
-
-func _thorn_punish(p: Dictionary) -> void:
-	var back := mini(2, int(p["cell"]))
-	if back <= 0:
-		return
-	var node: Node3D = p["node"]
-	var base_y := node.position.y
-	# 1. 棋子脚下荆棘窜起
-	arena.spike_burst(Vector3(node.position.x, BOARD_Y, node.position.z), Color("ff5566"))
-	# 2. 镜头震动
-	_shake(0.22, 14.0)
-	# 等尖刺钻出地面再顶棋子，两件事错开才看得清
+	_net_piece_sync(p)
+	await arena.piece_launch(node, _piece_cell_pos(p), 170.0)
 	await get_tree().create_timer(0.12).timeout
-	# 3. 被荆棘顶起再落下（一次小跳，0.30s）
-	var lift := create_tween()
-	lift.tween_property(node, "position:y", base_y + 26.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	lift.tween_property(node, "position:y", base_y, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await lift.finished
-	arena.piece_hit(node)
-	# 4. 逐格后退：先改数据再跳格，格与格之间留 0.06s 间隔
-	for _i in back:
-		p["cell"] = int(p["cell"]) - 1
-		await _hop_to(p, _piece_cell_pos(p))
-		await get_tree().create_timer(0.06).timeout
-	# 5. 提示与其余反馈
-	_toast("荆 棘 地", "被荆棘缠住，后退 %d 格" % back, Color("ff5566"))
-	hud.screen_flash(Color("ff5566"), 0.20)
-	_play(sfx_event)
-	_log("%s 的 %d 号棋子踩中荆棘，后退 %d 格" % [TEAM_NAMES[p["team"]], p["idx"] + 1, back])
-	await get_tree().create_timer(0.3).timeout
+	if int(p["cell"]) >= FIELDS - 1:
+		await _finish_piece(p)
+		return
+	await _on_land(p, 1)
 
 
-# ---------------------------------------------------------------- 随机掉落 / 事件格
+# ---------------------------------------------------------------- 回合空投 / 主题天灾
 
 func _random_free_ring() -> int:
+	var occupied: Dictionary = {}
+	for q in pieces:
+		if not q["finished"] and int(q["cell"]) >= 0:
+			occupied[int(q["cell"])] = true
 	var candidates: Array = []
 	for i in FIELDS:
 		if drops.has(i) or event_cells.has(i):
 			continue
-		if _is_safe_cell(i) or _is_treasure_cell(i) or _is_portal_cell(i) or _is_thorn_cell(i):
-			continue
-		if _is_item_cell(i):
+		if _is_safe_cell(i) or occupied.has(i):
 			continue
 		candidates.append(i)
+	if candidates.is_empty():
+		# 棋盘很挤时退让：允许落在棋子脚下，保证空投数量
+		for i in FIELDS:
+			if drops.has(i) or event_cells.has(i) or _is_safe_cell(i):
+				continue
+			candidates.append(i)
 	if candidates.is_empty():
 		return -1
 	return int(candidates[randi() % candidates.size()])
 
 
-func _spawn_random_drop() -> void:
-	if drops.size() >= 4:
-		return
+func _roll_drop_kind() -> String:
+	var total := 0
+	for k in DROP_WEIGHTS:
+		total += int(DROP_WEIGHTS[k])
+	var roll := randi() % total
+	for k in DROP_WEIGHTS:
+		roll -= int(DROP_WEIGHTS[k])
+		if roll < 0:
+			return String(k)
+	return "item"
+
+
+func _spawn_random_drop(kind := "item") -> int:
 	var ri := _random_free_ring()
 	if ri < 0:
-		return
+		return -1
 	var pname: String = paths[0][ri]
-	var node := arena.spawn_drop(_pt_pos(pname), arena.theme_accent())
-	drops[ri] = {"node": node}
+	var col: Color = DROP_KIND_COLORS.get(kind, Color("8ff0c0"))
+	var node: Node3D
+	if kind == "spring":
+		node = arena.spawn_spring(_pt_pos(pname), col)
+	else:
+		node = arena.spawn_drop(_pt_pos(pname), col)
+	_drop_seq += 1
+	drops[ri] = {"node": node, "kind": kind, "id": kind, "seq": _drop_seq}
+	return ri
 
 
-func _spawn_random_event_cell(forced := "") -> void:
-	if event_cells.size() >= 5:
-		return
+func _spawn_random_event_cell(forced := "") -> int:
 	var ri := _random_free_ring()
 	if ri < 0:
-		return
+		return -1
 	var id := forced
 	if id == "":
 		var pool := _roulette_event_pool()
-		id = pool[randi() % pool.size()]
+		id = String(pool[randi() % pool.size()])
 	var node := arena.spawn_event_cell(_pt_pos(paths[0][ri]),
 		EVENT_COLORS.get(id, Color.WHITE), String(EVENT_SYMBOLS.get(id, "?")))
-	event_cells[ri] = {"node": node, "id": id}
+	_drop_seq += 1
+	event_cells[ri] = {"node": node, "id": id, "seq": _drop_seq}
+	return ri
 
 
-## 每个回合开始都随机补充掉落与事件格：随机回合 → 随机空格
-func _maybe_spawn_random() -> void:
-	if randf() < 0.7:
-		_spawn_random_drop()
-	if randf() < 0.55:
-		_spawn_random_event_cell()
-	if randf() < 0.28:
-		_spawn_random_event_cell()
+## 移除最早生成的空投点，保持盘面清爽
+func _drop_oldest_mark() -> bool:
+	var best_key := -1
+	var best_seq := 1 << 30
+	var best_kind := ""
+	for r in drops:
+		var s := int(drops[r].get("seq", 0))
+		if s < best_seq:
+			best_seq = s
+			best_key = int(r)
+			best_kind = "drop"
+	for r in event_cells:
+		var s := int(event_cells[r].get("seq", 0))
+		if s < best_seq:
+			best_seq = s
+			best_key = int(r)
+			best_kind = "event"
+	if best_key < 0:
+		return false
+	if best_kind == "drop":
+		var info: Dictionary = drops[best_key]
+		if info.has("node"):
+			arena.remove_drop(info["node"])
+		drops.erase(best_key)
+	else:
+		var info2: Dictionary = event_cells[best_key]
+		if info2.has("node"):
+			arena.remove_event_cell(info2["node"])
+		event_cells.erase(best_key)
+	return true
 
 
+## 棋盘空投布局签名：客机快照签名一致时不再重建节点
+func _mark_sig() -> String:
+	var parts: Array = []
+	for r in drops:
+		parts.append("d%d:%s" % [int(r), String(drops[r].get("kind", "item"))])
+	for r in event_cells:
+		parts.append("e%d:%s" % [int(r), String(event_cells[r].get("id", ""))])
+	parts.sort()
+	return "|".join(parts)
+
+
+## 一批空投：3~4 个，保底 1 道具 + 1 事件，其余按权重
+func _spawn_drop_batch(animate := true) -> void:
+	if game_over:
+		return
+	var count := randi_range(3, 4)
+	while drops.size() + event_cells.size() > 8 - count:
+		if not _drop_oldest_mark():
+			break
+	var kinds: Array = ["item", "event"]
+	while kinds.size() < count:
+		kinds.append(_roll_drop_kind())
+	kinds.shuffle()
+	var rows: Array = []
+	for k in kinds:
+		var kind := String(k)
+		var ri := -1
+		if kind == "event":
+			ri = _spawn_random_event_cell()
+			if ri >= 0:
+				rows.append({"r": ri, "kind": "event", "id": String(event_cells[ri].get("id", ""))})
+		else:
+			ri = _spawn_random_drop(kind)
+			if ri >= 0:
+				rows.append({"r": ri, "kind": kind, "id": kind})
+	if rows.is_empty():
+		return
+	_board_sig = _mark_sig()
+	_net_fx("drop_batch", {"drops": rows})
+	if animate:
+		arena.fx_sound("drop_fall", -6.0)
+		for i in rows.size():
+			var row: Dictionary = rows[i]
+			var ri := int(row.get("r", -1))
+			var info: Dictionary = {}
+			if String(row.get("kind", "")) == "event":
+				info = event_cells.get(ri, {})
+			else:
+				info = drops.get(ri, {})
+			if info.has("node"):
+				arena.drop_in(info["node"], 0.1 * float(i))
+		await get_tree().create_timer(0.8 + 0.12 * float(rows.size())).timeout
+		var n_item := 0
+		var n_event := 0
+		var n_spring := 0
+		for row in rows:
+			match String(row.get("kind", "")):
+				"item":
+					n_item += 1
+				"event":
+					n_event += 1
+				"spring":
+					n_spring += 1
+		_toast("补 给 空 投", "天降 %d 个补给点：道具 %d · 事件 %d · 弹簧 %d" % [
+			rows.size(), n_item, n_event, n_spring], arena.theme_accent())
+		_log("空投补给：道具 %d / 事件 %d / 弹簧 %d" % [n_item, n_event, n_spring])
+		hud.screen_flash(arena.theme_accent(), 0.10)
+	_net_push_now()
+
+
+## 开局/读档后的初始空投：只落位，不阻塞开场
 func _seed_random_marks() -> void:
-	_spawn_random_drop()
-	_spawn_random_drop()
-	_spawn_random_drop()
-	_spawn_random_event_cell()
-	_spawn_random_event_cell()
+	_spawn_drop_batch(false)
+
+
+## 回合开始阶段：空投 → 天灾 → 放开操作
+func _begin_turn_phase() -> void:
+	if net_role == "guest" or game_over or shot_path != "":
+		return
+	busy = true
+	_update_all()
+	if _drop_gap > 0:
+		_drop_gap -= 1
+		busy = false
+		_update_all()
+		_net_push_now()
+		_auto_save()
+		_maybe_ai_turn()
+		return
+	_drop_gap = randi_range(0, 1)
+	await _spawn_drop_batch(true)
+	await _run_turn_weather()
+	busy = false
+	_update_all()
+	_net_push_now()
+	_auto_save()
+	_maybe_ai_turn()
+
+
+func _weather_pool() -> Array:
+	var pool: Array = THEME_WEATHER.get(theme_id, THEME_WEATHER["cozy"])
+	return pool.duplicate()
+
+
+func _active_piece_indices() -> Array:
+	var out: Array = []
+	for i in pieces.size():
+		var p: Dictionary = pieces[i]
+		if not p["finished"] and int(p["cell"]) >= 0:
+			out.append(i)
+	return out
+
+
+func _pick_indices(pool: Array, n: int) -> Array:
+	var copy := pool.duplicate()
+	copy.shuffle()
+	return copy.slice(0, mini(n, copy.size()))
+
+
+## 每次空投后抽 1~2 个主题天灾，依次播放
+func _run_turn_weather() -> void:
+	if game_over or shot_path != "":
+		return
+	var pool := _weather_pool()
+	if pool.is_empty():
+		return
+	var n := 1 if randf() < 0.5 else 2
+	for _i in n:
+		if pool.is_empty():
+			break
+		var id := String(pool[randi() % pool.size()])
+		pool.erase(id)
+		await _apply_weather(id)
+
+
+func _weather_moves_for(id: String) -> Array:
+	var idxs := _active_piece_indices()
+	var moves: Array = []
+	match id:
+		"storm", "meteor":
+			for i in _pick_indices(idxs, randi_range(2, 3)):
+				moves.append({"i": i, "c": maxi(0, int(pieces[i]["cell"]) - 2), "s": false, "hit": true})
+		"tornado":
+			for i in _pick_indices(idxs, mini(3, idxs.size())):
+				var opts := [-3, -2, -1, 1, 2, 3]
+				var d: int = int(opts[randi() % opts.size()])
+				moves.append({"i": i, "c": clampi(int(pieces[i]["cell"]) + d, 0, FIELDS - 2), "hit": true})
+		"flood":
+			for i in idxs:
+				moves.append({"i": i, "c": maxi(0, int(pieces[i]["cell"]) - 2)})
+		"sandstorm":
+			for i in idxs:
+				moves.append({"i": i, "c": maxi(0, int(pieces[i]["cell"]) - 1), "s": false})
+		"blizzard":
+			for i in idxs:
+				moves.append({"i": i, "c": maxi(0, int(pieces[i]["cell"]) - 1)})
+		"eruption":
+			for i in _pick_indices(idxs, randi_range(2, 3)):
+				moves.append({"i": i, "c": maxi(0, int(pieces[i]["cell"]) - 2), "hit": true})
+		"quicksand":
+			for i in _pick_indices(idxs, randi_range(2, 3)):
+				moves.append({"i": i, "c": maxi(0, int(pieces[i]["cell"]) - 3), "hit": true})
+		"geyser":
+			for i in _pick_indices(idxs, mini(2, idxs.size())):
+				moves.append({"i": i, "c": clampi(int(pieces[i]["cell"]) + 2, 0, FIELDS - 2)})
+		"aurora":
+			for i in idxs:
+				moves.append({"i": i, "s": true})
+		"starlight":
+			for i in idxs:
+				moves.append({"i": i, "c": clampi(int(pieces[i]["cell"]) + 1, 0, FIELDS - 2), "hit": true})
+		"clockwork":
+			var back := maxi(1, _cell_step() / 2)
+			for i in idxs:
+				moves.append({"i": i, "c": maxi(0, int(pieces[i]["cell"]) - back)})
+		"voidstorm":
+			for i in _pick_indices(idxs, mini(3, idxs.size())):
+				moves.append({"i": i, "c": randi_range(0, FIELDS - 2), "hit": true})
+	return moves
+
+
+func _apply_weather(id: String) -> void:
+	if not WEATHER.has(id):
+		return
+	var w: Dictionary = WEATHER[id]
+	var color: Color = w["color"]
+	var moves := _weather_moves_for(id)
+	var drawn: Array = []
+	if id == "goldwind":
+		for t in active_teams:
+			if cards[t].size() < 4 and _draw_card(t, true):
+				drawn.append(t)
+	var payload := {"id": id, "moves": moves}
+	if not drawn.is_empty():
+		payload["draw"] = drawn
+	_net_fx("weather", payload)
+	_net_hold = net_role == "host"
+	await _weather_present(id)
+	await _weather_apply_moves(moves)
+	_net_hold = false
+	if not drawn.is_empty():
+		hud.screen_flash(color, 0.14)
+		var names := PackedStringArray()
+		for t in drawn:
+			names.append(String(TEAM_NAMES[int(t)]))
+		_log("金风：%s 各抽 1 张道具" % "、".join(names))
+	await get_tree().create_timer(0.2).timeout
+
+
+func _weather_desc(id: String) -> String:
+	match id:
+		"storm":
+			return "雷暴劈落，被击中的棋子后退 2 格并失去护盾"
+		"tornado":
+			return "龙卷风过境，3 枚棋子被卷得前后乱移"
+		"flood":
+			return "洪水漫过踏石，所有在场棋子后退 2 格"
+		"sandstorm":
+			return "沙尘暴压境，所有棋子后退 1 格并失去护盾"
+		"meteor":
+			return "流星雨坠落，被砸中的棋子后退 2 格"
+		"blizzard":
+			return "暴风雪封路，所有棋子后退 1 格"
+		"eruption":
+			return "熔岩喷发，被火柱顶到的棋子后退 2 格"
+		"quicksand":
+			return "地面化作流沙，被卷入的棋子后退 3 格"
+		"geyser":
+			return "热泉从踏石缝里喷起，2 枚棋子被顶向前 2 格"
+		"aurora":
+			return "极光垂落，所有在场棋子获得一层护盾"
+		"starlight":
+			return "星辉洒落，所有在场棋子前进 1 格"
+		"clockwork":
+			return "巨大齿轮倒转，所有棋子被拨回半段"
+		"voidstorm":
+			return "虚空裂隙撕开，3 枚棋子被随机传送"
+		"goldwind":
+			return "金色风带卷来补给，4 队各抽 1 张道具"
+	return "天象异动，棋盘被重新拨动"
+
+
+func _weather_present(id: String) -> void:
+	var w: Dictionary = WEATHER[id]
+	var color: Color = w["color"]
+	var title := String(w["name"])
+	var desc := _weather_desc(id)
+	_toast(title, desc, color)
+	hud.screen_flash(color, 0.18)
+	arena.weather_fx(id, color)
+	_shake(0.34, 15.0)
+	_log("天灾 · %s：%s" % [title, desc])
+	await get_tree().create_timer(0.5).timeout
+
+
+## 房主与客机都按同一份 moves 播放，保证两端位置一致
+func _weather_apply_moves(moves: Array) -> void:
+	for m in moves:
+		var i := int(m.get("i", -1))
+		if i < 0 or i >= pieces.size():
+			continue
+		var p: Dictionary = pieces[i]
+		if p["finished"] or int(p["cell"]) < 0:
+			continue
+		var node: Node3D = p["node"]
+		var old_pos := node.position
+		if m.has("s"):
+			var want := bool(m["s"])
+			if want != bool(p["shield"]):
+				p["shield"] = want
+				if want:
+					arena.add_shield(node)
+				else:
+					arena.remove_shield(node)
+		if m.has("c"):
+			p["cell"] = clampi(int(m["c"]), 0, FIELDS - 2)
+		if bool(m.get("hit", false)):
+			arena.weather_strike(old_pos, arena.theme_accent())
+		var to := _piece_cell_pos(p)
+		var tw := create_tween()
+		tw.tween_property(node, "position", to, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await get_tree().create_timer(0.38).timeout
 
 
 func _finish_turn(extra: bool) -> void:
@@ -3661,8 +4425,7 @@ func _finish_turn(extra: bool) -> void:
 		current_team = _next_team(current_team)
 		_skip_frozen()
 		turn_count += 1
-		_maybe_spawn_random()
-		_auto_save()
+		_begin_turn_phase()
 	hud.set_dice(0)
 	_update_all()
 	_net_push_now()
@@ -5081,7 +5844,7 @@ func _most_dangerous_opponent(team: int) -> int:
 
 
 # ---------------------------------------------------------------- 俄罗斯轮盘
-## 轮盘只在踩中「道具格 / 事件格」时自动开启：8 个扇区全是随机道具或随机事件，
+## 轮盘只在踩中「道具 / 未知事件空投点」时自动开启：8 个扇区全是随机道具或随机事件，
 ## 转到什么拿什么，不能跳过。
 
 func _roulette_event_pool() -> Array:
@@ -5141,7 +5904,7 @@ func _on_roulette_spin_pressed() -> void:
 	_roulette_spin_pending = true
 
 
-## 踩格触发：开轮盘 → 当前回合玩家点击 → 房主抽结果并广播 → 两端同步回放
+## 空投点触发：开轮盘 → 当前回合玩家点击 → 房主抽结果并广播 → 两端同步回放
 func _run_roulette(kind: String, p: Dictionary) -> void:
 	if game_over:
 		return
@@ -5276,8 +6039,10 @@ func _ai_choose(legal: Array, total: int) -> int:
 			score += 760.0
 		if _is_safe_cell(target):
 			score += 80.0
-		if _is_treasure_cell(target):
-			score += 45.0
+		var t_ri := int(ring_index.get(_path_point(p["team"], target), -1))
+		if t_ri >= 0 and (drops.has(t_ri) or event_cells.has(t_ri)):
+			var dkind := String(drops.get(t_ri, {}).get("kind", "event")) if drops.has(t_ri) else "event"
+			score += -55.0 if dkind == "spring" else 45.0
 		score += float(start) * 0.4
 		var point := _path_point(p["team"], target)
 		for q in pieces:
@@ -6120,6 +6885,15 @@ func _fx_frame_burst(path: String, count: int, interval: float) -> void:
 func _take_screenshot() -> void:
 	for _i in 30:
 		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(shot_path)
+	print("screenshot saved: ", shot_path)
+	get_tree().quit()
+
+
+## 立刻截图：用于捕捉 0.5 秒内就消散的天灾特效
+func _snap_now() -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(shot_path)

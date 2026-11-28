@@ -229,6 +229,8 @@ var _pawn_mesh: ArrayMesh
 
 var _dice: Node3D
 var _fx: Node3D
+## 天灾用的全屏闪色（Arena 自己持有，避免依赖 HUD 时序）
+var _fx_flash: ColorRect
 var _motes: MultiMeshInstance3D
 var _marks: Array = []
 var _piece_marks: Array = []
@@ -242,12 +244,9 @@ var _dice_trail_pts: Array = []
 var _tile_size := TILE_SIZE
 var _board_scale := 1.0
 
-# 事件格 / 安全格 / 荆棘 / 传送 3D 标记
-var _chests: Array = []
+# 安全格 3D 标记
 var _safe_marks: Array = []
-var _thorn_marks: Array = []
-var _portal_marks: Array = []
-# 随机事件格与随机掉落物（会频繁增删）
+# 随机事件格与随机空投物（会频繁增删）
 var _event_nodes: Array = []
 var _drop_nodes: Array = []
 # 主题环境粒子
@@ -288,6 +287,15 @@ func build(points: Dictionary, ring: Array, colors: Array, theme := "dusk",
 	_fx = Node3D.new()
 	_fx.name = "FX"
 	add_child(_fx)
+	# 天灾全屏闪色：固定盖在 3D 之上、HUD 之下
+	var flash_layer := CanvasLayer.new()
+	flash_layer.layer = 1
+	add_child(flash_layer)
+	_fx_flash = ColorRect.new()
+	_fx_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fx_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx_flash.color = Color(1, 1, 1, 0)
+	flash_layer.add_child(_fx_flash)
 	set_theme(theme_id)
 
 
@@ -313,12 +321,6 @@ func _process(delta: float) -> void:
 	_update_dice_trail()
 
 	# 事件宝箱：悬浮 + 自转 + 光柱呼吸
-	for i in _chests.size():
-		var chest: Node3D = _chests[i]
-		if not is_instance_valid(chest):
-			continue
-		chest.position.y = 26.0 + sin(_time * 2.0 + float(i) * 0.7) * 5.0
-		chest.rotation.y += delta * 0.9
 	for i in _safe_marks.size():
 		var pad: Node3D = _safe_marks[i]
 		if not is_instance_valid(pad):
@@ -327,29 +329,17 @@ func _process(delta: float) -> void:
 		var pulse: float = 1.0 + sin(_time * 3.0 + float(i)) * 0.08
 		pad.scale = Vector3(pulse, 1.0, pulse)
 
-	for i in _thorn_marks.size():
-		var spikes: Node3D = _thorn_marks[i]
-		if is_instance_valid(spikes):
-			spikes.rotation.y += delta * 0.35
-			var ts: float = 1.0 + sin(_time * 2.2 + float(i)) * 0.05
-			spikes.scale = Vector3(ts, 1.0, ts)
-	for i in _portal_marks.size():
-		var pad: Node3D = _portal_marks[i]
-		if is_instance_valid(pad):
-			pad.rotation.y -= delta * 1.2
-			var ps: float = 1.0 + sin(_time * 3.6 + float(i)) * 0.10
-			pad.scale = Vector3(ps, 1.0, ps)
 	for i in _event_nodes.size():
 		var ev: Node3D = _event_nodes[i]
-		if not is_instance_valid(ev):
+		if not is_instance_valid(ev) or bool(ev.get_meta("falling", false)):
 			continue
-		ev.position.y = 30.0 + sin(_time * 2.6 + float(i) * 0.9) * 7.0
+		ev.position.y = float(ev.get_meta("rest_y", 30.0)) + sin(_time * 2.6 + float(i) * 0.9) * 7.0
 		ev.rotation.y += delta * 1.4
 	for i in _drop_nodes.size():
 		var dr: Node3D = _drop_nodes[i]
-		if not is_instance_valid(dr):
+		if not is_instance_valid(dr) or bool(dr.get_meta("falling", false)):
 			continue
-		dr.position.y = 34.0 + sin(_time * 3.4 + float(i) * 1.3) * 9.0
+		dr.position.y = float(dr.get_meta("rest_y", 34.0)) + sin(_time * 3.4 + float(i) * 1.3) * 9.0
 		dr.rotation.y += delta * 2.6
 		dr.rotation.x = sin(_time * 1.8 + float(i)) * 0.25
 
@@ -948,109 +938,14 @@ func _build_track(points: Dictionary, ring: Array) -> void:
 			var bar := _add_box(chev, Vector3(ts * 0.1, 2.4, ts * 0.34), Vector3(ts * 0.12 * side, 0, ts * 0.03), _chevron, deg_to_rad(-32.0 * side))
 			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-		# 固定特殊地形：宝箱格 / 安全格 / 传送格 / 荆棘格 / 道具格
-		if i % step == step / 2:
-			_make_chest(tile)
-		elif i % step == 0:
+		# 固定地形只保留安全格；宝箱/道具/传送/弹簧全部改为回合空投
+		if i % step == 0:
 			_make_safe_pad(tile)
-		elif i % step == step * 3 / 10:
-			_make_portal_pad(tile)
-		elif i % step == step * 7 / 10:
-			_make_thorn_pad(tile)
-		elif i % step == step * 2 / 10 and (i / step) % 2 == 0:
-			_make_item_pad(tile)
 
 		if is_start and team >= 0 and team < _team_glow.size():
 			_add_cyl(tile, ts * 0.40, ts * 0.40, 2.0, Vector3(0, 0.6, 0), _team_soft[team], 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var halo := _add_torus(tile, ts * 0.34, ts * 0.38, Vector3(0, 1.4, 0), _team_glow[team])
 			halo.name = "StartHalo"
-
-
-## 宝箱格：悬浮旋转的宝箱 + 金色光柱
-func _make_chest(tile: Node3D) -> void:
-	var chest := Node3D.new()
-	chest.position.y = 24.0
-	tile.add_child(chest)
-	_chests.append(chest)
-
-	var wood := _pbr(Color("7a4a24"), 0.15, 0.62)
-	var body := _add_box(chest, Vector3(46, 28, 34), Vector3(0, 0, 0), wood)
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add_box(chest, Vector3(48, 10, 36), Vector3(0, 18, 0), _gold).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for sd in [-1.0, 1.0]:
-		_add_box(chest, Vector3(6, 30, 37), Vector3(18.0 * sd, 1, 0), _gold).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var lock := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 6.0
-	sm.height = 12.0
-	sm.radial_segments = 6
-	sm.rings = 3
-	lock.mesh = sm
-	lock.material_override = _unshaded(Color("ffe9a8"), 3.4)
-	lock.position = Vector3(0, 4, 19)
-	chest.add_child(lock)
-
-	# 光柱：让宝箱格从高空一眼可辨
-	var beam := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 26.0
-	cm.bottom_radius = 14.0
-	cm.height = 210.0
-	cm.radial_segments = 18
-	cm.cap_top = false
-	cm.cap_bottom = false
-	beam.mesh = cm
-	var bm := _unshaded(Color("ffd166"), 1.3)
-	(bm as StandardMaterial3D).albedo_color = Color(1.0, 0.82, 0.4, 0.07)
-	beam.material_override = bm
-	beam.position.y = 78.0
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tile.add_child(beam)
-
-	var halo := _add_torus(tile, 26.0, 32.0, Vector3(0, 1.6, 0), _unshaded(Color("ffd166"), 1.8))
-	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-	# 头顶「？」招牌：远处也能一眼看出这是事件格
-	var sign_l := _billboard_label("？", Color("fff6dd"), 64.0)
-	sign_l.position = Vector3(0, 100.0, 0)
-	chest.add_child(sign_l)
-
-
-## 固定道具格：悬浮青色宝晶 + 光柱（踩中触发道具轮盘）
-func _make_item_pad(tile: Node3D) -> void:
-	var gem := Node3D.new()
-	gem.position.y = 30.0
-	tile.add_child(gem)
-	_chests.append(gem)
-	var crystal := MeshInstance3D.new()
-	var cm := PrismMesh.new()
-	cm.size = Vector3(34.0, 58.0, 34.0)
-	crystal.mesh = cm
-	crystal.material_override = _unshaded(Color("8ff0c0"), 1.4)
-	crystal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gem.add_child(crystal)
-	var halo := _add_torus(tile, 24.0, 30.0, Vector3(0, 2.0, 0), _unshaded(Color("8ff0c0"), 1.2))
-	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-	var beam := MeshInstance3D.new()
-	var bcm := CylinderMesh.new()
-	bcm.top_radius = 18.0
-	bcm.bottom_radius = 10.0
-	bcm.height = 180.0
-	bcm.radial_segments = 14
-	bcm.cap_top = false
-	bcm.cap_bottom = false
-	beam.mesh = bcm
-	var bm := _unshaded(Color("8ff0c0"), 1.2)
-	(bm as StandardMaterial3D).albedo_color = Color(0.56, 0.94, 0.75, 0.06)
-	beam.material_override = bm
-	beam.position.y = 64.0
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tile.add_child(beam)
-
-	var sign_l := _billboard_label("道具", Color("dfffe8"), 42.0)
-	sign_l.position = Vector3(0, 76.0, 0)
-	gem.add_child(sign_l)
 
 
 ## 安全格：贴地的旋转金环 + 四枚小晶棱
@@ -1083,86 +978,12 @@ func _make_safe_pad(tile: Node3D) -> void:
 	tile.add_child(sign_l)
 
 
-## 传送格：紫色旋涡 + 双层环 + 「传送」招牌（踩中前进 4 格）
-func _make_portal_pad(tile: Node3D) -> void:
-	var pad := Node3D.new()
-	pad.position.y = 1.4
-	tile.add_child(pad)
-	_portal_marks.append(pad)
-
-	var mat := _unshaded(Color("b484ff"), 1.6)
-	_add_torus(pad, 26.0, 31.0, Vector3.ZERO, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var r2 := _add_torus(pad, 15.0, 18.0, Vector3(0, 6.0, 0), _unshaded(Color("e2c8ff"), 2.2))
-	r2.rotation.x = deg_to_rad(90.0)
-	for k in 6:
-		var a := TAU * float(k) / 6.0
-		var gem := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 3.4
-		sm.height = 6.8
-		sm.radial_segments = 4
-		sm.rings = 2
-		gem.mesh = sm
-		gem.material_override = _unshaded(Color("c9a6ff"), 2.6)
-		gem.position = Vector3(cos(a) * 34.0, 8.0, sin(a) * 34.0)
-		gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pad.add_child(gem)
-
-	var beam := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 20.0
-	cm.bottom_radius = 10.0
-	cm.height = 190.0
-	cm.radial_segments = 16
-	cm.cap_top = false
-	cm.cap_bottom = false
-	beam.mesh = cm
-	var bm := _unshaded(Color("b484ff"), 1.2)
-	(bm as StandardMaterial3D).albedo_color = Color(0.70, 0.52, 1.0, 0.06)
-	beam.material_override = bm
-	beam.position.y = 92.0
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tile.add_child(beam)
-
-	var sign_l := _billboard_label("传送", Color("d8c4ff"), 34.0)
-	sign_l.position = Vector3(0, 52.0, 0)
-	tile.add_child(sign_l)
-
-
-## 荆棘格：暗红尖刺 + 「荆棘」招牌（踩中后退 2 格）
-func _make_thorn_pad(tile: Node3D) -> void:
-	var holder := Node3D.new()
-	holder.position.y = 1.0
-	tile.add_child(holder)
-	_thorn_marks.append(holder)
-
-	var mat := _unshaded(Color("ff5566"), 1.5)
-	_add_torus(holder, 26.0, 30.0, Vector3.ZERO, _unshaded(Color("8a2430"), 1.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for k in 7:
-		var a := TAU * float(k) / 7.0 + 0.2
-		var spike := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = 8.0
-		cm.height = 34.0
-		cm.radial_segments = 4
-		spike.mesh = cm
-		spike.material_override = mat
-		spike.position = Vector3(cos(a) * 30.0, 12.0, sin(a) * 30.0)
-		spike.rotation.z = cos(a) * 0.3
-		spike.rotation.x = sin(a) * 0.3
-		spike.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		holder.add_child(spike)
-
-	var sign_l := _billboard_label("荆棘", Color("ff8a92"), 32.0)
-	sign_l.position = Vector3(0, 48.0, 0)
-	tile.add_child(sign_l)
-
-
 ## 随机事件格：漂浮符印 + 光柱（位置由 Main 随机指定）
 func spawn_event_cell(pos: Vector3, color: Color, symbol: String) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(pos.x, 30.0, pos.z)
+	root.set_meta("rest_y", 30.0)
+	root.set_meta("fx_color", color)
 	add_child(root)
 	_event_nodes.append(root)
 
@@ -1215,6 +1036,8 @@ func remove_event_cell(node: Node3D) -> void:
 func spawn_drop(pos: Vector3, color: Color) -> Node3D:
 	var root := Node3D.new()
 	root.position = Vector3(pos.x, 34.0, pos.z)
+	root.set_meta("rest_y", 34.0)
+	root.set_meta("fx_color", color)
 	add_child(root)
 	_drop_nodes.append(root)
 
@@ -1246,6 +1069,104 @@ func spawn_drop(pos: Vector3, color: Color) -> Node3D:
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(beam)
 	return root
+
+
+## 弹簧陷阱：三层浮动弹簧圈 + 顶盘 + 「弹」招牌（落点把棋子向前/后弹飞）
+func spawn_spring(pos: Vector3, color: Color) -> Node3D:
+	var root := Node3D.new()
+	root.position = Vector3(pos.x, 26.0, pos.z)
+	root.set_meta("rest_y", 26.0)
+	root.set_meta("fx_color", color)
+	add_child(root)
+	_drop_nodes.append(root)
+
+	var coil_mat := _unshaded(color, 1.5)
+	for k in 3:
+		var ring := _add_torus(root, 20.0, 25.0, Vector3(0, float(k) * 5.0 - 5.0, 0), coil_mat)
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var plate := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 24.0
+	cm.bottom_radius = 26.0
+	cm.height = 5.0
+	cm.radial_segments = 18
+	plate.mesh = cm
+	plate.material_override = _unshaded(color.lightened(0.35), 1.1)
+	plate.position.y = 10.0
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(plate)
+
+	var lbl := _billboard_label("弹", color.lightened(0.4), 38.0)
+	lbl.position = Vector3(0, 42.0, 0)
+	root.add_child(lbl)
+
+	var beam := MeshInstance3D.new()
+	var bcm := CylinderMesh.new()
+	bcm.top_radius = 16.0
+	bcm.bottom_radius = 8.0
+	bcm.height = 190.0
+	bcm.radial_segments = 14
+	bcm.cap_top = false
+	bcm.cap_bottom = false
+	beam.mesh = bcm
+	var bm := _unshaded(color, 1.2)
+	(bm as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, 0.07)
+	beam.material_override = bm
+	beam.position.y = 80.0
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(beam)
+	return root
+
+
+## 空投下落：从高空落到 rest_y，带蓄力压缩与落地弹跳；delay 用于错峰
+func drop_in(node: Node3D, delay := 0.0) -> void:
+	if not is_instance_valid(node):
+		return
+	node.set_meta("falling", true)
+	var rest_y := float(node.get_meta("rest_y", 34.0))
+	node.position.y = rest_y + 680.0
+	node.scale = Vector3(0.55, 1.6, 0.55)
+	if delay > 0.0:
+		await get_tree().create_timer(delay).timeout
+		if not is_instance_valid(node):
+			return
+	var tw := create_tween()
+	tw.tween_property(node, "position:y", rest_y - 4.0, 0.46).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(node, "scale", Vector3.ONE, 0.46).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "position:y", rest_y + 18.0, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "position:y", rest_y, 0.14).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): drop_land(node))
+
+
+## 落地反馈：地面环 + 碎晶 + 音效；随后交回待机浮动
+func drop_land(node: Node3D) -> void:
+	if not is_instance_valid(node):
+		return
+	node.set_meta("falling", false)
+	var col: Color = node.get_meta("fx_color", Color.WHITE)
+	var g := Vector3(node.position.x, TILE_TOP + 1.0, node.position.z)
+	event_ring(g, col)
+	_shockwave(g, col, 0.0, 2.4, 0.45)
+	_fx_shards(g, col, 10, 60.0, 90.0, 4.0, 0.5)
+	fx_sound("drop_land", -2.0)
+
+
+## 弹簧触发：弹簧圈被压到底再弹起，给棋子起跳让出画面
+func spring_fx(pos: Vector3, color: Color) -> void:
+	fx_sound("spring")
+	var g := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
+	_shockwave(g, color, 0.0, 2.8, 0.42)
+	_shockwave(g, color, 0.10, 1.8, 0.38)
+	_fx_shards(g, color, 12, 70.0, 120.0, 5.0, 0.55)
+	for k in 3:
+		var ring := _add_torus(_fx, 18.0, 22.0, g + Vector3(0, float(k) * 6.0, 0), _unshaded(color, 1.6))
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var t := create_tween()
+		t.set_parallel(true)
+		t.tween_property(ring, "position:y", g.y + 90.0 + float(k) * 18.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(ring, "scale", Vector3(1.8, 1.8, 1.8), 0.34)
+		t.tween_property(ring.material_override, "albedo_color:a", 0.0, 0.34)
+		t.chain().tween_callback(ring.queue_free)
 
 
 func remove_drop(node: Node3D) -> void:
@@ -4450,7 +4371,7 @@ func freeze_burst(pos: Vector3, color: Color) -> void:
 	_shockwave(pos, color, 0.0, 3.6, 0.55 * k)
 
 
-## 荆棘：六根细锥从地下窜起 → 停留 → 缩回，带一点横向散开
+## 尖刺：六根细锥从地下窜起 → 停留 → 缩回，带一点横向散开
 func spike_burst(pos: Vector3, color: Color) -> void:
 	fx_sound("cap_slam", -4.0)
 	var start_y := TILE_TOP - 20.0
@@ -4600,5 +4521,421 @@ func theme_accent() -> Color:
 			return Color("ffbe66")
 		_:
 			return Color("ffd166")
+
+
+# ---------------------------------------------------------------- 主题天灾
+
+## 天灾总入口：只负责“看起来发生了什么”，位移由 Main 计算后逐枚播放
+func weather_fx(id: String, color: Color) -> void:
+	match id:
+		"storm":
+			_fx_clouds(Color("4b5468"), 16)
+			_fx_lightning(color)
+			_fx_rain(color, 64)
+			fx_sound("w_storm")
+		"tornado":
+			_fx_funnel(color)
+			fx_sound("w_tornado")
+		"flood":
+			_fx_clouds(Color("43566e"), 10)
+			_fx_flood(color)
+			fx_sound("w_flood")
+		"sandstorm":
+			_fx_clouds(Color("a8814f"), 12)
+			_fx_sand(color)
+			fx_sound("w_sand")
+		"meteor":
+			_fx_meteor(Vector3(0.0, TILE_TOP, 0.0), color)
+			fx_sound("ev_meteor")
+		"blizzard":
+			_fx_clouds(Color("8ba6bf"), 14)
+			_fx_snow(Vector3(0.0, TILE_TOP, 0.0), color)
+			fx_sound("ev_blizzard")
+		"eruption":
+			_fx_geysers(Vector3(0.0, TILE_TOP, 0.0), color)
+			fx_sound("ev_eruption")
+		"quicksand":
+			_fx_sink(color)
+			fx_sound("w_sand", -3.0, 0.8)
+		"geyser":
+			_fx_geyser_columns(color)
+			fx_sound("w_geyser")
+		"aurora":
+			_fx_aurora(color)
+			fx_sound("ev_bless")
+		"starlight":
+			_fx_stars(Vector3(0.0, TILE_TOP, 0.0), color)
+			fx_sound("ev_starlight")
+		"clockwork":
+			_fx_gear(color)
+			fx_sound("w_clock")
+		"voidstorm":
+			_fx_rift(Vector3(0.0, TILE_TOP, 0.0), color)
+			_fx_spiral(Vector3(0.0, TILE_TOP, 0.0), color, 22, 180.0, 160.0, true)
+			fx_sound("w_void")
+		"goldwind":
+			_fx_wind(Vector3(0.0, TILE_TOP, 0.0), color, 26)
+			_fx_coins(Vector3(0.0, TILE_TOP + 60.0, 0.0), color, 18)
+			fx_sound("ev_goldrain")
+		_:
+			_shockwave(Vector3(0.0, TILE_TOP, 0.0), color, 0.0, 3.0, 0.5)
+
+
+## 单枚棋子被天灾命中：脚下爆点 + 短促震屏素材（震屏由 Main 做）
+func weather_strike(pos: Vector3, color: Color) -> void:
+	var g := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
+	_shockwave(g, color, 0.0, 2.2, 0.38)
+	_fx_shards(g, color, 8, 60.0, 80.0, 4.0, 0.45)
+
+
+## 天灾云层：压低的深色云盘，先压住天空再落效果
+func _fx_clouds(color: Color, count := 12) -> void:
+	for k in count:
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = randf_range(120.0, 260.0)
+		sm.height = sm.radius * 0.42
+		sm.radial_segments = 12
+		sm.rings = 5
+		mi.mesh = sm
+		var mat := _unshaded(color, 0.7)
+		(mat as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, 0.38)
+		mi.material_override = mat
+		mi.position = Vector3(randf_range(-820.0, 820.0), randf_range(340.0, 520.0), randf_range(-820.0, 820.0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(mi)
+		var t := create_tween()
+		t.set_parallel(true)
+		t.tween_property(mi, "position:x", mi.position.x + randf_range(-260.0, 260.0), 2.2)
+		t.tween_property(mi, "position:y", mi.position.y + 60.0, 2.2)
+		t.tween_property(mat, "albedo_color:a", 0.0, 0.9).set_delay(1.4)
+		t.chain().tween_callback(mi.queue_free)
+
+
+## 雷暴：俯视角也能看清的雷柱 + 地面电弧 + 雨
+func _fx_lightning(color: Color) -> void:
+	flash_screen(Color(0.92, 0.96, 1.0), 0.55)
+	for k in 6:
+		var base := Vector3(randf_range(-460.0, 460.0), 0.0, randf_range(-460.0, 460.0))
+		# 雷柱：从上往下拍时依然是一根醒目的白柱
+		var pillar := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 3.0
+		cm.bottom_radius = 13.0
+		cm.height = 460.0
+		cm.radial_segments = 10
+		pillar.mesh = cm
+		var pmat := _unshaded(Color("f4f9ff"), 5.2)
+		pillar.material_override = pmat
+		pillar.position = base + Vector3(0, 230.0, 0)
+		pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(pillar)
+		var tp := create_tween()
+		tp.tween_property(pmat, "albedo_color:a", 0.0, 0.55).set_delay(0.18 + 0.07 * float(k))
+		tp.tween_callback(pillar.queue_free)
+		# 地面电弧：三根短折线从落点向外炸开
+		for j in 3:
+			var a := randf() * TAU
+			var length := randf_range(80.0, 190.0)
+			var from := Vector3(base.x, TILE_TOP + 4.0, base.z)
+			var to := from + Vector3(cos(a), 0.0, sin(a)) * length
+			var arc := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(6.0, 3.0, length)
+			arc.mesh = bm
+			var amat := _unshaded(Color("eaf6ff"), 3.4)
+			arc.material_override = amat
+			arc.position = (from + to) * 0.5
+			arc.look_at(to, Vector3.UP)
+			arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_fx.add_child(arc)
+			var ta := create_tween()
+			ta.tween_property(amat, "albedo_color:a", 0.0, 0.4).set_delay(0.16 + 0.06 * float(k))
+			ta.tween_callback(arc.queue_free)
+		weather_strike(Vector3(base.x, TILE_TOP, base.z), color)
+
+
+## 雨幕：短时间大量竖直细线
+func _fx_rain(color: Color, count := 34) -> void:
+	for k in count:
+		var x := randf_range(-780.0, 780.0)
+		var z := randf_range(-780.0, 780.0)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(3.0, 130.0, 3.0)
+		mi.mesh = bm
+		mi.material_override = _unshaded(color, 1.8)
+		mi.position = Vector3(x, 430.0 + randf() * 220.0, z)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(mi)
+		var t := create_tween()
+		t.tween_property(mi, "position:y", TILE_TOP - 10.0, 0.95 + randf() * 0.3).set_delay(float(k) * 0.012)
+		t.tween_callback(mi.queue_free)
+
+
+## 洪水：贴地扩张的水环 + 浮沫
+func _fx_flood(color: Color) -> void:
+	for k in 3:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 60.0
+		cm.bottom_radius = 60.0
+		cm.height = 6.0
+		cm.radial_segments = 48
+		mi.mesh = cm
+		var mat := _unshaded(Color("7fc8ff"), 1.2)
+		(mat as StandardMaterial3D).albedo_color = Color(0.42, 0.72, 1.0, 0.32)
+		mi.material_override = mat
+		mi.position = Vector3(0.0, TILE_TOP + 2.0, 0.0)
+		mi.scale = Vector3(1.0, 1.0, 1.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(mi)
+		var t := create_tween()
+		t.set_parallel(true)
+		t.tween_property(mi, "scale", Vector3(8.0 + float(k) * 2.4, 1.0, 8.0 + float(k) * 2.4), 0.95).set_delay(0.14 * float(k)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(mat, "albedo_color:a", 0.0, 0.95).set_delay(0.14 * float(k))
+		t.chain().tween_callback(mi.queue_free)
+	for k in 18:
+		var a := TAU * float(k) / 18.0
+		var g := Vector3(cos(a) * 340.0, TILE_TOP + 8.0, sin(a) * 340.0)
+		_fx_shards(g, Color("bfe6ff"), 4, 30.0, 50.0, 3.0, 0.5)
+
+
+## 龙卷风：四层漏斗 + 绕柱碎屑
+func _fx_funnel(color: Color) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(randf_range(-260.0, 260.0), TILE_TOP, randf_range(-260.0, 260.0))
+	_fx.add_child(root)
+	for k in 5:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 150.0 - float(k) * 22.0
+		cm.bottom_radius = 120.0 - float(k) * 20.0
+		cm.height = 34.0
+		cm.radial_segments = 22
+		cm.cap_top = false
+		cm.cap_bottom = false
+		mi.mesh = cm
+		var mat := _unshaded(color, 1.2)
+		(mat as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, 0.16)
+		mi.material_override = mat
+		mi.position.y = 30.0 + float(k) * 46.0
+		mi.rotation.y = float(k) * 0.5
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	for k in 14:
+		var a := TAU * float(k) / 14.0
+		var g := root.position + Vector3(cos(a) * 170.0, 18.0 + randf() * 180.0, sin(a) * 170.0)
+		_fx_shards(g, color, 3, 24.0, 60.0, 3.0, 0.6)
+	var t := create_tween()
+	t.set_parallel(true)
+	t.tween_property(root, "rotation:y", TAU * 2.0, 1.4)
+	t.tween_property(root, "scale", Vector3(0.4, 1.4, 0.4), 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.chain().tween_callback(root.queue_free)
+
+
+## 沙尘暴：横向沙带 + 能见度压暗
+func _fx_sand(color: Color) -> void:
+	flash_screen(Color(0.78, 0.62, 0.38), 0.22)
+	for k in 26:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(randf_range(120.0, 360.0), randf_range(4.0, 12.0), 5.0)
+		mi.mesh = bm
+		mi.material_override = _unshaded(color, 1.1)
+		mi.position = Vector3(randf_range(-900.0, 900.0), 60.0 + randf() * 360.0, randf_range(-760.0, 760.0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(mi)
+		var dir := -1.0 if randf() < 0.5 else 1.0
+		var t := create_tween()
+		t.tween_property(mi, "position:x", mi.position.x + dir * randf_range(700.0, 1200.0), 0.9 + randf() * 0.5)
+		t.parallel().tween_property(mi.material_override, "albedo_color:a", 0.0, 1.0).set_delay(0.4)
+		t.tween_callback(mi.queue_free)
+
+
+## 流沙：地面旋涡 + 下漏沙粒
+func _fx_sink(color: Color) -> void:
+	var g := Vector3(0.0, TILE_TOP + 1.0, 0.0)
+	for k in 4:
+		var ring := _glow_ring(color, 120.0 + float(k) * 58.0, 140.0 + float(k) * 58.0)
+		ring.position = g
+		ring.rotation.x = PI * 0.5
+		var t := create_tween()
+		t.set_parallel(true)
+		t.tween_property(ring, "rotation:z", 6.0, 1.2)
+		t.tween_property(ring, "scale", Vector3(0.1, 0.1, 0.1), 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_property(ring.material_override, "albedo_color:a", 0.0, 1.1)
+		t.chain().tween_callback(ring.queue_free)
+	for k in 16:
+		var a := TAU * float(k) / 16.0
+		var p := Vector3(cos(a) * randf_range(90.0, 380.0), TILE_TOP + 8.0, sin(a) * randf_range(90.0, 380.0))
+		var mi := _fx_mesh(BoxMesh.new(), p, color, 1.4)
+		(mi.mesh as BoxMesh).size = Vector3(8, 8, 8)
+		var t2 := create_tween()
+		t2.tween_property(mi, "position:y", TILE_TOP - 40.0, 0.7 + randf() * 0.4)
+		t2.parallel().tween_property(mi.material_override, "albedo_color:a", 0.0, 0.8)
+		t2.tween_callback(mi.queue_free)
+
+
+## 热泉：踏石缝隙喷起多道水柱
+func _fx_geyser_columns(color: Color) -> void:
+	for k in 9:
+		var x := randf_range(-700.0, 700.0)
+		var z := randf_range(-700.0, 700.0)
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 3.0
+		cm.bottom_radius = 13.0
+		cm.height = 150.0
+		cm.radial_segments = 10
+		mi.mesh = cm
+		mi.material_override = _unshaded(Color("bff0ff"), 2.0)
+		mi.position = Vector3(x, TILE_TOP + 6.0, z)
+		mi.scale = Vector3(1.0, 0.1, 1.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(mi)
+		var t := create_tween()
+		t.tween_property(mi, "scale", Vector3(1.0, 1.0, 1.0), 0.24).set_delay(0.05 * float(k)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_property(mi, "position:y", TILE_TOP + 90.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(mi.material_override, "albedo_color:a", 0.0, 0.4).set_delay(0.18)
+		t.tween_callback(mi.queue_free)
+
+
+## 极光：三层缓慢起伏的半透明光幕
+func _fx_aurora(color: Color) -> void:
+	for k in 3:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(900.0, 420.0, 4.0)
+		mi.mesh = bm
+		var mat := _unshaded(color.lightened(0.2), 1.6)
+		(mat as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, 0.14)
+		mi.material_override = mat
+		mi.position = Vector3(0.0, 360.0 + float(k) * 90.0, -700.0 + float(k) * 60.0)
+		mi.rotation.x = -0.25
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(mi)
+		var t := create_tween()
+		t.set_parallel(true)
+		t.tween_property(mi, "position:x", 180.0 - float(k) * 90.0, 2.2).set_trans(Tween.TRANS_SINE)
+		t.tween_property(mat, "albedo_color:a", 0.0, 2.2).set_delay(0.5)
+		t.chain().tween_callback(mi.queue_free)
+
+
+## 齿轮倒转：棋盘上空投下一圈巨大齿轮阴影
+func _fx_gear(color: Color) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(0.0, 620.0, 0.0)
+	_fx.add_child(root)
+	var mat := _unshaded(color, 0.9)
+	(mat as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, 0.22)
+	var ring := _add_torus(root, 520.0, 600.0, Vector3.ZERO, mat)
+	ring.rotation.x = PI * 0.5
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 16:
+		var a := TAU * float(k) / 16.0
+		var tooth := _add_box(root, Vector3(56.0, 18.0, 90.0), Vector3(cos(a) * 600.0, 0.0, sin(a) * 600.0), mat, -a)
+		tooth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var t := create_tween()
+	t.set_parallel(true)
+	t.tween_property(root, "position:y", 140.0, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(root, "rotation:y", -PI * 0.5, 1.5)
+	t.tween_property(mat, "albedo_color:a", 0.0, 0.6).set_delay(1.1)
+	t.chain().tween_callback(root.queue_free)
+
+
+# ---------------------------------------------------------------- 胜负演出
+
+## 胜利：彩色纸屑 + 三轮烟花 + 获胜方金色光柱
+func victory_fx(team: int, pos: Vector3, color: Color, local_won := true) -> void:
+	var ground := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
+	fx_sound("victory")
+	confetti_burst(Vector3(0.0, 720.0, 0.0), color, 90)
+	for k in 3:
+		var beam := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 30.0
+		cm.bottom_radius = 14.0
+		cm.height = 760.0
+		cm.radial_segments = 18
+		cm.cap_top = false
+		cm.cap_bottom = false
+		beam.mesh = cm
+		var mat := _unshaded(color, 2.2)
+		(mat as StandardMaterial3D).albedo_color = Color(color.r * 0.5 + 0.1, color.g * 0.5 + 0.1, color.b * 0.5 + 0.12, 0.24)
+		beam.material_override = mat
+		beam.position = ground + Vector3(cos(TAU * float(k) / 3.0) * 220.0, 380.0, sin(TAU * float(k) / 3.0) * 220.0)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(beam)
+		var tb := create_tween()
+		tb.set_parallel(true)
+		tb.tween_property(beam, "scale", Vector3(0.2, 1.0, 0.2), 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tb.tween_property(mat, "albedo_color:a", 0.0, 2.0).set_delay(0.6)
+		tb.chain().tween_callback(beam.queue_free)
+	for k in 3:
+		firework(Vector3(randf_range(-620.0, 620.0), 620.0 + randf() * 160.0, randf_range(-620.0, 620.0)),
+			[Color("ffd166"), Color("8fe6ff"), Color("8ff0c0"), color][k % 4], 1.3 + 0.55 * float(k))
+	if local_won:
+		_shockwave(ground, color, 0.0, 4.2, 0.8)
+
+
+## 失败：冷灰雨 + 低空灰雾，不庆祝
+func defeat_fx(pos: Vector3) -> void:
+	fx_sound("defeat")
+	_fx_rain(Color("98a3b8"), 40)
+	for k in 3:
+		var g := Vector3(pos.x + randf_range(-200.0, 200.0), TILE_TOP + 2.0, pos.z + randf_range(-200.0, 200.0))
+		var ring := _glow_ring(Color("8892a8"), 80.0, 96.0)
+		ring.position = g
+		ring.rotation.x = PI * 0.5
+		var t := create_tween()
+		t.set_parallel(true)
+		t.tween_property(ring, "scale", Vector3(2.6, 2.6, 2.6), 1.6).set_delay(0.2 * float(k))
+		t.tween_property(ring.material_override, "albedo_color:a", 0.0, 1.6)
+		t.chain().tween_callback(ring.queue_free)
+
+
+## 纸屑雨：三波彩色小方片从高空落下
+func confetti_burst(center: Vector3, color: Color, count := 60) -> void:
+	var palette := [Color("ffd166"), Color("ff8f8f"), Color("8fe6ff"), Color("8ff0c0"), Color("b8a0ff"), color]
+	for k in count:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(randf_range(6.0, 13.0), 2.0, randf_range(6.0, 13.0))
+		mi.mesh = bm
+		mi.material_override = _unshaded(palette[k % palette.size()], 1.6)
+		mi.position = center + Vector3(randf_range(-900.0, 900.0), randf_range(-80.0, 120.0), randf_range(-900.0, 900.0))
+		mi.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(mi)
+		var dur := 2.2 + randf() * 1.8
+		var t := create_tween()
+		t.set_parallel(true)
+		t.tween_property(mi, "position:y", TILE_TOP + randf_range(-10.0, 40.0), dur).set_delay(randf() * 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_property(mi, "position:x", mi.position.x + randf_range(-220.0, 220.0), dur)
+		t.tween_property(mi, "rotation", mi.rotation + Vector3(randf() * 9.0, randf() * 9.0, randf() * 9.0), dur)
+		t.tween_property(mi.material_override, "albedo_color:a", 0.0, 0.5).set_delay(dur - 0.5)
+		t.chain().tween_callback(mi.queue_free)
+
+
+## 烟花：中心爆点 + 放射碎片 + 二次闪
+func firework(pos: Vector3, color: Color, delay := 0.0) -> void:
+	if delay > 0.0:
+		await get_tree().create_timer(delay).timeout
+	var g := Vector3(pos.x, pos.y, pos.z)
+	_shockwave(g, color, 0.0, 5.0, 0.7)
+	_fx_shards(g, color, 22, 240.0, 220.0, 7.0, 1.1)
+	_fx_stars(g, color, 12)
+	_shockwave(g, color.lightened(0.3), 0.18, 3.0, 0.5)
+
+
+## 全屏闪白（Arena 内部只操作自己的全屏色块，不依赖 HUD）
+func flash_screen(color: Color, strength: float) -> void:
+	if _fx_flash == null or not is_instance_valid(_fx_flash):
+		return
+	_fx_flash.color = Color(color.r, color.g, color.b, strength)
+	var t := create_tween()
+	t.tween_property(_fx_flash, "color:a", 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
 
 

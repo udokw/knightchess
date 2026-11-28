@@ -111,7 +111,7 @@ const HELP_EVENTS := [
 	["陨 石", "所有对手在场棋子后退最多 2 格；己方、基地和已完成棋子不受影响，护盾不抵挡。"],
 	["顺 风", "触发事件的己方棋子前进最多 2 格，到终点边界停止；到达边界可完成。"],
 	["陷 阱", "触发事件的己方棋子后退最多 3 格，最多退到第 1 格。"],
-	["传送门", "把触发棋子送到其前方最近的安全格；前方没有安全格则无效果。它不同于地图上固定前进 4 格的传送门地形。"],
+	["传送门", "把触发棋子送到其前方最近的安全格；前方没有安全格则无效果。"],
 	["混 沌", "全场所有在场棋子分别随机移动 -2～+2 格，每枚独立随机且可能不动；位置限制在第 1 格至终点边界。"],
 	["祝 福", "触发棋子获得一层护盾，同时当前队伍抽一张道具卡；卡满时仍获得护盾，但不再获得道具。"],
 	["星辉之赐", "【暮色浮岛独占】己方所有在场棋子各前进 1 格；恰好到达终点边界的棋子会完成。"],
@@ -130,6 +130,18 @@ const CAST_TEAM_COLORS := [Color("e0503f"), Color("3d8ae0"), Color("3fb96a"), Co
 const SAVE_SLOTS_MAX := 19
 const DUEL_TEAM_NAMES := ["红队", "蓝队", "绿队", "黄队"]
 const DUEL_GESTURES := ["石头", "剪刀", "布"]
+const MG_NAMES := {
+	"rps": "猜 拳 对 决", "dice": "点 数 博 弈",
+	"timing": "时 机 对 决", "tug": "拔 河 对 决",
+}
+const MG_PROMPTS := {
+	"rps": "选择你的出拳", "dice": "选一个点数，越接近开奖点数越强",
+	"timing": "指针进入金区时按下「停」", "tug": "3 秒内快速点击",
+}
+const MG_OPTIONS := {
+	"rps": ["石头", "剪刀", "布"],
+	"dice": ["1", "2", "3", "4", "5", "6"],
+}
 
 var _root: Control
 var _log_panel: PanelContainer
@@ -195,6 +207,10 @@ var _char_team := 0
 var _start_overlay: Control
 var _win_overlay: Control
 var _win_title: Label
+var _win_sub: Label
+var _win_card: PanelContainer
+var _win_rays: Control
+var _win_tween: Tween
 var _win_stats: Label
 var _event_overlay: Control
 var _event_card: PanelContainer
@@ -279,6 +295,14 @@ var _duel_sub: Label
 var _duel_result: Label
 var _duel_bar: ProgressBar
 var _duel_buttons: Array = []
+var _duel_row: HBoxContainer
+var _duel_track: Control
+var _duel_marker: ColorRect
+var _duel_tap_btn: Button
+var _duel_taps := 0
+var _duel_game_id := "rps"
+var _duel_seconds := 5.0
+var _duel_sweep := 0.0
 var _duel_token := 0
 var _duel_locked := true
 var _duel_pick_value := -1
@@ -418,7 +442,10 @@ func _safe_insets() -> Vector4:
 	var top := maxf(0.0, float(sa.position.y) * scale)
 	var right := maxf(0.0, float(win.x - sa.position.x - sa.size.x) * scale)
 	var bottom := maxf(0.0, float(win.y - sa.position.y - sa.size.y) * scale)
-	return Vector4(left, top, right, bottom)
+	# 横屏支持 180° 翻转：左右避让取同一值，两个方向下 HUD 位置保持一致，
+	# 避免翻转后左侧按钮压到灵动岛/挖孔、右侧按钮悬空
+	var side := maxf(left, right)
+	return Vector4(side, top, side, bottom)
 
 
 func _build_vignette() -> void:
@@ -1096,7 +1123,7 @@ func _build_roulette() -> void:
 	pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wheel_holder.add_child(pointer)
 
-	_roulette_result = _label("踩中道具格 / 事件格，转动命运之轮", 15, Color(0.9, 0.94, 1.0, 0.85))
+	_roulette_result = _label("踩中空投点，转动命运之轮", 15, Color(0.9, 0.94, 1.0, 0.85))
 	_roulette_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_roulette_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(_roulette_result)
@@ -1389,17 +1416,44 @@ func _build_duel() -> void:
 	_duel_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_duel_sub)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_child(row)
-	for i in DUEL_GESTURES.size():
-		var b := _btn(DUEL_GESTURES[i], Vector2(150, 104), 24)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var pick := i
-		b.pressed.connect(func(): _choose_duel(pick))
-		row.add_child(b)
-		_duel_buttons.append(b)
+	_duel_row = HBoxContainer.new()
+	_duel_row.add_theme_constant_override("separation", 10)
+	_duel_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(_duel_row)
+
+	# 时机对决：金色指针在轨道上往返
+	_duel_track = Control.new()
+	_duel_track.custom_minimum_size = Vector2(0, 46)
+	_duel_track.visible = false
+	vb.add_child(_duel_track)
+	var track_bg := ColorRect.new()
+	track_bg.color = Color(1, 1, 1, 0.10)
+	track_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	track_bg.offset_top = 18
+	track_bg.offset_bottom = -18
+	track_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_duel_track.add_child(track_bg)
+	var gold_zone := ColorRect.new()
+	gold_zone.color = Color(0.94, 0.80, 0.42, 0.30)
+	gold_zone.anchor_left = 0.42
+	gold_zone.anchor_right = 0.58
+	gold_zone.anchor_top = 0.0
+	gold_zone.anchor_bottom = 1.0
+	gold_zone.offset_top = 18
+	gold_zone.offset_bottom = -18
+	gold_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_duel_track.add_child(gold_zone)
+	_duel_marker = ColorRect.new()
+	_duel_marker.color = GOLD
+	_duel_marker.custom_minimum_size = Vector2(6, 46)
+	_duel_marker.size = Vector2(6, 46)
+	_duel_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_duel_track.add_child(_duel_marker)
+
+	_duel_tap_btn = _btn("连 点 ！", Vector2(0, 92), 26)
+	_duel_tap_btn.visible = false
+	_duel_tap_btn.pressed.connect(_duel_tap)
+	vb.add_child(_duel_tap_btn)
 
 	_duel_result = _label("选择你的出拳", 15, Color(1, 1, 1, 0.85))
 	_duel_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1416,31 +1470,99 @@ func _build_duel() -> void:
 	vb.add_child(_duel_bar)
 
 
-## 弹出对决面板：viewer 是本机参与队伍，用来区分攻击与防守身份
-func show_duel(attacker: int, target_team: int, target_idx: int, seconds: float, viewer := -1) -> void:
+## 弹出小游戏面板：viewer 是本机参与队伍，用来区分攻击与防守身份
+func show_minigame(gid: String, attacker: int, target_team: int, target_idx: int,
+		seconds: float, viewer := -1) -> void:
 	_duel_token += 1
 	var token := _duel_token
 	_duel_locked = false
 	_duel_pick_value = -1
+	_duel_game_id = gid
+	_duel_seconds = 3.2 if gid == "tug" else maxf(seconds, 1.0)
+	_duel_sweep = 0.0
+	_duel_taps = 0
 	_duel_defending = viewer == target_team
-	_duel_title.text = "吃 棋 对 决 · 防 守" if _duel_defending else "吃 棋 对 决 · 进 攻"
-	for b in _duel_buttons:
-		b.disabled = false
-	_duel_result.text = "你的棋子正被攻击，选择出拳防守" if _duel_defending else "选择你的出拳"
-	_duel_result.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
+	var gname: String = MG_NAMES.get(gid, "小 游 戏")
+	_duel_title.text = "%s · %s" % [gname, "防 守" if _duel_defending else "进 攻"]
 	_duel_sub.text = "%s → %s %s号" % [
 		DUEL_TEAM_NAMES[clampi(attacker, 0, 3)],
 		DUEL_TEAM_NAMES[clampi(target_team, 0, 3)],
 		str(clampi(target_idx, 0, 3) + 1)]
+	_duel_result.text = MG_PROMPTS.get(gid, "选择你的操作")
+	_duel_result.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
+	_rebuild_duel_options(gid)
 	_duel_overlay.visible = true
 	if _duel_tween and _duel_tween.is_valid():
 		_duel_tween.kill()
 	_duel_bar.value = 1.0
 	_duel_tween = create_tween()
-	_duel_tween.tween_property(_duel_bar, "value", 0.0, maxf(seconds, 1.0))
+	_duel_tween.tween_property(_duel_bar, "value", 0.0, _duel_seconds)
 	_duel_tween.tween_callback(func():
 		if token == _duel_token and not _duel_locked:
-			_commit_duel(randi() % DUEL_GESTURES.size()))
+			_commit_duel(_duel_timeout_value()))
+
+
+## 兼容旧调用：石头剪刀布
+func show_duel(attacker: int, target_team: int, target_idx: int, seconds: float, viewer := -1) -> void:
+	show_minigame("rps", attacker, target_team, target_idx, seconds, viewer)
+
+
+func _rebuild_duel_options(gid: String) -> void:
+	for c in _duel_row.get_children():
+		_duel_row.remove_child(c)
+		c.queue_free()
+	_duel_buttons.clear()
+	_duel_track.visible = gid == "timing"
+	_duel_tap_btn.visible = gid == "timing" or gid == "tug"
+	_duel_tap_btn.disabled = false
+	_duel_tap_btn.text = "停 ！" if gid == "timing" else "连 点 ！"
+	if gid == "timing":
+		_duel_marker.position = Vector2.ZERO
+		return
+	if gid == "tug":
+		return
+	var opts: Array = MG_OPTIONS.get(gid, [])
+	for i in opts.size():
+		var b := _btn(String(opts[i]), Vector2(96 if gid == "dice" else 140, 96), 22)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var pick := i
+		b.pressed.connect(func(): _choose_duel(pick))
+		_duel_row.add_child(b)
+		_duel_buttons.append(b)
+
+
+func _process(delta: float) -> void:
+	if _duel_overlay == null or not _duel_overlay.visible or _duel_locked:
+		return
+	if _duel_game_id == "timing":
+		_duel_sweep += delta
+		var t := fmod(_duel_sweep / 1.15, 2.0)
+		var v := t if t <= 1.0 else 2.0 - t
+		var w := maxf(_duel_track.size.x - 6.0, 1.0)
+		_duel_marker.position.x = v * w
+	elif _duel_game_id == "tug":
+		_duel_result.text = "已点 %d 次 · 继续！" % _duel_taps
+
+
+func _duel_timeout_value() -> int:
+	if _duel_game_id == "timing":
+		return 50
+	if _duel_game_id == "tug":
+		return maxi(_duel_taps, 6)
+	return randi() % (_mg_max(_duel_game_id) + 1)
+
+
+func _mg_max(gid: String) -> int:
+	match gid:
+		"rps":
+			return 2
+		"dice":
+			return 5
+		"timing":
+			return 100
+		"tug":
+			return 30
+	return 2
 
 
 func hide_duel() -> void:
@@ -1449,10 +1571,12 @@ func hide_duel() -> void:
 	if _duel_tween and _duel_tween.is_valid():
 		_duel_tween.kill()
 	_duel_overlay.visible = false
+	_duel_track.visible = false
+	_duel_tap_btn.visible = false
 
 
-## 展示双方出拳结果，0.8 秒后自动收起
-func duel_result(atk_pick: int, def_pick: int, win: bool) -> void:
+## 展示双方结果；文案由房主下发，客机只显示
+func minigame_result(gid: String, atk_txt: String, def_txt: String, win: bool, roll := 0) -> void:
 	if not _duel_overlay.visible:
 		return
 	_duel_token += 1
@@ -1460,40 +1584,75 @@ func duel_result(atk_pick: int, def_pick: int, win: bool) -> void:
 	_duel_locked = true
 	for b in _duel_buttons:
 		b.disabled = true
+	_duel_tap_btn.disabled = true
 	if _duel_tween and _duel_tween.is_valid():
 		_duel_tween.kill()
-	var own_pick := def_pick if _duel_defending else atk_pick
-	var other_pick := atk_pick if _duel_defending else def_pick
+	var own_txt := def_txt if _duel_defending else atk_txt
+	var other_txt := atk_txt if _duel_defending else def_txt
 	var own_win := not win if _duel_defending else win
 	var outcome := ("防守成功" if own_win else "防守失败") if _duel_defending \
 		else ("吃棋成功" if own_win else "对决失利")
-	_duel_result.text = "你出 %s · 对方出 %s · %s" % [
-		DUEL_GESTURES[clampi(own_pick, 0, 2)],
-		DUEL_GESTURES[clampi(other_pick, 0, 2)], outcome]
+	var extra := (" · 开奖 %d" % roll) if gid == "dice" and roll > 0 else ""
+	_duel_result.text = "你：%s · 对方：%s%s · %s" % [own_txt, other_txt, extra, outcome]
 	_duel_result.add_theme_color_override("font_color", Color("8ff0c0") if own_win else Color("ff8f8f"))
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(1.0).timeout
 	if token == _duel_token:
 		hide_duel()
+
+
+## 兼容旧调用：把 0/1/2 转成猜拳文案
+func duel_result(atk_pick: int, def_pick: int, win: bool) -> void:
+	minigame_result("rps",
+		DUEL_GESTURES[clampi(atk_pick, 0, 2)],
+		DUEL_GESTURES[clampi(def_pick, 0, 2)], win, 0)
 
 
 func _choose_duel(pick: int) -> void:
 	if _duel_locked or not _duel_overlay.visible:
 		return
+	if _duel_game_id == "timing":
+		var t := fmod(_duel_sweep / 1.15, 2.0)
+		var v := t if t <= 1.0 else 2.0 - t
+		_commit_duel(int(round(v * 100.0)))
+		return
+	if _duel_game_id == "tug":
+		return
 	_commit_duel(pick)
+
+
+func _duel_tap() -> void:
+	if _duel_locked or not _duel_overlay.visible:
+		return
+	if _duel_game_id == "timing":
+		_choose_duel(0)
+		return
+	if _duel_game_id != "tug":
+		return
+	_duel_taps += 1
+	_duel_result.text = "已点 %d 次 · 继续！" % _duel_taps
 
 
 func _commit_duel(pick: int) -> void:
 	if _duel_locked or not _duel_overlay.visible:
 		return
 	_duel_locked = true
-	_duel_pick_value = clampi(pick, 0, 2)
+	_duel_pick_value = clampi(pick, 0, _mg_max(_duel_game_id))
 	for b in _duel_buttons:
 		b.disabled = true
+	_duel_tap_btn.disabled = true
 	if _duel_tween and _duel_tween.is_valid():
 		_duel_tween.kill()
-	_duel_result.text = "你出 %s · 等待对方…" % DUEL_GESTURES[_duel_pick_value]
+	match _duel_game_id:
+		"timing":
+			_duel_result.text = "锁定偏差 %d · 等待对方…" % absi(_duel_pick_value - 50)
+		"tug":
+			_duel_result.text = "已点 %d 次 · 等待对方…" % _duel_pick_value
+		_:
+			var opts: Array = MG_OPTIONS.get(_duel_game_id, [])
+			var label := String(opts[_duel_pick_value]) if _duel_pick_value < opts.size() else str(_duel_pick_value)
+			_duel_result.text = "你选择 %s · 等待对方…" % label
 	_duel_result.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
-	# 出拳后保持“等待对方”，由房主的结果演出或结束快照统一收起
+	# 提交后保持“等待对方”，由房主的结果演出或结束快照统一收起
 	duel_chosen.emit(_duel_pick_value)
 
 
@@ -1658,7 +1817,7 @@ func _build_start() -> void:
 	go.pressed.connect(_start_clicked)
 	vb.add_child(go)
 
-	var hint := _label("17 种道具 · 16 种随机事件 · 踩格触发轮盘 · 随机掉落", 11, Color(1, 1, 1, 0.45))
+	var hint := _label("17 种道具 · 16 种随机事件 · 回合空投 · 主题天灾 · 4 种吃棋小游戏", 11, Color(1, 1, 1, 0.45))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(hint)
@@ -1683,20 +1842,32 @@ func _build_win() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_win_overlay.add_child(dim)
 
+	_win_rays = VictoryRays.new()
+	_win_rays.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_win_rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_win_overlay.add_child(_win_rays)
+
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_win_overlay.add_child(center)
 
 	var card := PanelContainer.new()
+	_win_card = card
 	card.add_theme_stylebox_override("panel", _flat(Color(0.04, 0.055, 0.095, 0.97), 24, Color(1, 1, 1, 0.1)))
 	card.custom_minimum_size = Vector2(500, 0)
 	center.add_child(card)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 8)
 	card.add_child(vb)
-	_win_title = _label("红队 胜利", 36, GOLD)
+	_win_title = _label("红队 胜利", 38, GOLD)
 	_win_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_win_title)
+	_win_sub = _label("", 15, Color(0.9, 0.94, 1.0, 0.82))
+	_win_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_win_sub)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 4)
+	vb.add_child(spacer)
 	_win_stats = _label("", 14, Color(0.85, 0.9, 1.0, 0.8))
 	_win_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_win_stats)
@@ -2510,9 +2681,11 @@ func _build_help() -> void:
 		"出基地：必须掷出 6 点（原始骰面为 6；场景修正后为 6 也可以）。掷出 6 点后本回合还能再掷一次。",
 		"进终点：点数必须正好，多出来的点数不能走，该棋子本回合留在原地。",
 		"安全格：每 4 格出现一个，停在上面会获得护盾，护盾可以免疫一次被吃棋。",
-		"吃棋：开启「吃棋对决」后，真人攻守双方在各自设备出拳，AI 或超时未出拳的一方由系统随机补拳；攻击方输或平则退回原位。",
+		"吃棋：开启「吃棋对决」后，攻守双方随机进入猜拳、点数博弈、时机对决、拔河对决之一；AI 或超时未操作的一方由系统兜底，攻方输或平则退回原位。",
 		"走棋操作：短按棋子或走子按钮确认移动；在棋子上长按 0.45 秒只预览它的预计落点，松开恢复全部落点，拖动则取消选择并旋转视角。",
-		"场地格：宝箱格抽道具，问号格触发特殊事件，传送门与荆棘各有独立效果。",
+		"回合空投：每 1~2 回合会天降 3~4 个补给点（保底 1 道具 + 1 未知事件，其余可能是弹簧），盘面最多同时存在 8 个。",
+		"弹簧陷阱：踩中后向前或向后随机弹 1~5 格，落地会再结算一次落点；弹簧最多连锁一次。",
+		"主题天灾：空投落地后会追加 1~2 个全局天象（雷暴、龙卷风、洪水、沙尘暴、流星雨、极光等），与场景冲突的天灾不会在该主题出现。",
 		"场景规则可以在「设置 → 场景规则」整体关闭；关闭后 8 套地图只保留外观。",
 	]:
 		_help_line(box, line)
@@ -3100,15 +3273,78 @@ func screen_flash(color: Color, strength := 0.32) -> void:
 	t.tween_property(_flash, "color:a", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
-func show_win(title: String, color: Color, stats: String) -> void:
+func show_result(kind: String, title: String, subtitle: String, color: Color, stats: String) -> void:
 	_win_title.text = title
 	_win_title.add_theme_color_override("font_color", color)
+	_win_sub.text = subtitle
 	_win_stats.text = stats
+	if _win_card != null:
+		var border := color if kind == "win" else Color(0.55, 0.64, 0.78, 0.55)
+		_win_card.add_theme_stylebox_override("panel", _flat(Color(0.04, 0.055, 0.095, 0.97), 24, border, 2))
+	if _win_rays != null:
+		_win_rays.visible = true
+		_win_rays.set_mood(kind, color)
 	_win_overlay.visible = true
+	if _win_tween and _win_tween.is_valid():
+		_win_tween.kill()
+	_win_overlay.modulate.a = 0.0
+	_win_title.modulate.a = 0.0
+	_win_tween = create_tween()
+	_win_tween.set_parallel(true)
+	_win_tween.tween_property(_win_overlay, "modulate:a", 1.0, 0.35)
+	_win_tween.tween_property(_win_title, "modulate:a", 1.0, 0.45).set_delay(0.18)
+	_win_tween.tween_property(_win_title, "scale", Vector2.ONE, 0.45) \
+		.from(Vector2(0.72, 0.72)).set_delay(0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func show_win(title: String, color: Color, stats: String) -> void:
+	show_result("win", title, "", color, stats)
 
 
 func hide_win() -> void:
 	_win_overlay.visible = false
+	if _win_rays != null:
+		_win_rays.visible = false
+
+
+## 结算卡放射光：胜利金光旋转 + 星点，失败冷灰同心环
+class VictoryRays extends Control:
+	var mood := "win"
+	var color := Color("ffd166")
+	var _t := 0.0
+
+	func set_mood(k: String, c: Color) -> void:
+		mood = k
+		color = c
+		_t = 0.0
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		if size.x <= 1.0 or size.y <= 1.0:
+			return
+		var c := size * 0.5
+		var far := maxf(size.x, size.y)
+		if mood == "win":
+			for i in 18:
+				var a := _t * 0.22 + TAU * float(i) / 18.0
+				var dir := Vector2(cos(a), sin(a))
+				draw_line(c, c + dir * far, Color(color.r, color.g, color.b, 0.095), 34.0, true)
+			for i in 26:
+				var a2 := float(i) * 2.39 + _t * 0.7
+				var rr := minf(size.x, size.y) * (0.20 + fmod(float(i) * 0.137, 0.26))
+				draw_circle(c + Vector2(cos(a2), sin(a2)) * rr, 2.6,
+					Color(color.r, color.g, color.b, 0.22))
+		else:
+			for i in 5:
+				var rr2 := minf(size.x, size.y) * (0.16 + float(i) * 0.06) \
+					+ sin(_t * 1.1 + float(i)) * 6.0
+				draw_arc(c, rr2, 0.0, TAU, 64, Color(0.62, 0.70, 0.82, 0.05), 18.0, true)
 
 
 func set_start_visible(v: bool) -> void:

@@ -6,8 +6,8 @@ on:
     tags: ["v*"]
 
 env:
-  VERSION_NAME: "1.0.7"
-  VERSION_CODE: "8"
+  VERSION_NAME: "1.0.8"
+  VERSION_CODE: "9"
   GODOT_VERSION: "4.3-stable"
   GODOT_TEMPLATE_DIR: "4.3.stable"
 
@@ -341,21 +341,23 @@ jobs:
           cp "$PC" "output/KnightChess-PC-${VERSION_NAME}.zip"
           TAG="v${VERSION_NAME}"
           cat > notes.md <<'EOF'
-          ## 骑士飞行棋3 v1.0.7
+          ## 骑士飞行棋3 v1.0.8
 
           ### 本次改动
-          - 吃棋对决补齐真人防守方参与；局域网攻守双方在各自设备出拳，房主统一权威判定，并修正标准石头剪刀布胜负映射
-          - 走棋支持短按确认、长按 0.45 秒预览该棋子的预计落点；鼠标与触屏均可拖动取消，不影响相机和道具目标选择
-          - 冰冻、窃取可明确指定对手队伍；设置内补齐 17 种道具与 16 种命运事件详细说明
-          - 同步带上存档、更新检测与桌面下载链路的回归修复；新增 Windows PC 完整压缩包
+          - 固定特殊格改为回合随机空投：每 1~2 回合随机掉落 3~4 个道具 / 未知事件 / 弹簧陷阱，盘面最多 8 个，带坠落与落地动画
+          - 空投结束后按场景主题追加 1~2 个全局天灾（雷暴、龙卷风、洪水、沙尘暴等 14 种），与主题冲突的效果自动停用
+          - 荆棘改为弹簧：落点踩中随机向前或向后弹 1~5 格，越过边界自动反向，最多连锁一次
+          - 吃棋小游戏扩展为猜拳 / 点数博弈 / 时机对决 / 拔河对决四种，房主唯一权威判定，客机只回传选择
+          - 新增对局胜利与惜败演出：3D 彩带烟花 / 冷色沉场 + HUD 结算卡，区分本机胜、观战与联机落败
+          - 手机横屏支持 180° 翻转（Sensor Landscape），HUD 左右安全区取同值，翻转后布局不压挖孔
 
           ### 安装包
-          - `KnightChess-1.0.7.apk` — 固定发布密钥签名，可直接安装
-          - `KnightChess-1.0.7.ipa` — 未签名 IPA，需自签/侧载（AltStore、Sideloadly、TrollStore 等）
-          - `KnightChess-PC-1.0.7.zip` — Windows 完整目录，解压后运行 KnightChess.exe
+          - `KnightChess-1.0.8.apk` — 固定发布密钥签名，可直接安装
+          - `KnightChess-1.0.8.ipa` — 未签名 IPA，需自签/侧载（AltStore、Sideloadly、TrollStore 等）
+          - `KnightChess-PC-1.0.8.zip` — Windows 完整目录，解压后运行 KnightChess.exe
 
           签名证书 SHA-256：`13FB C983 CE20 B3DC 7BFB BBC1 3327 B397 6920 9EBE 84AD 146D 7C89 FE58 2C00 FBDE`
-          版本 1.0.7（build 8）
+          版本 1.0.8（build 9）
           EOF
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" output/* --clobber

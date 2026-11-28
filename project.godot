@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="骑士飞行棋3 - Godot复刻"
-config/version="1.0.7"
+config/version="1.0.8"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 config/icon="res://icon.png"
@@ -17,7 +17,8 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 ; 窗口拉大时直接扩展画布，而不是把 1280x720 拉伸放大（否则整体发虚）
 window/stretch/aspect="expand"
-window/handheld/orientation=0
+; 4 = Sensor Landscape：锁定横屏但允许正/反两个方向，随重力感应自动 180° 翻转
+window/handheld/orientation=4
 
 [gui]
 
