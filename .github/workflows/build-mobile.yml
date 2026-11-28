@@ -299,11 +299,11 @@ jobs:
         run: |
           set -euo pipefail
           cd build/pc
-          zip -q -9 "../骑士飞行棋-PC-${VERSION_NAME}.zip" ./*
+          zip -q -9 "../KnightChess-PC-${VERSION_NAME}.zip" ./*
           cd ../..
-          unzip -l "build/骑士飞行棋-PC-${VERSION_NAME}.zip" | grep -q "KnightChess.exe"
-          unzip -l "build/骑士飞行棋-PC-${VERSION_NAME}.zip" | grep -q "KnightChess.pck"
-          ls -lh "build/骑士飞行棋-PC-${VERSION_NAME}.zip"
+          unzip -l "build/KnightChess-PC-${VERSION_NAME}.zip" | grep -q "KnightChess.exe"
+          unzip -l "build/KnightChess-PC-${VERSION_NAME}.zip" | grep -q "KnightChess.pck"
+          ls -lh "build/KnightChess-PC-${VERSION_NAME}.zip"
 
       - name: 上传 PC zip
         uses: actions/upload-artifact@v4
@@ -336,9 +336,9 @@ jobs:
           PC=$(find dist -name "*.zip" | head -1)
           test -n "$APK" -a -n "$IPA" -a -n "$PC" || { echo "缺少任一平台安装包"; exit 1; }
           mkdir -p output
-          cp "$APK" "output/骑士飞行棋-${VERSION_NAME}.apk"
-          cp "$IPA" "output/骑士飞行棋-${VERSION_NAME}.ipa"
-          cp "$PC" "output/骑士飞行棋-PC-${VERSION_NAME}.zip"
+          cp "$APK" "output/KnightChess-${VERSION_NAME}.apk"
+          cp "$IPA" "output/KnightChess-${VERSION_NAME}.ipa"
+          cp "$PC" "output/KnightChess-PC-${VERSION_NAME}.zip"
           TAG="v${VERSION_NAME}"
           cat > notes.md <<'EOF'
           ## 骑士飞行棋3 v1.0.7
@@ -350,9 +350,9 @@ jobs:
           - 同步带上存档、更新检测与桌面下载链路的回归修复；新增 Windows PC 完整压缩包
 
           ### 安装包
-          - `骑士飞行棋-1.0.7.apk` — 固定发布密钥签名，可直接安装
-          - `骑士飞行棋-1.0.7.ipa` — 未签名 IPA，需自签/侧载（AltStore、Sideloadly、TrollStore 等）
-          - `骑士飞行棋-PC-1.0.7.zip` — Windows 完整目录，解压后运行 KnightChess.exe
+          - `KnightChess-1.0.7.apk` — 固定发布密钥签名，可直接安装
+          - `KnightChess-1.0.7.ipa` — 未签名 IPA，需自签/侧载（AltStore、Sideloadly、TrollStore 等）
+          - `KnightChess-PC-1.0.7.zip` — Windows 完整目录，解压后运行 KnightChess.exe
 
           签名证书 SHA-256：`13FB C983 CE20 B3DC 7BFB BBC1 3327 B397 6920 9EBE 84AD 146D 7C89 FE58 2C00 FBDE`
           版本 1.0.7（build 8）
