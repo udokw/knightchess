@@ -6,8 +6,8 @@ on:
     tags: ["v*"]
 
 env:
-  VERSION_NAME: "1.0.8"
-  VERSION_CODE: "9"
+  VERSION_NAME: "1.0.9"
+  VERSION_CODE: "10"
   GODOT_VERSION: "4.3-stable"
   GODOT_TEMPLATE_DIR: "4.3.stable"
 
@@ -341,23 +341,24 @@ jobs:
           cp "$PC" "output/KnightChess-PC-${VERSION_NAME}.zip"
           TAG="v${VERSION_NAME}"
           cat > notes.md <<'EOF'
-          ## 骑士飞行棋3 v1.0.8
+          ## 骑士飞行棋3 v1.0.9
 
           ### 本次改动
-          - 固定特殊格改为回合随机空投：每 1~2 回合随机掉落 3~4 个道具 / 未知事件 / 弹簧陷阱，盘面最多 8 个，带坠落与落地动画
-          - 空投结束后按场景主题追加 1~2 个全局天灾（雷暴、龙卷风、洪水、沙尘暴等 14 种），与主题冲突的效果自动停用
-          - 荆棘改为弹簧：落点踩中随机向前或向后弹 1~5 格，越过边界自动反向，最多连锁一次
-          - 吃棋小游戏扩展为猜拳 / 点数博弈 / 时机对决 / 拔河对决四种，房主唯一权威判定，客机只回传选择
-          - 新增对局胜利与惜败演出：3D 彩带烟花 / 冷色沉场 + HUD 结算卡，区分本机胜、观战与联机落败
+          - 空投节奏重做：一轮 = 每队各行动一次，每 5 轮（4 队 = 20 个行动回合，联机 2 队 = 10 个回合）刷新一波 3~4 个补给点
+          - 空投点位可复用：踩中抽取后不消失，其他队伍再踩到同一点仍会触发，直到下一波刷新
+          - 固定地形扩展到 6 类 14 个：弹簧 ×4、捕兽夹 ×2、疾风踏板 ×2、传送门 ×2、补给宝箱 ×2、尖刺陷阱 ×2
+          - 捕兽夹改为夹住棋子 1~3 回合不能移动（头顶「困 N」倒计时），护盾不抵挡
+          - 传送门修正到 2 / 22 号格（原 32 号格前方没有安全格导致失效），新增原地消失 → 安全区重现的两段演出
+          - 新增疾风踏板（前进 3 格）、补给宝箱（直接抽一张道具）、尖刺陷阱（后退 2 格并破盾）
           - 手机横屏支持 180° 翻转（Sensor Landscape），HUD 左右安全区取同值，翻转后布局不压挖孔
 
           ### 安装包
-          - `KnightChess-1.0.8.apk` — 固定发布密钥签名，可直接安装
-          - `KnightChess-1.0.8.ipa` — 未签名 IPA，需自签/侧载（AltStore、Sideloadly、TrollStore 等）
-          - `KnightChess-PC-1.0.8.zip` — Windows 完整目录，解压后运行 KnightChess.exe
+          - `KnightChess-1.0.9.apk` — 固定发布密钥签名，可直接安装
+          - `KnightChess-1.0.9.ipa` — 未签名 IPA，需自签/侧载（AltStore、Sideloadly、TrollStore 等）
+          - `KnightChess-PC-1.0.9.zip` — Windows 完整目录，解压后运行 KnightChess.exe
 
           签名证书 SHA-256：`13FB C983 CE20 B3DC 7BFB BBC1 3327 B397 6920 9EBE 84AD 146D 7C89 FE58 2C00 FBDE`
-          版本 1.0.8（build 9）
+          版本 1.0.9（build 10）
           EOF
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" output/* --clobber

@@ -249,6 +249,10 @@ var _safe_marks: Array = []
 # 随机事件格与随机空投物（会频繁增删）
 var _event_nodes: Array = []
 var _drop_nodes: Array = []
+## 固定捕兽夹：ring index → 两片夹板，触发时咬合
+var _trap_pads: Dictionary = {}
+## 固定地形视觉计数：kind → 已生成的个数（自测用，确保与逻辑表一致）
+var _fixed_visuals: Dictionary = {}
 # 主题环境粒子
 var _theme_mm: MultiMeshInstance3D
 var _theme_pts: Array = []
@@ -269,6 +273,9 @@ func build(points: Dictionary, ring: Array, colors: Array, theme := "dusk",
 	theme_id = theme if THEMES.has(theme) else "dusk"
 	_tile_size = tile_size
 	_board_scale = board_scale
+	# 重建棋盘时重置固定地形登记（视觉与逻辑数量要对得上）
+	_trap_pads.clear()
+	_fixed_visuals.clear()
 	# 骰子悬浮在棋盘正中央上空，慢慢自转，镜头一眼就能读到点数
 	_dice_home = Vector3(0.0, 460.0, 0.0)
 	# 棋盘不再整体缩放：格数越多，坐标外扩越大，格子世界尺寸恒定，画面更清晰不拥挤
@@ -938,14 +945,326 @@ func _build_track(points: Dictionary, ring: Array) -> void:
 			var bar := _add_box(chev, Vector3(ts * 0.1, 2.4, ts * 0.34), Vector3(ts * 0.12 * side, 0, ts * 0.03), _chevron, deg_to_rad(-32.0 * side))
 			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-		# 固定地形只保留安全格；宝箱/道具/传送/弹簧全部改为回合空投
+		# 固定地形：安全格 + 六种特殊地形（永久存在，与回合空投互斥）
 		if i % step == 0:
 			_make_safe_pad(tile)
+		else:
+			match _fixed_terrain_kind(i, n):
+				"spring":
+					_make_spring_pad(tile)
+					_bump_visual("spring")
+				"trap":
+					_make_trap_pad(tile, i)
+					_bump_visual("trap")
+				"boost":
+					_make_boost_pad(tile)
+					_bump_visual("boost")
+				"portal":
+					_make_portal_pad(tile)
+					_bump_visual("portal")
+				"cache":
+					_make_cache_pad(tile)
+					_bump_visual("cache")
+				"spike":
+					_make_spike_pad(tile)
+					_bump_visual("spike")
 
 		if is_start and team >= 0 and team < _team_glow.size():
 			_add_cyl(tile, ts * 0.40, ts * 0.40, 2.0, Vector3(0, 0.6, 0), _team_soft[team], 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var halo := _add_torus(tile, ts * 0.34, ts * 0.38, Vector3(0, 1.4, 0), _team_glow[team])
 			halo.name = "StartHalo"
+
+
+## 固定地形位置表：必须与 Main.FIXED_TERRAIN 完全一致（自测会比对）
+const FIXED_TERRAIN := [
+	{"kind": "spring", "offset": 0.40, "sections": [0, 1, 2, 3]},
+	{"kind": "trap", "offset": 0.90, "sections": [0, 2]},
+	{"kind": "boost", "offset": 0.70, "sections": [0, 2]},
+	{"kind": "portal", "offset": 0.20, "sections": [0, 2]},
+	{"kind": "cache", "offset": 0.60, "sections": [1, 3]},
+	{"kind": "spike", "offset": 0.30, "sections": [1, 3]},
+]
+
+
+## 固定地形判定：与 Main._fixed_terrain() 同一套位置公式
+func _fixed_terrain_kind(i: int, n: int) -> String:
+	var step := maxi(n / 4, 1)
+	for row in FIXED_TERRAIN:
+		if not (int(i / step) in row["sections"]):
+			continue
+		if i % step == int(float(step) * float(row["offset"])):
+			return String(row["kind"])
+	return ""
+
+
+## 固定弹簧：常驻线圈 + 顶板 + 「弹」字，不消耗
+func _make_spring_pad(tile: Node3D) -> void:
+	var col := Color("c8a8ff")
+	var pad := Node3D.new()
+	pad.position.y = 2.0
+	tile.add_child(pad)
+	var coil_mat := _unshaded(col, 1.5)
+	for k in 3:
+		_add_torus(pad, 20.0, 25.0, Vector3(0, float(k) * 5.0, 0), coil_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_cyl(pad, 24.0, 26.0, 5.0, Vector3(0, 16.0, 0), _unshaded(col.lightened(0.35), 1.1), 18).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lbl := _billboard_label("弹", col.lightened(0.4), 34.0)
+	lbl.position = Vector3(0, 46.0, 0)
+	tile.add_child(lbl)
+
+
+## 固定捕兽夹：金属底座 + 两片带齿夹板，平时张开，触发时咬合
+func _make_trap_pad(tile: Node3D, ring_idx: int) -> void:
+	var col := Color("c0c8d8")
+	_add_cyl(tile, 30.0, 33.0, 4.0, Vector3(0, 2.0, 0), _unshaded(Color("3a3f4c"), 0.4), 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var jaws: Array = []
+	for side in [-1, 1]:
+		var jaw := Node3D.new()
+		jaw.position = Vector3(0, 5.0, 26.0 * float(side))
+		tile.add_child(jaw)
+		_add_box(jaw, Vector3(52.0, 5.0, 22.0), Vector3(0, 0, -12.0 * float(side)),
+			_unshaded(col.darkened(0.25), 0.8)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for k in 5:
+			_add_box(jaw, Vector3(6.0, 10.0, 6.0), Vector3(-20.0 + float(k) * 10.0, 6.0, -21.0 * float(side)),
+				_unshaded(col, 1.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var open := deg_to_rad(38.0) * float(side)
+		jaw.rotation.x = open
+		jaw.set_meta("open_rx", open)
+		jaws.append(jaw)
+	_trap_pads[ring_idx] = jaws
+	var lbl := _billboard_label("夹", col, 34.0)
+	lbl.position = Vector3(0, 44.0, 0)
+	tile.add_child(lbl)
+
+
+## 捕兽夹咬合：夹板闭合 → 停顿 → 重新张开
+func trap_snap(ring_idx: int) -> void:
+	if not _trap_pads.has(ring_idx):
+		return
+	for jaw in _trap_pads[ring_idx]:
+		var open := float(jaw.get_meta("open_rx", 0.0))
+		var tw := create_tween()
+		tw.tween_property(jaw, "rotation:x", 0.0, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_interval(0.4)
+		tw.tween_property(jaw, "rotation:x", open, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func trap_fx(pos: Vector3, color: Color) -> void:
+	fx_sound("trap")
+	var g := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
+	_shockwave(g, color, 0.0, 1.8, 0.32)
+	_fx_shards(g, color, 10, 60.0, 90.0, 4.0, 0.4)
+
+
+func _bump_visual(kind: String) -> void:
+	_fixed_visuals[kind] = int(_fixed_visuals.get(kind, 0)) + 1
+
+
+## 疾风踏板：青色底盘 + 三组前进箭头 + 「疾」字
+func _make_boost_pad(tile: Node3D) -> void:
+	var col := Color("7fe6ff")
+	_add_cyl(tile, 34.0, 36.0, 3.0, Vector3(0, 2.5, 0), _unshaded(col.darkened(0.45), 0.6), 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 3:
+		var chev := Node3D.new()
+		chev.position = Vector3(0, 5.0, -19.0 + float(k) * 19.0)
+		tile.add_child(chev)
+		for side in [-1, 1]:
+			_add_box(chev, Vector3(5.0, 4.0, 20.0), Vector3(7.0 * float(side), 0, 0),
+				_unshaded(col, 1.6), deg_to_rad(36.0 * float(side))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lbl := _billboard_label("疾", col, 32.0)
+	lbl.position = Vector3(0, 42.0, 0)
+	tile.add_child(lbl)
+
+
+## 传送门：地面紫色光环 + 竖直光柱 + 中心光核 + 「门」字，缓慢自转
+func _make_portal_pad(tile: Node3D) -> void:
+	var col := Color("b484ff")
+	_add_torus(tile, 28.0, 34.0, Vector3(0, 3.0, 0), _unshaded(col, 2.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var beam := _add_cyl(tile, 12.0, 18.0, 70.0, Vector3(0, 37.0, 0), _unshaded(col.lightened(0.2), 1.5), 12)
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var core := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 13.0
+	sm.height = 26.0
+	sm.radial_segments = 4
+	sm.rings = 2
+	core.mesh = sm
+	core.material_override = _unshaded(col.lightened(0.4), 2.2)
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	core.position = Vector3(0, 42.0, 0)
+	core.name = "PortalCore"
+	tile.add_child(core)
+	var tw := create_tween().set_loops()
+	tw.tween_property(core, "rotation:y", TAU, 5.0).from(0.0)
+	var lbl := _billboard_label("门", col, 32.0)
+	lbl.position = Vector3(0, 96.0, 0)
+	tile.add_child(lbl)
+
+
+## 补给宝箱：木箱 + 微开的箱盖 + 金色包边与锁扣 + 「箱」字
+func _make_cache_pad(tile: Node3D) -> void:
+	var col := Color("ffd166")
+	_add_box(tile, Vector3(46, 26, 34), Vector3(0, 15, 0), _unshaded(Color("8a5a2b"), 0.5)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var lid := Node3D.new()
+	lid.position = Vector3(0, 29, -17)
+	lid.rotation.x = deg_to_rad(-18.0)
+	tile.add_child(lid)
+	_add_box(lid, Vector3(48, 8, 36), Vector3(0, 4, 18), _unshaded(Color("a9713a"), 0.55)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_box(tile, Vector3(50, 4, 36), Vector3(0, 27, 0), _unshaded(col, 1.2)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_box(tile, Vector3(8, 10, 4), Vector3(0, 15, 19), _unshaded(col, 1.6)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lbl := _billboard_label("箱", col, 32.0)
+	lbl.position = Vector3(0, 50.0, 0)
+	tile.add_child(lbl)
+
+
+## 尖刺陷阱：暗色底盘 + 一圈尖刺 + 「刺」字
+func _make_spike_pad(tile: Node3D) -> void:
+	var col := Color("ff7a6a")
+	_add_cyl(tile, 32.0, 34.0, 3.0, Vector3(0, 2.0, 0), _unshaded(Color("3a2a2a"), 0.4), 18).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 5:
+		var a := TAU * float(k) / 5.0
+		_add_cyl(tile, 0.6, 5.0, 20.0, Vector3(cos(a) * 12.0, 12.0, sin(a) * 12.0),
+			_unshaded(col, 1.0), 6).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lbl := _billboard_label("刺", col, 32.0)
+	lbl.position = Vector3(0, 40.0, 0)
+	tile.add_child(lbl)
+
+
+func boost_fx(pos: Vector3, color: Color) -> void:
+	fx_sound("boost")
+	var g := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
+	_shockwave(g, color, 0.0, 2.2, 0.34)
+	_fx_shards(g, color, 12, 70.0, 90.0, 4.0, 0.42)
+
+
+func portal_fx(pos: Vector3, color: Color) -> void:
+	fx_sound("portal")
+	var g := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
+	_shockwave(g, color, 0.0, 2.6, 0.4)
+	_fx_shards(g, color.lightened(0.3), 14, 90.0, 130.0, 5.0, 0.55)
+
+
+func cache_fx(pos: Vector3, color: Color) -> void:
+	fx_sound("cache")
+	var g := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
+	_shockwave(g, color, 0.0, 2.0, 0.34)
+	_fx_shards(g, color, 14, 80.0, 120.0, 5.0, 0.5)
+
+
+func spike_fx(pos: Vector3, color: Color) -> void:
+	fx_sound("spike")
+	var g := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
+	_shockwave(g, color, 0.0, 1.8, 0.3)
+	_fx_shards(g, color, 10, 60.0, 90.0, 4.0, 0.4)
+
+
+## 空投点被踩中后不消失：弹跳一下 + 地面环，提示「这个点还在」
+func drop_ready(node: Node3D, color: Color) -> void:
+	if not is_instance_valid(node):
+		return
+	var tw := create_tween()
+	tw.tween_property(node, "scale", Vector3(1.18, 1.35, 1.18), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "scale", Vector3.ONE, 0.2)
+	event_ring(Vector3(node.position.x, TILE_TOP + 1.0, node.position.z), color)
+
+
+## 传送门的「消失 → 出现」两段动画：原地光爆后缩小，移动到目标格再弹回
+func portal_warp(node: Node3D, to_pos: Vector3, color: Color) -> void:
+	if not is_instance_valid(node):
+		return
+	portal_fx(Vector3(node.position.x, TILE_TOP + 2.0, node.position.z), color)
+	var tw := create_tween()
+	tw.tween_property(node, "scale", Vector3(0.05, 0.05, 0.05), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	await tw.finished
+	node.position = to_pos
+	var tw2 := create_tween()
+	tw2.tween_property(node, "scale", Vector3.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	portal_fx(Vector3(to_pos.x, TILE_TOP + 2.0, to_pos.z), color)
+	await tw2.finished
+
+
+## 被捕兽夹夹住：棋子头顶「困 N」标牌 + 脚下金属夹环与两片夹齿
+func jail_piece(node: Node3D, hold: int) -> void:
+	if not is_instance_valid(node):
+		return
+	unjail_piece(node)
+	node.set_meta("jail_n", hold)
+	var root := Node3D.new()
+	root.name = "JailBadge"
+	node.add_child(root)
+	var lbl := _billboard_label("困 %d" % hold, Color("ff8f7a"), 34.0)
+	lbl.name = "JailLabel"
+	lbl.position = Vector3(0, 84.0, 0)
+	root.add_child(lbl)
+	var ring := _add_torus(root, 20.0, 26.0, Vector3(0, 2.0, 0), _unshaded(Color("c0c8d8"), 1.2))
+	ring.name = "JailRing"
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for side in [-1, 1]:
+		_add_box(root, Vector3(6, 8, 20), Vector3(16.0 * float(side), 12.0, 0),
+			_unshaded(Color("aeb8c8"), 0.9), deg_to_rad(18.0 * float(side))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## 禁锢倒计时刷新
+func jail_tick(node: Node3D, hold: int) -> void:
+	if not is_instance_valid(node):
+		return
+	node.set_meta("jail_n", hold)
+	var lbl := node.get_node_or_null("JailBadge/JailLabel")
+	if lbl is Label3D:
+		lbl.text = "困 %d" % hold
+
+
+func unjail_piece(node: Node3D) -> void:
+	if not is_instance_valid(node):
+		return
+	node.set_meta("jail_n", 0)
+	var old := node.get_node_or_null("JailBadge")
+	if old:
+		old.queue_free()
+
+
+## 天罚：巨手/掌印从天而降压碎棋子。god_hand = 白金巨手 + 光柱；buddha_palm = 金色掌印 + 佛字 + 环形冲击
+func smite_fx(kind: String, pos: Vector3, color: Color) -> void:
+	fx_sound("smite")
+	var g := Vector3(pos.x, TILE_TOP + 1.0, pos.z)
+	var hand := Node3D.new()
+	_fx.add_child(hand)
+	hand.position = g + Vector3(0, 430.0, 0)
+	var mat := _unshaded(color, 1.8)
+	_add_box(hand, Vector3(54.0, 14.0, 60.0), Vector3.ZERO, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 4:
+		_add_box(hand, Vector3(11.0, 12.0, 30.0), Vector3(-19.5 + float(k) * 13.0, 0, -43.0), mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_box(hand, Vector3(12.0, 12.0, 24.0), Vector3(33.0, 0, 12.0), mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lbl := _billboard_label("佛" if kind == "buddha_palm" else "神", color.lightened(0.3), 60.0)
+	lbl.position = Vector3(0, 40.0, 0)
+	hand.add_child(lbl)
+	# 光柱：从天空直通落点
+	var beam := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 34.0
+	cm.bottom_radius = 22.0
+	cm.height = 430.0
+	cm.radial_segments = 18
+	cm.cap_top = false
+	cm.cap_bottom = false
+	beam.mesh = cm
+	var bm := _unshaded(color, 1.4)
+	bm.albedo_color = Color(color.r, color.g, color.b, 0.16)
+	beam.material_override = bm
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(beam)
+	beam.position = g + Vector3(0, 215.0, 0)
+	var tw := create_tween()
+	tw.tween_property(hand, "position:y", g.y + 14.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		_shockwave(g, color, 0.0, 3.4, 0.5)
+		_shockwave(g, color.lightened(0.3), 0.08, 2.4, 0.42)
+		_fx_shards(g, color, 18, 110.0, 170.0, 6.0, 0.7))
+	tw.tween_interval(0.3)
+	tw.tween_property(hand, "scale", Vector3(0.01, 0.01, 0.01), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(beam, "scale", Vector3(0.05, 1.0, 0.05), 0.3)
+	tw.tween_callback(func():
+		hand.queue_free()
+		beam.queue_free())
 
 
 ## 安全格：贴地的旋转金环 + 四枚小晶棱
@@ -1066,53 +1385,6 @@ func spawn_drop(pos: Vector3, color: Color) -> Node3D:
 	(bm2 as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, 0.10)
 	beam.material_override = bm2
 	beam.position = Vector3(0, -100.0, 0)
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(beam)
-	return root
-
-
-## 弹簧陷阱：三层浮动弹簧圈 + 顶盘 + 「弹」招牌（落点把棋子向前/后弹飞）
-func spawn_spring(pos: Vector3, color: Color) -> Node3D:
-	var root := Node3D.new()
-	root.position = Vector3(pos.x, 26.0, pos.z)
-	root.set_meta("rest_y", 26.0)
-	root.set_meta("fx_color", color)
-	add_child(root)
-	_drop_nodes.append(root)
-
-	var coil_mat := _unshaded(color, 1.5)
-	for k in 3:
-		var ring := _add_torus(root, 20.0, 25.0, Vector3(0, float(k) * 5.0 - 5.0, 0), coil_mat)
-		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var plate := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 24.0
-	cm.bottom_radius = 26.0
-	cm.height = 5.0
-	cm.radial_segments = 18
-	plate.mesh = cm
-	plate.material_override = _unshaded(color.lightened(0.35), 1.1)
-	plate.position.y = 10.0
-	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(plate)
-
-	var lbl := _billboard_label("弹", color.lightened(0.4), 38.0)
-	lbl.position = Vector3(0, 42.0, 0)
-	root.add_child(lbl)
-
-	var beam := MeshInstance3D.new()
-	var bcm := CylinderMesh.new()
-	bcm.top_radius = 16.0
-	bcm.bottom_radius = 8.0
-	bcm.height = 190.0
-	bcm.radial_segments = 14
-	bcm.cap_top = false
-	bcm.cap_bottom = false
-	beam.mesh = bcm
-	var bm := _unshaded(color, 1.2)
-	(bm as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, 0.07)
-	beam.material_override = bm
-	beam.position.y = 80.0
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(beam)
 	return root
