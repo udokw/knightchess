@@ -8,7 +8,9 @@ extends RefCounted
 ## 读取时对缺失字段逐个给默认值，未知字段/未知分区原样保留，
 ## 后续加字段不会让旧存档一次性全部作废。
 
-const DIR := "user://saves"
+## 存档根目录：桌面平台指向 exe 同级的 saves/，移动端仍为 user://saves。
+## 由 _resolve_dir() 在构造时决定，拼接路径一律走这里。
+var DIR := "user://saves"
 const FMT := 1
 const MAX_SLOTS := 20
 const AUTO_SLOT := 0
@@ -21,7 +23,48 @@ const _KNOWN_KEYS := [
 
 
 func _init() -> void:
+	DIR = _resolve_dir()
 	DirAccess.make_dir_recursive_absolute(DIR)
+	print("[SaveStore] 存档目录：%s" % DIR)
+
+
+## 桌面平台使用 exe 同级的 saves/，其余平台沿用 user://saves
+func _resolve_dir() -> String:
+	if not _is_desktop():
+		return "user://saves"
+	var base := OS.get_executable_path().get_base_dir()
+	if base.is_empty():
+		return _fallback("无法取得可执行文件所在目录")
+	var target := base.path_join("saves")
+	if not DirAccess.dir_exists_absolute(target):
+		var mk := DirAccess.make_dir_recursive_absolute(target)
+		if mk != OK:
+			return _fallback("创建目录失败 err=%d（%s）" % [mk, target])
+	# 写测试：真正落盘一次再删掉，避免只读目录/权限不足到存档时才暴露
+	var probe := target.path_join(".write_probe")
+	var f := FileAccess.open(probe, FileAccess.WRITE)
+	if f == null:
+		return _fallback("写测试失败，无法创建 %s（err=%d）" % [probe, FileAccess.get_open_error()])
+	f.store_string("probe")
+	f.close()
+	if not FileAccess.file_exists(probe):
+		return _fallback("写测试失败，%s 未落盘" % probe)
+	DirAccess.remove_absolute(probe)
+	return target
+
+
+func _is_desktop() -> bool:
+	for tag in ["windows", "macos", "linuxbsd"]:
+		if OS.has_feature(tag):
+			return true
+	return false
+
+
+## 退回 user://，并把原因写进日志，保证游戏能继续跑
+func _fallback(reason: String) -> String:
+	push_warning("[SaveStore] 存档目录退回 user://saves：%s" % reason)
+	print("[SaveStore] 存档目录退回 user://saves：%s" % reason)
+	return "user://saves"
 
 
 func slot_path(slot: int) -> String:

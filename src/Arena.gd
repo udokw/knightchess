@@ -3459,8 +3459,8 @@ func mark_piece(node: Node3D) -> void:
 		return
 	var mi := _glow_ring(Color(1, 0.93, 0.7), 40.0, 46.0)
 	mi.name = "Mark"
-	mi.position.y = 5.0
-	node.add_child(mi)
+	mi.reparent(node, false)
+	mi.position = Vector3(0, 5, 0)
 	_piece_marks.append(mi)
 
 

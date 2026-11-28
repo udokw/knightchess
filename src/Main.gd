@@ -22,11 +22,11 @@ const ITEM_NAMES := {
 }
 const ITEM_DESC := {
 	"boost": "本回合点数 +2", "shield": "免疫一次吃子", "warp": "前进 3 格",
-	"snipe": "击退对手 3 格", "swap": "与对手交换位置", "freeze": "对手停一轮",
+	"snipe": "击退对手 3 格", "swap": "与对手交换位置", "freeze": "指定对手队伍停一轮",
 	"double": "本回合点数 ×2", "teleport": "前进 5 格",
 	"moonstep": "前进 2 格并获得护盾", "frostlock": "对手后退 2 格并冻结",
 	"inferno": "前进 4 格，落点附近对手全被炸退",
-	"vortex": "所有对手棋子后退 1 格", "steal": "从道具最多的对手手中抢一张",
+	"vortex": "所有对手棋子后退 1 格", "steal": "指定对手队伍，随机抢一张",
 	"bomb": "把一名对手棋子炸回基地", "gale": "前进 2 格并再掷一次",
 	"jadeguard": "己方在场棋子全部获得护盾", "voidstep": "随机放逐一枚对手棋子回基地",
 }
@@ -174,6 +174,11 @@ var _pick_pool: Array = []
 var _pick_options: Array = []
 ## 客机行动标记的绘制签名：同一轮选择不重复重建箭头，避免 120ms 快照把动画打断
 var _pick_fx_sig := ""
+## 走棋世界拾取：按住 450ms 只预览该棋子的落点，短按松开才确认移动
+const PIECE_LONG_PRESS_MS := 450
+const PIECE_PRESS_CANCEL_PX := 24.0
+var _piece_press: Dictionary = {}
+var _piece_preview_idx := -1
 
 # 相机
 var cam_yaw := deg_to_rad(34.0)
@@ -223,6 +228,7 @@ var _selftest_save := false
 var _selftest_swap := false
 var _selftest_save_slots := false
 var _selftest_duel := false
+var _selftest_input := false
 var _selftest_rules := false
 ## 自测专用：0 正常随机，1 强制胜，2 强制负
 var _duel_force := 0
@@ -244,9 +250,13 @@ var _update_latest := ""
 var _update_file: Dictionary = {}
 var _update_demo := ""
 var _selftest_update := false
+var _selftest_download := false
 var _selftest_pounce := false
 var _selftest_stack := false
 var _selftest_lanfix := false
+var _selftest_lan_duel := false
+var _lan_duel_prompts: Array = []
+var _lan_duel_done := false
 var _plugin_wired := false
 var _net_dirty := false
 var _net_push_ms := 0
@@ -259,10 +269,12 @@ var _roulette_spin_pending := false
 var duel_enabled := false
 var _duel_active := false
 var _duel_pick := -1
+var _duel_defender_pick := -1
 var _duel_until := 0
 var _duel_team := 0
 var _duel_target_team := 0
 var _duel_target_idx := 0
+var _duel_local_team := -1
 var _duel_shown := false
 
 
@@ -317,16 +329,22 @@ func _ready() -> void:
 			_selftest_save_slots = true
 		elif a == "--selftest-duel":
 			_selftest_duel = true
+		elif a == "--selftest-input":
+			_selftest_input = true
 		elif a == "--selftest-rules":
 			_selftest_rules = true
 		elif a == "--selftest-update":
 			_selftest_update = true
+		elif a == "--selftest-download":
+			_selftest_download = true
 		elif a == "--selftest-pounce":
 			_selftest_pounce = true
 		elif a == "--selftest-stack":
 			_selftest_stack = true
 		elif a == "--selftest-lanfix":
 			_selftest_lanfix = true
+		elif a == "--selftest-lan-duel":
+			_selftest_lan_duel = true
 		elif a.begins_with("--update-demo="):
 			_update_demo = a.substr(14)
 		elif a.begins_with("--settings-tab="):
@@ -412,6 +430,10 @@ func _ready() -> void:
 
 	if _selftest_duel:
 		_run_duel_selftest()
+		return
+
+	if _selftest_input:
+		_run_input_selftest()
 		return
 
 	if _selftest_rules:
@@ -1093,6 +1115,19 @@ func _on_update_download() -> void:
 		return
 	var url := String(res.get("url", ""))
 	var file_name := String(_update_file.get("name", "knight_update"))
+	if UpdateFeedScript.is_desktop():
+		# PC：下载到 exe 同级的 downloads/，完成后在资源管理器里定位；
+		# 运行中的 exe 无法自我替换，只能提示用户退出后手动覆盖
+		hud.show_update_note("正在下载 %s…" % file_name)
+		var dl: Dictionary = await update_feed.download_desktop(_update_file, url)
+		if not bool(dl.get("ok", false)):
+			hud.show_update_error("下载失败：%s\n可点「打开发布页」用浏览器下载。" % String(dl.get("error", "")))
+			return
+		var saved := String(dl.get("path", ""))
+		update_feed.reveal_local_file(saved)
+		hud.show_update_note("已下载（%.1f MB）：\n%s\n\n已在资源管理器中定位该文件。PC 版无法自动替换正在运行的游戏，请先退出游戏，再解压新压缩包覆盖原目录。" % [
+			int(dl.get("size", 0)) / 1048576.0, saved], true)
+		return
 	if OS.has_feature("ios"):
 		OS.shell_open(url)
 		hud.show_update_note("已在浏览器中打开下载。\n文件会保存到「文件」App →「下载」文件夹，点按文件即可安装。", true)
@@ -1139,9 +1174,24 @@ func _on_plugin_update_state(stage: String, message: String) -> void:
 func _run_update_selftest() -> void:
 	print("SELFTEST_UPDATE start current=%s platform=%s" % [
 		UpdateFeedScript.current_version(), UpdateFeedScript.platform_folder()])
+	print("SELFTEST_UPDATE pattern zip=%s apk=%s ipa=%s greater=%s" % [
+		UpdateFeedScript.parse_version("骑士飞行棋-PC-1.0.7.zip", "zip"),
+		UpdateFeedScript.parse_version("骑士飞行棋-1.0.6.apk", "apk"),
+		UpdateFeedScript.parse_version("骑士飞行棋-1.0.6.ipa", "ipa"),
+		UpdateFeedScript.version_greater("1.0.7", "1.0.6")])
+	print("SELFTEST_UPDATE download_dir=%s" % update_feed._download_dir())
 	await update_feed.debug_dump()
 	var res: Dictionary = await update_feed.check()
 	print("SELFTEST_UPDATE result=", res)
+	if String(res.get("latest", "")) != "":
+		var f: Dictionary = res.get("file", {})
+		var link: Dictionary = await update_feed.resolve_link(f)
+		print("SELFTEST_UPDATE link=", link)
+		if _selftest_download and bool(link.get("ok", false)):
+			var dl: Dictionary = await update_feed.download_desktop(f, String(link.get("url", "")))
+			print("SELFTEST_UPDATE download=", dl)
+			if bool(dl.get("ok", false)):
+				update_feed.reveal_local_file(String(dl.get("path", "")))
 	get_tree().quit()
 
 
@@ -1554,8 +1604,40 @@ func _lan_start_clicked() -> void:
 	_log("局域网对局开始 · %d 名玩家 · %d 席 AI" % [humans.size(), act.size() - humans.size()])
 	hud.show_item_toast("联机开始", "你执红队 · %d 人 + %d AI" % [humans.size(), act.size() - humans.size()],
 		TEAM_COLORS[0])
-	if _lan_testplay > 0:
+	if _selftest_lan_duel:
+		_run_lan_duel_selftest_host()
+	elif _lan_testplay > 0:
 		_lan_testplay_loop()
+
+
+## 双进程对决自测：两端各点自己的真实面板，验证红攻蓝守、蓝攻红守
+func _run_lan_duel_selftest_host() -> void:
+	await get_tree().create_timer(0.8).timeout
+	var first: bool = await _duel_attack(pieces[0], pieces[4])
+	await get_tree().create_timer(0.25).timeout
+	var second: bool = await _duel_attack(pieces[4], pieces[0])
+	await get_tree().create_timer(0.4).timeout
+	var ok: bool = first and second and _lan_duel_prompts == ["attack", "defense"]
+	_lan_duel_done = true
+	print("SELFTEST_LAN_DUEL_HOST ", "OK" if ok else "FAIL", " prompts=", _lan_duel_prompts,
+		" results=", [first, second])
+	get_tree().quit(0 if ok else 1)
+
+
+func _lan_duel_selftest_tick() -> void:
+	if _lan_duel_done or not match_started:
+		return
+	if hud._duel_overlay.visible and not hud._duel_locked:
+		var role := "defense" if hud._duel_defending else "attack"
+		_lan_duel_prompts.append(role)
+		print("LAN_DUEL_PROMPT ", net_role, " ", role)
+		# 攻方石头、守方剪刀：修正后的标准规则应判攻方胜
+		hud._choose_duel(0 if role == "attack" else 1)
+	if net_role == "guest" and _lan_duel_prompts.size() >= 2 and not _duel_shown:
+		var ok := _lan_duel_prompts == ["defense", "attack"]
+		_lan_duel_done = true
+		print("SELFTEST_LAN_DUEL_GUEST ", "OK" if ok else "FAIL", " prompts=", _lan_duel_prompts)
+		get_tree().quit(0 if ok else 1)
 
 
 ## 联机自测：按回合轮流自动行动，打印两端状态签名用于对拍
@@ -1633,10 +1715,12 @@ func _on_lan_intent(p: Dictionary) -> void:
 	if net_role != "host":
 		return
 	var actor := int(p.get("seat", -1))
-	# 对决出拳要抢在 busy 判定之前：房主此时正阻塞等待客机出拳
+	# 对决出拳要抢在 busy 判定之前：攻守各自出拳，房主只负责收集与权威判定
 	if String(p.get("a", "")) == "duel":
 		if _duel_active and actor == _duel_team:
 			_duel_pick = clampi(int(p.get("pick", 0)), 0, 2)
+		elif _duel_active and actor == _duel_target_team:
+			_duel_defender_pick = clampi(int(p.get("pick", 0)), 0, 2)
 		return
 	if current_team != actor or game_over or not match_started:
 		return
@@ -1665,6 +1749,10 @@ func _on_lan_link_lost(final: bool) -> void:
 	match_started = false
 	game_over = false
 	busy = false
+	_duel_active = false
+	_duel_local_team = -1
+	_duel_shown = false
+	hud.hide_duel()
 	hud.set_theme_locked(false)
 	hud.set_lan_idle()
 	hud.show_lan()
@@ -1751,28 +1839,29 @@ func _apply_net(st: Dictionary) -> void:
 		if idx < 0 or idx >= pieces.size():
 			continue
 		var p: Dictionary = pieces[idx]
-		# 快照里的实际行动座次说了算：别队棋子一律不画行动标记
-		if int(p["team"]) != current_team:
+		# 普通走子只列当前队；冰冻/窃取是队伍目标，必须保留对手队伍选项。
+		var team_target_card := card_mode == "freeze" or card_mode == "steal"
+		if int(p["team"]) != current_team and not team_target_card:
 			continue
 		_pick_pool.append(idx)
 		var col := Color.from_string(String(o.get("color", "")), TEAM_COLORS[0])
-		opts.append({"index": idx, "label": String(o.get("label", "")), "color": col})
+		opts.append({"index": idx, "label": String(o.get("label", "")), "color": col,
+			"dest": int(o.get("dest", 0))})
 		pick_nodes.append(p["node"])
 		pick_dests.append(_pt_pos(_path_point(current_team, int(o.get("dest", 0)))))
 	_pick_options = opts
-	# 对决：客机作为攻击方时，房主推送 duel.active，客机弹面板出拳
+	# 对决：攻守任一方是本机座位，都弹出对应身份的出拳面板
 	var duel: Dictionary = net.get("duel", {})
-	var dactive := bool(duel.get("active", false)) and int(duel.get("team", -1)) == net_guest_team
+	var atk_team := clampi(int(duel.get("team", 0)), 0, 3)
+	var def_team := clampi(int(duel.get("target_team", 0)), 0, 3)
+	var dactive := bool(duel.get("active", false)) \
+		and (net_guest_team == atk_team or net_guest_team == def_team)
 	if dactive:
 		if not _duel_shown:
 			_duel_shown = true
-			var until_ms := int(duel.get("until", 0))
-			var secs := 4.0
-			if until_ms > 0:
-				secs = clampf(float(until_ms - Time.get_ticks_msec()) / 1000.0, 1.0, 6.0)
-			hud.show_duel(net_guest_team,
-				clampi(int(duel.get("target_team", 0)), 0, 3),
-				clampi(int(duel.get("target_idx", 0)), 0, 3), secs)
+			# 两台设备的 Time ticks 不同源，不下发绝对时间；每次新对决本地计时 5 秒
+			hud.show_duel(atk_team, def_team,
+				clampi(int(duel.get("target_idx", 0)), 0, 3), 5.0, net_guest_team)
 	elif _duel_shown:
 		_duel_shown = false
 		hud.hide_duel()
@@ -1780,6 +1869,7 @@ func _apply_net(st: Dictionary) -> void:
 	if guest_can_pick:
 		hud.show_pick(opts, _net_pick_hint)
 	else:
+		_cancel_piece_pointer(false)
 		hud.hide_pick()
 	# 客机补绘“当前行动棋子”的头顶箭头与落点；非走子选择状态及时清理，避免标记残留到别队
 	if guest_can_pick and awaiting_pick and card_mode == "" and not pick_nodes.is_empty():
@@ -1803,6 +1893,13 @@ func _apply_net(st: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if _cine_active:
 		_cine_advance(delta)
+	if not _piece_press.is_empty():
+		if not awaiting_pick or card_mode != "" or not match_started or game_over:
+			_cancel_piece_pointer(false)
+		elif _piece_preview_idx < 0 and Time.get_ticks_msec() - int(_piece_press.get("started", 0)) >= PIECE_LONG_PRESS_MS:
+			_show_piece_preview(int(_piece_press.get("idx", -1)))
+	if _selftest_lan_duel:
+		_lan_duel_selftest_tick()
 	if net_role != "host" or lan == null or not _net_dirty:
 		return
 	var now := Time.get_ticks_msec()
@@ -1926,6 +2023,10 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 		"capture":
 			_shake(0.22, 9.0)
 			hud.screen_flash(Color.from_string(String(d.get("color", "")), Color.WHITE), 0.2)
+		"duel_result":
+			# 只有本轮已弹出面板的攻守参与者会展示结果，其他座位不受影响
+			hud.duel_result(clampi(int(d.get("atk", 0)), 0, 2),
+				clampi(int(d.get("def", 0)), 0, 2), bool(d.get("win", false)))
 		"block":
 			# 客机只补一次破盾表现，房主那边已经播过；不会再触发第二次吃子
 			var bi := int(d.get("i", -1))
@@ -2115,10 +2216,177 @@ func _run_duel_selftest() -> void:
 	await _resolve_capture(atk, red_cell - 1)
 	var ok_win: bool = int(def["cell"]) == -1 and int(atk["cell"]) == red_cell
 	_duel_force = 0
+
+	# AI 攻击真人：本机必须弹出守方面板，并保存真人防守出拳
+	net_role = ""
+	human_teams = [0]
+	var ai_done := [false]
+	var run_ai := func() -> void:
+		await _duel_attack(def, atk)
+		ai_done[0] = true
+	run_ai.call()
+	await get_tree().process_frame
+	var ok_def_prompt: bool = hud._duel_overlay.visible and hud._duel_defending \
+		and _duel_local_team == 0 and _duel_pick >= 0 and _duel_defender_pick < 0
+	hud._choose_duel(2)
+	await get_tree().create_timer(0.95).timeout
+	var ok_def_pick: bool = ai_done[0] and _duel_defender_pick == 2 and not _duel_active
+
+	# 热座真人互相吃棋：同一设备先请攻方，再切换到守方，不能复用同一拳
+	human_teams = [0, 1]
+	var hotseat_done := [false]
+	var hotseat_result: Array = []
+	var run_hotseat := func() -> void:
+		var won: bool = await _duel_attack(atk, def)
+		hotseat_result.append(won)
+		hotseat_done[0] = true
+	run_hotseat.call()
+	await get_tree().process_frame
+	var ok_atk_prompt: bool = hud._duel_overlay.visible and not hud._duel_defending \
+		and _duel_local_team == 0
+	hud._choose_duel(0)
+	await get_tree().process_frame
+	var ok_second_prompt: bool = hud._duel_overlay.visible and hud._duel_defending \
+		and _duel_local_team == 1 and _duel_pick == 0 and _duel_defender_pick < 0
+	hud._choose_duel(1)
+	await get_tree().create_timer(0.95).timeout
+	var ok_hotseat: bool = hotseat_done[0] and _duel_pick == 0 and _duel_defender_pick == 1 \
+		and hotseat_result == [true]
+
+	# 房主意图路由：同一对决允许攻方与守方两个座位分别回拳
+	net_role = "host"
+	_duel_active = true
+	_duel_team = 1
+	_duel_target_team = 2
+	_duel_pick = -1
+	_duel_defender_pick = -1
+	_on_lan_intent({"a": "duel", "seat": 1, "pick": 2})
+	_on_lan_intent({"a": "duel", "seat": 2, "pick": 0})
+	var ok_lan_intents: bool = _duel_pick == 2 and _duel_defender_pick == 0
+	_duel_active = false
+	net_role = ""
 	duel_enabled = false
-	var ok: bool = ok_pos and ok_lose and ok_win
+	var ok: bool = ok_pos and ok_lose and ok_win and ok_def_prompt and ok_def_pick \
+		and ok_atk_prompt and ok_second_prompt and ok_hotseat and ok_lan_intents
 	print("SELFTEST_DUEL ", "OK" if ok else "FAIL", " pos=", ok_pos,
-		" lose=", ok_lose, " win=", ok_win)
+		" lose=", ok_lose, " win=", ok_win, " ai_vs_human=", ok_def_prompt and ok_def_pick,
+		" hotseat=", ok_atk_prompt and ok_second_prompt and ok_hotseat,
+		" lan_intents=", ok_lan_intents)
+	get_tree().quit()
+
+
+## 走棋输入自测：短按确认、长按只预览、拖动取消；鼠标与触屏共用同一判定
+func _run_input_selftest() -> void:
+	_start_match(1, 1, "cozy", board_cells, char_styles)
+	busy = true
+	current_team = 0
+	pending_total = 3
+	var legal: Array = [0, 1]
+	drops = {}
+	event_cells = {}
+	arena.clear_random_marks()
+	for i in legal:
+		var p: Dictionary = pieces[i]
+		p["cell"] = 8 + i * 10
+		p["lane"] = -1
+		p["node"].position = _piece_cell_pos(p)
+	awaiting_pick = true
+	_show_move_pick(legal, pending_total)
+	var p0: Dictionary = pieces[0]
+	var p1: Dictionary = pieces[1]
+	var sp0 := camera.unproject_position(p0["node"].global_position + Vector3(0, 78, 0))
+	var sp1 := camera.unproject_position(p1["node"].global_position + Vector3(0, 78, 0))
+	var ok_setup: bool = _world_pick_index(sp0) == 0 and _world_pick_index(sp1) == 1 \
+		and arena._marks.size() == 2
+
+	# 鼠标长按：只剩该棋子的一个落点；松开后恢复全落点且不移动
+	_begin_piece_pointer(sp0, -1)
+	var ok_press_wait: bool = awaiting_pick and int(_piece_press.get("idx", -1)) == 0
+	_piece_press["started"] = Time.get_ticks_msec() - PIECE_LONG_PRESS_MS
+	_process(0.0)
+	var ok_mouse_preview: bool = _piece_preview_idx == 0 and arena._marks.size() == 1 \
+		and arena._movable_fx.size() == 1 and awaiting_pick
+	if shot_path != "" and DisplayServer.get_name() != "headless":
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(shot_path)
+		print("INPUT_PREVIEW_SHOT ", shot_path)
+	_end_piece_pointer(sp0, -1)
+	var ok_preview_release: bool = awaiting_pick and _piece_preview_idx < 0 \
+		and _piece_press.is_empty() and arena._marks.size() == 2
+
+	# 触屏拖动取消，以及触屏长按松开都不允许误走棋
+	_begin_piece_pointer(sp1, 7)
+	_move_piece_pointer(sp1 + Vector2(PIECE_PRESS_CANCEL_PX + 4, 0), 7)
+	_end_piece_pointer(sp1 + Vector2(PIECE_PRESS_CANCEL_PX + 4, 0), 7)
+	var ok_touch_drag: bool = awaiting_pick and _piece_press.is_empty()
+	_begin_piece_pointer(sp1, 7)
+	_piece_press["started"] = Time.get_ticks_msec() - PIECE_LONG_PRESS_MS
+	_process(0.0)
+	var ok_touch_preview: bool = _piece_preview_idx == 1 and arena._marks.size() == 1
+	_end_piece_pointer(sp1, 7)
+	ok_touch_preview = ok_touch_preview and awaiting_pick and arena._marks.size() == 2
+
+	# 最后才测短按：应立即退出选棋并进入真实移动流程
+	_begin_piece_pointer(sp0, -1)
+	_end_piece_pointer(sp0, -1)
+	var ok_tap: bool = not awaiting_pick and _pick_pool.is_empty() and _piece_press.is_empty()
+	# 让真实移动与回合结算完成再退出，避免自测自身留下协程或节点泄漏
+	var wait_until := Time.get_ticks_msec() + 8000
+	while busy and Time.get_ticks_msec() < wait_until:
+		await get_tree().process_frame
+	var ok_move_done := not busy and current_team == 1 and int(p0["cell"]) == 11
+
+	# 道具目标不被走棋长按截获：世界单击冰冻绿队，再指定黄队窃取唯一卡牌
+	current_team = 0
+	human_teams = [0, 1, 2, 3]
+	active_teams = [0, 1, 2, 3]
+	cards = [["freeze", "steal"], ["boost"], [], ["warp"]]
+	frozen = [0, 0, 0, 0]
+	busy = false
+	awaiting_pick = false
+	card_mode = ""
+	_do_card(0)
+	var freeze_teams: Array = []
+	var freeze_idx := -1
+	for idx in _pick_pool:
+		var team := int(pieces[idx]["team"])
+		freeze_teams.append(team)
+		if team == 2:
+			freeze_idx = idx
+	var ok_freeze_options := card_mode == "freeze" and freeze_teams == [1, 2, 3]
+	if freeze_idx >= 0:
+		var fp: Dictionary = pieces[freeze_idx]
+		_try_world_pick(camera.unproject_position(fp["node"].global_position + Vector3(0, 78, 0)))
+		var freeze_deadline := Time.get_ticks_msec() + 8000
+		while frozen[2] == 0 and Time.get_ticks_msec() < freeze_deadline:
+			await get_tree().process_frame
+	var ok_freeze: bool = ok_freeze_options and frozen[2] == 1 and cards[0] == ["steal"]
+	await get_tree().process_frame
+	busy = false
+	card_mode = ""
+	_do_card(0)
+	var steal_teams: Array = []
+	var steal_idx := -1
+	for idx in _pick_pool:
+		var team := int(pieces[idx]["team"])
+		steal_teams.append(team)
+		if team == 3:
+			steal_idx = idx
+	var ok_steal_options := card_mode == "steal" and steal_teams == [1, 3]
+	if steal_idx >= 0:
+		_on_piece_pressed(steal_idx)
+		var steal_deadline := Time.get_ticks_msec() + 8000
+		while not cards[3].is_empty() and Time.get_ticks_msec() < steal_deadline:
+			await get_tree().process_frame
+	var ok_steal: bool = ok_steal_options and cards[3].is_empty() and cards[0] == ["warp"]
+	var ok: bool = ok_setup and ok_press_wait and ok_mouse_preview and ok_preview_release \
+		and ok_touch_drag and ok_touch_preview and ok_tap and ok_move_done and ok_freeze and ok_steal
+	print("SELFTEST_INPUT ", "OK" if ok else "FAIL", " setup=", ok_setup,
+		" press_wait=", ok_press_wait, " mouse_long=", ok_mouse_preview and ok_preview_release,
+		" touch_drag=", ok_touch_drag, " touch_long=", ok_touch_preview,
+		" tap=", ok_tap, " move_done=", ok_move_done,
+		" freeze_target=", ok_freeze, " steal_target=", ok_steal)
 	get_tree().quit()
 
 
@@ -2464,6 +2732,7 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 	card_slot = -1
 	card_stage = 0
 	card_self = -1
+	_cancel_piece_pointer(false)
 	_pick_pool = []
 	boost_pending = -1
 	double_team = -1
@@ -2476,6 +2745,12 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 	_roulette_segments = []
 	_roulette_spin_pending = false
 	_pick_fx_sig = ""
+	_duel_active = false
+	_duel_pick = -1
+	_duel_defender_pick = -1
+	_duel_until = 0
+	_duel_local_team = -1
+	_duel_shown = false
 	cards = [[], [], [], []]
 	captures = [0, 0, 0, 0]
 	rolls = [0, 0, 0, 0]
@@ -2497,6 +2772,7 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 		hud.hide_win()
 		hud.hide_pick()
 		hud.hide_roulette()
+		hud.hide_duel()
 		hud.set_dice(0)
 	_apply_theme_audio()
 	_seed_random_marks()
@@ -2558,48 +2834,73 @@ func _team_is_human(team: int) -> bool:
 	return team in human_teams
 
 
-## 吃棋对决（石头剪刀布）：攻击方出拳、守方随机；返回攻击方是否胜利
+## 吃棋对决：真人攻守都出拳，AI 才随机；局域网由房主收集双方意图并唯一判定
 func _duel_attack(p: Dictionary, q: Dictionary) -> bool:
 	if _duel_force != 0:
 		return _duel_force == 1
-	var atk_team: int = p["team"]
-	var def_team: int = q["team"]
-	var pick := -1
-	var local_human := false
+	var atk_team := int(p["team"])
+	var def_team := int(q["team"])
+	var automated := auto_mode or shot_path != "" or _lan_testplay > 0
+	var atk_human := not automated and _team_is_human(atk_team)
+	var def_human := not automated and _team_is_human(def_team)
+	var atk_local := atk_human and _is_local_actor(atk_team)
+	var def_local := def_human and _is_local_actor(def_team)
+	var atk_remote := atk_human and net_role == "host" and not atk_local
+	var def_remote := def_human and net_role == "host" and not def_local
 	_duel_team = atk_team
 	_duel_target_team = def_team
 	_duel_target_idx = int(q["idx"])
-	if net_role == "host" and atk_team != 0 and lan != null and lan.is_human_seat(atk_team):
-		# 房主权威：客机出拳通过 intent 回传，5 秒未回则随机
-		_duel_active = true
-		_duel_pick = -1
-		_duel_until = Time.get_ticks_msec() + 5200
+	_duel_active = atk_human or def_human
+	_duel_pick = -1 if atk_human else randi() % 3
+	_duel_defender_pick = -1 if def_human else randi() % 3
+	_duel_until = Time.get_ticks_msec() + 5400 if _duel_active else 0
+	_duel_local_team = -1
+	if _duel_active:
 		_net_dirty = true
 		_net_push_now()
-		var t0 := Time.get_ticks_msec()
-		while _duel_pick < 0 and Time.get_ticks_msec() - t0 < 5400:
-			await get_tree().create_timer(0.08).timeout
-		pick = _duel_pick if _duel_pick >= 0 else randi() % 3
-		_duel_active = false
-		_duel_until = 0
-		_net_dirty = true
-		_net_push_now()
-	elif auto_mode or shot_path != "" or not _team_is_human(atk_team):
-		pick = randi() % 3
-	else:
-		# 本地人类攻方：弹面板等出拳
-		local_human = true
-		_duel_pick = -1
-		hud.show_duel(atk_team, def_team, int(q["idx"]), 4.0)
-		pick = clampi(int(await hud.duel_chosen), 0, 2)
-	var dpick := randi() % 3
+
+	# 热座同屏时依次请攻方、守方出拳；局域网两端则同时看到自己的面板
+	var local_teams: Array = []
+	if atk_local:
+		local_teams.append(atk_team)
+	if def_local:
+		local_teams.append(def_team)
+	for team in local_teams:
+		_duel_local_team = int(team)
+		hud.show_duel(atk_team, def_team, int(q["idx"]), 5.0, int(team))
+		var chosen := clampi(int(await hud.duel_chosen), 0, 2)
+		if int(team) == atk_team:
+			_duel_pick = chosen
+		else:
+			_duel_defender_pick = chosen
+	_duel_local_team = -1
+
+	# 本地出拳与客机出拳可以并行；未回传的真人座位在超时后才随机兜底
+	while _duel_active and Time.get_ticks_msec() < _duel_until:
+		var waiting_atk := atk_remote and _duel_pick < 0
+		var waiting_def := def_remote and _duel_defender_pick < 0
+		if not waiting_atk and not waiting_def:
+			break
+		await get_tree().create_timer(0.08).timeout
+	var pick := _duel_pick if _duel_pick >= 0 else randi() % 3
+	var dpick := _duel_defender_pick if _duel_defender_pick >= 0 else randi() % 3
 	var names := ["石头", "剪刀", "布"]
-	var win := (int(pick) - dpick + 3) % 3 == 1
-	if local_human:
-		hud.duel_result(int(pick), dpick, win)
+	# 顺序为石头 0 / 剪刀 1 / 布 2：守方下标比攻方大 1 时攻方获胜
+	var win := (dpick - pick + 3) % 3 == 1
 	_log("吃棋对决：%s %s vs %s %s → %s" % [
-		TEAM_NAMES[atk_team], names[int(pick)],
-		TEAM_NAMES[def_team], names[dpick], "胜利" if win else "失败"])
+		TEAM_NAMES[atk_team], names[pick], TEAM_NAMES[def_team], names[dpick],
+		"攻击方胜利" if win else "防守方守住"])
+	if _duel_active:
+		if not local_teams.is_empty():
+			hud.duel_result(pick, dpick, win)
+		_net_fx("duel_result", {"atk": pick, "def": dpick, "win": win})
+		# 给两端看清结果，再关闭快照中的对决状态，避免客机面板被提前收掉
+		await get_tree().create_timer(0.85).timeout
+	_duel_active = false
+	_duel_until = 0
+	_duel_local_team = -1
+	_net_dirty = true
+	_net_push_now()
 	return win
 
 
@@ -2609,11 +2910,19 @@ func _on_duel_toggled(on: bool) -> void:
 	_save_prefs()
 
 
-## 对决面板回传的出拳；客机通过 intent 交给房主判定
+## 对决面板回传的出拳；客机按座位发给房主，本机按当前攻守身份记录
 func _on_duel_chosen(pick: int) -> void:
-	_duel_pick = clampi(pick, 0, 2)
-	if net_role == "guest" and lan != null:
-		lan.send_intent({"a": "duel", "pick": _duel_pick})
+	var value := clampi(pick, 0, 2)
+	if net_role == "guest":
+		if lan != null and _duel_shown:
+			lan.send_intent({"a": "duel", "pick": value})
+		return
+	if not _duel_active:
+		return
+	if _duel_local_team == _duel_team:
+		_duel_pick = value
+	elif _duel_local_team == _duel_target_team:
+		_duel_defender_pick = value
 
 
 ## 按参与队伍轮转（局域网只有红蓝两队时自动跳过绿/黄）
@@ -3044,6 +3353,7 @@ func _do_roll() -> void:
 
 
 func _show_move_pick(legal: Array, total: int) -> void:
+	_cancel_piece_pointer(false)
 	var options: Array = []
 	var dests: Array = []
 	var nodes: Array = []
@@ -3065,7 +3375,7 @@ func _show_move_pick(legal: Array, total: int) -> void:
 		nodes.append(p["node"])
 	_pick_pool = pool
 	_pick_options = options
-	_net_pick_hint = "掷出 %d 点，点棋子或按钮选择" % total
+	_net_pick_hint = "掷出 %d 点 · 短按走棋，长按预览落点" % total
 	arena.mark_tiles(dests, TEAM_COLORS[current_team])
 	arena.show_movable(nodes, TEAM_COLORS[current_team])
 	if _is_local_actor(current_team):
@@ -3089,6 +3399,7 @@ func _do_pick(idx: int) -> void:
 		return
 	if not awaiting_pick:
 		return
+	_cancel_piece_pointer(false)
 	awaiting_pick = false
 	_pick_pool = []
 	_pick_options = []
@@ -3410,7 +3721,37 @@ func _do_card(slot: int) -> void:
 	if slot < 0 or slot >= cards[current_team].size():
 		return
 	var id: String = cards[current_team][slot]
-	if id == "boost" or id == "double" or id == "freeze" or id == "vortex" or id == "steal" \
+	if id == "steal" and cards[current_team].size() >= 4:
+		_play(nope_player)
+		_toast("窃取失败", "你的卡槽已满", Color("ffb84a"))
+		return
+	# 队伍目标复用现有选择面板：选项索引仍指向该队一枚棋子，联机继续走原 pick 意图。
+	if id == "freeze" or id == "steal":
+		var team_pool: Array = []
+		for t in active_teams:
+			if t == current_team:
+				continue
+			if id == "steal" and cards[t].is_empty():
+				continue
+			var representative := _lead_piece(t)
+			if representative < 0:
+				for i in pieces.size():
+					if int(pieces[i]["team"]) == t:
+						representative = i
+						break
+			if representative >= 0:
+				team_pool.append(representative)
+		if team_pool.is_empty():
+			_play(nope_player)
+			if id == "freeze":
+				_log("没有可以冰冻的对手")
+			else:
+				_toast("窃取失败", "对手手中没有道具卡", Color("ffb84a"))
+			return
+		_enter_card_pick(id, slot, team_pool,
+			"选择要冰冻的对手队伍" if id == "freeze" else "选择要窃取的对手队伍 · 随机抽一张")
+		return
+	if id == "boost" or id == "double" or id == "vortex" \
 			or id == "jadeguard" or id == "voidstep":
 		_use_instant_card(slot, id)
 		return
@@ -3840,7 +4181,7 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 	return {"hits": hits, "changed": changed}
 
 
-func _use_instant_card(slot: int, id: String) -> void:
+func _use_instant_card(slot: int, id: String, requested_team: int = -1) -> void:
 	var leader := _lead_piece(current_team)
 	var c: Color = ITEM_COLORS.get(id, Color.WHITE)
 	var caster: Dictionary = pieces[leader] if leader >= 0 else {}
@@ -3866,7 +4207,7 @@ func _use_instant_card(slot: int, id: String) -> void:
 			double_team = current_team
 			_log("%s 使用「双倍」，本回合点数 ×2" % TEAM_NAMES[current_team])
 		"freeze":
-			var target := _most_dangerous_opponent(current_team)
+			var target := requested_team if requested_team >= 0 else _most_dangerous_opponent(current_team)
 			if target < 0:
 				_play(nope_player)
 				_log("没有可以冰冻的对手")
@@ -3899,14 +4240,17 @@ func _use_instant_card(slot: int, id: String) -> void:
 			_shake(0.3, 16.0)
 			_log("%s 使用「漩涡」，卷退 %d 枚对手棋子" % [TEAM_NAMES[current_team], pushed])
 		"steal":
-			var victim_t := -1
+			var victim_t := requested_team
 			var most := 0
-			for t in 4:
-				if t == current_team:
-					continue
-				if cards[t].size() > most:
-					most = cards[t].size()
-					victim_t = t
+			if victim_t >= 0:
+				most = cards[victim_t].size()
+			else:
+				for t in 4:
+					if t == current_team:
+						continue
+					if cards[t].size() > most:
+						most = cards[t].size()
+						victim_t = t
 			if victim_t < 0 or most <= 0:
 				_play(nope_player)
 				_toast("窃取失败", "对手手中没有道具卡", Color("ffb84a"))
@@ -4019,7 +4363,11 @@ func _show_card_pick(pool: Array, hint: String) -> void:
 	for i in pool:
 		var p: Dictionary = pieces[i]
 		var label := ""
-		if card_mode == "swap" and card_stage == 1:
+		if card_mode == "freeze":
+			label = "%s · 冻结下一次行动" % TEAM_NAMES[p["team"]]
+		elif card_mode == "steal":
+			label = "%s · 持有 %d 张道具" % [TEAM_NAMES[p["team"]], cards[p["team"]].size()]
+		elif card_mode == "swap" and card_stage == 1:
 			if int(p.get("lane", -1)) >= 0:
 				label = "%s%d号 · 已到达终点区" % [TEAM_NAMES[p["team"]], p["idx"] + 1]
 			else:
@@ -4132,6 +4480,27 @@ func _swap_slot_pos(p: Dictionary, slot: Dictionary) -> Vector3:
 func _apply_card(idx: int) -> void:
 	var p: Dictionary = pieces[idx]
 	var id := card_mode
+
+	# 冰冻 / 窃取：列表索引只是队伍代表，实际按队伍结算，不移动代表棋子。
+	if id == "freeze" or id == "steal":
+		var target_team := int(p["team"])
+		if target_team == current_team or not active_teams.has(target_team):
+			return
+		if id == "steal" and cards[target_team].is_empty():
+			return
+		var team_slot := card_slot
+		card_mode = ""
+		card_stage = 0
+		card_self = -1
+		card_slot = -1
+		_pick_pool = []
+		_pick_options = []
+		hud.hide_pick()
+		arena.clear_piece_marks()
+		arena.clear_selection()
+		busy = false
+		await _use_instant_card(team_slot, id, target_team)
+		return
 
 	# 换位：第一步先选自己的棋子，第二步选对手
 	if id == "swap" and card_stage == 0:
@@ -4468,7 +4837,7 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 			if _draw_card(team, true, Vector3(pos.x, BOARD_Y, pos.z)):
 				desc = "%s 获得一张「%s」道具卡" % [TEAM_NAMES[team], ITEM_NAMES[cards[team][cards[team].size() - 1]]]
 			else:
-				desc = "%s 卡槽已满，秘宝化为金币" % TEAM_NAMES[team]
+				desc = "%s 卡槽已满，本次未获得道具" % TEAM_NAMES[team]
 		"meteor":
 			var moved := 0
 			for q in pieces:
@@ -5431,18 +5800,18 @@ func _is_local_actor(team: int) -> bool:
 
 # ---------------------------------------------------------------- 选棋 / 相机
 
-func _try_world_pick(screen_pos: Vector2) -> void:
+func _world_pick_index(screen_pos: Vector2) -> int:
 	if not (awaiting_pick or card_mode != "") or _pick_pool.is_empty():
-		return
+		return -1
 	var origin := camera.project_ray_origin(screen_pos)
 	var dir := camera.project_ray_normal(screen_pos)
 	if absf(dir.y) < 0.0001:
-		return
+		return -1
 	# 棋子模型世界尺寸恒定，拾取平面取棋子腰高
 	var hit_y := BOARD_Y + 78.0
 	var t := (hit_y - origin.y) / dir.y
 	if t <= 0.0:
-		return
+		return -1
 	var hit := origin + dir * t
 	var best := -1
 	var best_d := 88.0
@@ -5454,11 +5823,98 @@ func _try_world_pick(screen_pos: Vector2) -> void:
 		if d < best_d:
 			best_d = d
 			best = i
+	return best
+
+
+func _try_world_pick(screen_pos: Vector2) -> void:
+	var best := _world_pick_index(screen_pos)
 	if best < 0:
 		return
 	if card_mode == "" or card_mode == "swap":
 		arena.select_piece(pieces[best]["node"])
 	_on_piece_pressed(best)
+
+
+func _begin_piece_pointer(screen_pos: Vector2, pointer := -1) -> void:
+	# 道具目标仍保持单击即选；长按预览只属于普通走棋
+	if card_mode != "":
+		_try_world_pick(screen_pos)
+		return
+	if not awaiting_pick or _pick_pool.is_empty():
+		return
+	var idx := _world_pick_index(screen_pos)
+	if idx < 0:
+		return
+	_cancel_piece_pointer()
+	_piece_press = {"idx": idx, "pointer": pointer, "origin": screen_pos,
+		"started": Time.get_ticks_msec()}
+
+
+func _move_piece_pointer(screen_pos: Vector2, pointer := -1) -> void:
+	if _piece_press.is_empty() or int(_piece_press.get("pointer", -2)) != pointer:
+		return
+	var origin: Vector2 = _piece_press.get("origin", screen_pos)
+	if origin.distance_to(screen_pos) > PIECE_PRESS_CANCEL_PX:
+		_cancel_piece_pointer()
+
+
+func _end_piece_pointer(screen_pos: Vector2, pointer := -1) -> void:
+	if _piece_press.is_empty() or int(_piece_press.get("pointer", -2)) != pointer:
+		return
+	var idx := int(_piece_press.get("idx", -1))
+	var origin: Vector2 = _piece_press.get("origin", screen_pos)
+	var dragged := origin.distance_to(screen_pos) > PIECE_PRESS_CANCEL_PX
+	var previewed := _piece_preview_idx == idx
+	_cancel_piece_pointer(previewed)
+	# 长按只是预览；短按且没有拖动才确认走棋
+	if previewed or dragged or not awaiting_pick or card_mode != "" or not _pick_pool.has(idx):
+		return
+	arena.select_piece(pieces[idx]["node"])
+	_on_piece_pressed(idx)
+
+
+func _cancel_piece_pointer(restore := true) -> void:
+	var had_preview := _piece_preview_idx >= 0
+	_piece_press = {}
+	_piece_preview_idx = -1
+	if arena != null:
+		arena.clear_selection()
+	if had_preview and restore:
+		_restore_move_marks()
+
+
+func _show_piece_preview(idx: int) -> void:
+	if not awaiting_pick or card_mode != "" or not _pick_pool.has(idx):
+		return
+	for o in _pick_options:
+		if int(o.get("index", -1)) != idx or not o.has("dest"):
+			continue
+		var p: Dictionary = pieces[idx]
+		var team := int(p["team"])
+		var dest := int(o.get("dest", 0))
+		_piece_preview_idx = idx
+		arena.mark_tiles([_pt_pos(_path_point(team, dest))], TEAM_COLORS[team])
+		arena.show_movable([p["node"]], TEAM_COLORS[team])
+		arena.select_piece(p["node"])
+		return
+
+
+func _restore_move_marks() -> void:
+	if not awaiting_pick or card_mode != "":
+		return
+	var nodes: Array = []
+	var dests: Array = []
+	for o in _pick_options:
+		var idx := int(o.get("index", -1))
+		if idx < 0 or idx >= pieces.size() or not o.has("dest"):
+			continue
+		var p: Dictionary = pieces[idx]
+		var team := int(p["team"])
+		nodes.append(p["node"])
+		dests.append(_pt_pos(_path_point(team, int(o.get("dest", 0)))))
+	if not dests.is_empty():
+		arena.mark_tiles(dests, TEAM_COLORS[current_team])
+		arena.show_movable(nodes, TEAM_COLORS[current_team])
 
 
 func _try_dice_click(pos: Vector2) -> bool:
@@ -5524,8 +5980,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _touches.size() == 1:
 				if _try_dice_click(event.position):
 					return
-				_try_world_pick(event.position)
+				_begin_piece_pointer(event.position, event.index)
+			else:
+				# 第二根手指进入捏合，不得把第一根手指误判成走棋
+				_cancel_piece_pointer()
 		else:
+			_end_piece_pointer(event.position, event.index)
 			_touches.erase(event.index)
 			if _touches.size() < 2:
 				_pinch_dist = 0.0
@@ -5535,8 +5995,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_using_touch = true
 		_touches[event.index] = event.position
 		if _touches.size() >= 2:
+			_cancel_piece_pointer()
 			_handle_pinch()
 			return
+		_move_piece_pointer(event.position, event.index)
 		cam_yaw -= event.relative.x * 0.009
 		cam_pitch = clampf(cam_pitch + event.relative.y * 0.007, deg_to_rad(16.0), deg_to_rad(86.0))
 		_update_camera()
@@ -5544,10 +6006,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _using_touch:
 		return
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			if _try_dice_click(event.position):
-				return
-			_try_world_pick(event.position)
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				if _try_dice_click(event.position):
+					return
+				_begin_piece_pointer(event.position)
+			else:
+				_end_piece_pointer(event.position)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_dist = clampf(cam_dist * 0.92, 900.0, 4600.0)
 			_update_camera()
@@ -5556,10 +6021,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_update_camera()
 		elif event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
 			dragging = event.pressed
-	elif event is InputEventMouseMotion and dragging:
-		cam_yaw -= event.relative.x * 0.007
-		cam_pitch = clampf(cam_pitch + event.relative.y * 0.005, deg_to_rad(16.0), deg_to_rad(86.0))
-		_update_camera()
+	elif event is InputEventMouseMotion:
+		_move_piece_pointer(event.position)
+		if dragging:
+			cam_yaw -= event.relative.x * 0.007
+			cam_pitch = clampf(cam_pitch + event.relative.y * 0.005, deg_to_rad(16.0), deg_to_rad(86.0))
+			_update_camera()
 
 
 # ---------------------------------------------------------------- 自动 / 截图

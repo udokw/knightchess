@@ -2,7 +2,7 @@ class_name UpdateFeed
 extends Node
 
 ## 更新检查：直接走小飞机网盘（feijipan）分享目录的公开接口。
-## 分享目录结构：根 → 「骑士飞行棋」→「安卓」/「ios」→ 安装包
+## 分享目录结构：根 → 「骑士飞行棋」→「安卓」/「ios」/「PC」→ 安装包
 ##   · 列表：POST /ws/share/list，公共参数里的 timestamp 由 AES-128-ECB 加密
 ##   · 直链：GET /ws/file/redirect 返回 302，Location 即带签名的下载地址
 ## 接口来自分享页前端 JS，非官方文档；任何一步失败都返回可读错误给 UI 兜底。
@@ -18,21 +18,38 @@ const LIST_LIMIT := 100
 
 ## 形如「骑士飞行棋-1.0.2.apk」/「骑士飞行棋-v1.0.2.ipa」；容忍空格、破折号与 (1) 后缀
 const FILE_PATTERN := "^骑士飞行棋[-_－— ]*[vV]?(\\d+(?:\\.\\d+){1,3})(?:\\(\\d+\\))?\\.(apk|ipa)$"
+## PC 发布包形如「骑士飞行棋-PC-1.0.7.zip」，容忍大小写、空格、破折号与 (1) 后缀
+const PC_FILE_PATTERN := "^骑士飞行棋[-_－— ]*[pP][cC][-_－— ]*[vV]?(\\d+(?:\\.\\d+){1,3})(?:\\(\\d+\\))?\\.zip$"
+
+const DESKTOP_TAGS := ["windows", "macos", "linuxbsd"]
 
 
 func _ready() -> void:
 	set_process(false)
 
 
-## 平台对应的子目录名：安卓读「安卓」，iOS 读「ios」
+static func is_desktop() -> bool:
+	for tag in DESKTOP_TAGS:
+		if OS.has_feature(tag):
+			return true
+	return false
+
+
+## 平台对应的子目录名：安卓读「安卓」，iOS 读「ios」，桌面读「PC」
 static func platform_folder() -> String:
 	if OS.has_feature("ios"):
 		return "ios"
+	if is_desktop():
+		return "PC"
 	return "安卓"
 
 
 static func package_ext() -> String:
-	return "ipa" if OS.has_feature("ios") else "apk"
+	if OS.has_feature("ios"):
+		return "ipa"
+	if is_desktop():
+		return "zip"
+	return "apk"
 
 
 static func current_version() -> String:
@@ -54,9 +71,15 @@ static func version_greater(a: String, b: String) -> bool:
 
 ## 在文件名里解析出版本号；不匹配返回空串
 static func parse_version(file_name: String, want_ext: String) -> String:
+	var name := file_name.strip_edges()
+	if want_ext == "zip":
+		var re_pc := RegEx.new()
+		re_pc.compile(PC_FILE_PATTERN)
+		var m_pc := re_pc.search(name)
+		return "" if m_pc == null else m_pc.get_string(1)
 	var re := RegEx.new()
 	re.compile(FILE_PATTERN)
-	var m := re.search(file_name.strip_edges())
+	var m := re.search(name)
 	if m == null:
 		return ""
 	if m.get_string(2).to_lower() != want_ext:
@@ -72,6 +95,12 @@ func check(current := "") -> Dictionary:
 		"ok": false, "latest": "", "file": {}, "error": "",
 		"trace": trace, "current": want, "platform": platform_folder(),
 	}
+	if not is_inside_tree():
+		# 未入树时 HTTPRequest 的 request() 会被引擎判成 ERR_UNCONFIGURED，
+		# 这里直接给出原因，不再执行后面的网络流程
+		result["error"] = "更新模块尚未加入场景树，无法发起网络请求。"
+		check_finished.emit(result)
+		return result
 	var root := await _list("")
 	trace.append("root:%s" % _brief(root))
 	if not root["ok"]:
@@ -91,7 +120,9 @@ func check(current := "") -> Dictionary:
 			check_finished.emit(result)
 			return result
 		var plat_name := platform_folder()
-		var plat_id := _find_folder(app["list"], ["ios"] if plat_name == "ios" else ["安卓", "android"])
+		# 桌面只认「PC」，移动端保持原有目录名，互不串台
+		var plat_keys: Array = ["PC"] if is_desktop() else (["ios"] if plat_name == "ios" else ["安卓", "android"])
+		var plat_id := _find_folder(app["list"], plat_keys)
 		entries = app["list"]
 		if plat_id != "":
 			trace.append("platform_folder=%s" % plat_id)
@@ -134,7 +165,8 @@ func check(current := "") -> Dictionary:
 	result["file"] = {
 		"fileId": _text(_id_of(best)),
 		"name": _name_of(best),
-		"size": int(best.get("fileSize", 0)),
+		# 接口的 fileSize 单位是 KB，这里统一换算成字节
+		"size": int(best.get("fileSize", 0)) * 1024,
 		"version": best_ver,
 	}
 	check_finished.emit(result)
@@ -154,7 +186,7 @@ func debug_dump() -> void:
 	var app := await _list(app_id)
 	print("UPDATE_DIR app ok=%s total=%d" % [bool(app["ok"]), int(app.get("total", 0))])
 	_dump(app["list"], "  ")
-	for plat in ["安卓", "ios"]:
+	for plat in (["PC", "安卓", "ios"] if is_desktop() else ["安卓", "ios"]):
 		var pid := _find_folder(app["list"], [plat])
 		if pid == "":
 			print("UPDATE_DIR platform %s=NOT_FOUND" % plat)
@@ -169,11 +201,11 @@ func debug_dump() -> void:
 func _dump(list: Array, indent: String) -> void:
 	for it in list:
 		var n := _name_of(it)
-		print("%s- %s | fileType=%s folderId=%s fileId=%s size=%s | apk=%s ipa=%s" % [
+		print("%s- %s | fileType=%s folderId=%s fileId=%s size=%s | apk=%s ipa=%s zip=%s" % [
 			indent, n, _text(it.get("fileType", "")),
 			_text(it.get("folderId", "")), _text(it.get("fileId", "")),
 			_text(it.get("fileSize", "")),
-			parse_version(n, "apk"), parse_version(n, "ipa")])
+			parse_version(n, "apk"), parse_version(n, "ipa"), parse_version(n, "zip")])
 
 
 ## 解析直链：返回 {ok, url, error}
@@ -221,6 +253,8 @@ static func is_direct_link(url: String) -> bool:
 ## 不能用 HTTPRequest：max_redirects=0 会被引擎判成 RESULT_TOO_MANY_REDIRECTS(12)，
 ## 而跟随跳转又会把整个安装包读进内存，所以用 HTTPClient 只看响应头。
 func _redirect_location(url: String) -> Dictionary:
+	if not is_inside_tree():
+		return {"ok": false, "code": 0, "location": "", "error": "更新模块尚未加入场景树，无法发起网络请求。"}
 	var rest := url.trim_prefix("https://")
 	var host := rest.split("/")[0]
 	var path := rest.substr(host.length())
@@ -271,6 +305,132 @@ func _redirect_location(url: String) -> Dictionary:
 
 func open_share_page() -> void:
 	OS.shell_open(SHARE_URL)
+
+
+# ---------------------------------------------------------------- PC 下载
+
+## 桌面下载：落到 exe 同级的 downloads/（写不了就退 user://downloads）
+## 返回 {ok, path, size, error}
+func download_desktop(file: Dictionary, url: String) -> Dictionary:
+	if not is_desktop():
+		return {"ok": false, "path": "", "size": 0, "error": "当前平台不支持直接下载。"}
+	if url.strip_edges() == "":
+		return {"ok": false, "path": "", "size": 0, "error": "下载地址为空。"}
+	var dir := _download_dir()
+	if dir == "":
+		return {"ok": false, "path": "", "size": 0, "error": "找不到可写的下载目录。"}
+	var file_name := _text(file.get("name", "骑士飞行棋-PC.zip"))
+	if file_name.strip_edges() == "":
+		file_name = "骑士飞行棋-PC.zip"
+	var target := dir.path_join(file_name)
+	var part := target + ".part"
+	if FileAccess.file_exists(part):
+		DirAccess.remove_absolute(part)
+	var http := HTTPRequest.new()
+	http.timeout = 300.0
+	http.download_file = part
+	add_child(http)
+	var err := http.request(url, _download_headers())
+	if err != OK:
+		http.queue_free()
+		return {"ok": false, "path": "", "size": 0, "error": "无法发起下载（err=%d）。" % err}
+	var done: Array = await http.request_completed
+	http.queue_free()
+	var result := int(done[0])
+	var code := int(done[1])
+	if result != HTTPRequest.RESULT_SUCCESS or code < 200 or code >= 300:
+		DirAccess.remove_absolute(part)
+		return {"ok": false, "path": "", "size": 0, "error": "下载失败（result=%d http=%d）。" % [result, code]}
+	if FileAccess.file_exists(target):
+		DirAccess.remove_absolute(target)
+	if DirAccess.rename_absolute(part, target) != OK:
+		return {"ok": false, "path": part, "size": local_file_size(part), "error": "下载完成但改名失败：%s" % part}
+	var size := local_file_size(target)
+	if size <= 0:
+		return {"ok": false, "path": target, "size": 0, "error": "下载文件为空：%s" % target}
+	print("UPDATE_DOWNLOAD ok path=%s size=%d" % [target, size])
+	return {"ok": true, "path": target, "size": size, "error": ""}
+
+
+## 在资源管理器里定位文件（Windows 选中文件，macOS 用访达显示）
+## 注意：/select, 必须与绝对路径拼成【同一个参数】。拆成 "/select," 和路径两个参数时，
+## explorer 会把 "/select," 当目标、静默回落到「我的文档」，表现为“定位打开了文档目录”。
+func reveal_local_file(path: String) -> void:
+	var abs := _absolute_path(path)
+	if abs == "":
+		return
+	var dir := abs.get_base_dir()
+	if not FileAccess.file_exists(abs):
+		# 文件不在了就只打开所在目录，也绝不落回资源管理器默认目录
+		print("UPDATE_REVEAL missing path=%s open_dir=%s" % [abs, dir])
+		OS.shell_open(dir)
+		return
+	if OS.has_feature("windows"):
+		# 1) /select, 与绝对路径必须是同一个参数；2) 路径含空格时必须整体加引号，
+		# 否则 explorer 会在空格处截断、静默回落到「我的文档」。
+		# 3) create_process 非阻塞：explorer 可能要等窗口关闭才退出，用 execute 会卡死游戏。
+		var arg := "\"/select,%s\"" % abs
+		var pid := OS.create_process("explorer.exe", [arg], false)
+		print("UPDATE_REVEAL arg=%s pid=%d" % [arg, pid])
+		if pid <= 0:
+			OS.shell_open(dir)
+	elif OS.has_feature("macos"):
+		var mac_pid := OS.create_process("open", ["-R", abs], false)
+		if mac_pid <= 0:
+			OS.shell_open(dir)
+	else:
+		OS.shell_open(dir)
+
+
+## 规整成资源管理器可识别的绝对路径：正斜杠换反斜杠，去掉 . / .. 冗余
+func _absolute_path(path: String) -> String:
+	var p := path.strip_edges()
+	if p == "":
+		return ""
+	if p.begins_with("user://") or p.begins_with("res://"):
+		p = ProjectSettings.globalize_path(p)
+	p = p.simplify_path()
+	if OS.has_feature("windows"):
+		p = p.replace("/", "\\")
+	return p
+
+
+func local_file_size(path: String) -> int:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return 0
+	var n := f.get_length()
+	f.close()
+	return n
+
+
+func _download_dir() -> String:
+	var candidates: Array = []
+	var base := OS.get_executable_path().get_base_dir()
+	if base != "":
+		candidates.append(base.path_join("downloads"))
+	candidates.append("user://downloads")
+	for d in candidates:
+		if not DirAccess.dir_exists_absolute(d):
+			if DirAccess.make_dir_recursive_absolute(d) != OK:
+				continue
+		var probe: String = String(d).path_join(".write_probe")
+		var f := FileAccess.open(probe, FileAccess.WRITE)
+		if f == null:
+			continue
+		f.store_string("probe")
+		f.close()
+		DirAccess.remove_absolute(probe)
+		return d
+	return ""
+
+
+func _download_headers() -> PackedStringArray:
+	return PackedStringArray([
+		"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+		"Referer: https://share.feijipan.com/",
+		"Accept: */*",
+	])
 
 
 # ---------------------------------------------------------------- 网络
@@ -350,7 +510,7 @@ func _is_folder(it: Dictionary) -> bool:
 	if int(it.get("fileType", 0)) == 2:
 		return true
 	var name := _name_of(it)
-	return _text(it.get("folderId", "")) != "" and not (name.ends_with(".apk") or name.ends_with(".ipa"))
+	return _text(it.get("folderId", "")) != "" and not (name.ends_with(".apk") or name.ends_with(".ipa") or name.ends_with(".zip"))
 
 
 ## JSON 里的字段可能是 null，直接 String(null) 会报错

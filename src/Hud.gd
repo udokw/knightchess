@@ -88,41 +88,41 @@ const HELP_THEME_RULES := [
 	"齿轮咬合：停在第 4、8、12… 格（4 的倍数）会再前进 1 格。",
 ]
 const HELP_ITEM_DESC := {
-	"boost": "本回合点数 +2。",
-	"shield": "免疫一次被吃棋，护盾触发后消失。",
-	"warp": "立即向前移动 3 格。",
-	"snipe": "选择一名对手棋子，把它击退 3 格。",
-	"swap": "选择一名对手棋子，与其交换位置。",
-	"freeze": "选择一名对手，使其下一回合无法行动。",
-	"double": "本回合掷骰点数 ×2。",
-	"teleport": "立即向前移动 5 格。",
-	"moonstep": "前进 2 格，并获得一层护盾。",
-	"frostlock": "对手棋子后退 2 格，并被冻结一回合。",
-	"inferno": "向前冲锋 4 格，落点附近的对手全部被炸退。",
-	"vortex": "所有对手棋子后退 1 格。",
-	"steal": "从道具最多的对手手中抢走一张道具卡。",
-	"bomb": "选择一名对手棋子，直接炸回基地。",
-	"gale": "前进 2 格，之后可以再掷一次骰子。",
-	"jadeguard": "己方所有在场棋子获得一层护盾。",
-	"voidstep": "随机把一名对手棋子放逐回基地。",
+	"boost": "直接使用；本回合下一次掷骰点数 +2，每回合限用一次。与双倍同时使用会先 +2、再 ×2，最后结算地图的掷骰修正。",
+	"shield": "选择一枚己方在场棋子，使其获得一层护盾；可抵挡一次吃棋、炸弹或虚空牵引，触发后消失。重复施加不会叠加层数。",
+	"warp": "选择一枚己方在场棋子前进 3 格；不能越过终点入口，落点可吃棋，恰好到达可完成。结算后结束本次行动。",
+	"snipe": "选择一枚对手在场棋子，击退最多 3 格；靠近起点时按实际格数后退。不会被护盾抵挡，结算后仍可掷骰。",
+	"swap": "先选己方棋子，再选对手棋子交换实际位置；基地棋子不可选。终点通道归各队私有，无法互换时会改为拖拽或单方位移，结算后仍可掷骰。",
+	"freeze": "选择一支参赛对手队伍，使其跳过下一次完整行动机会；按队伍冻结而不是只冻结一枚棋子，重复施加不会累积回合数。",
+	"double": "直接使用；本回合下一次掷骰点数 ×2，每回合限用一次。与加速同时使用会先 +2、再 ×2，最后结算地图的掷骰修正。",
+	"teleport": "选择一枚己方在场棋子前进 5 格；不能越过终点入口，落点可吃棋，恰好到达可完成。结算后结束本次行动。",
+	"moonstep": "【暮色浮岛独占】选择己方在场棋子前进 2 格并获得一层护盾；落点可吃棋，吃棋后可再掷一次。已完成时不再补护盾，不能越过终点。",
+	"frostlock": "【霜封冰湖独占】选择对手在场棋子后退最多 2 格，并冻结其队伍下一次行动；不会被护盾抵挡，结算后仍可掷骰。",
+	"inferno": "【熔火裂谷独占】选择己方在场棋子冲锋 4 格，落点可吃棋；再将落点环形距离 2 格内的对手棋子炸退最多 2 格。吃棋后可再掷一次。",
+	"vortex": "直接使用；所有对手在场棋子后退 1 格，第 1 格棋子不受影响。己方棋子不受影响，护盾不抵挡，结算后仍可掷骰。",
+	"steal": "选择一支持有道具的参赛对手队伍，随机夺取其中一张，不能指定具体卡牌。使用前自己的手牌须少于 4 张；结算后仍可掷骰。",
+	"bomb": "选择一枚对手在场棋子：无护盾时直接炸回基地；有护盾时只消耗护盾，棋子保持原位。结算后仍可掷骰。",
+	"gale": "【公共道具；晴日牧野主题加成】选择己方在场棋子前进 2 格，落点可吃棋，随后获得一次额外掷骰；不能越过终点。",
+	"jadeguard": "【翠玉雨林独占】直接使用；己方所有尚未完成、且当前没有护盾的在场棋子各获得一层玉色护盾。结算后仍可掷骰。",
+	"voidstep": "【虚空星海独占】直接使用，随机选择一枚对手在场棋子：无护盾时放逐回基地；有护盾时消耗护盾并保住位置。结算后仍可掷骰。",
 }
 const HELP_EVENTS := [
-	["秘 宝", "获得一张随机道具卡；卡槽已满时化为金币。"],
-	["陨 石", "所有对手棋子后退 2 格。"],
-	["顺 风", "己方触发事件的棋子前进 2 格。"],
-	["陷 阱", "己方触发事件的棋子后退 3 格。"],
-	["传送门", "己方棋子被传送到前方最近的安全格。"],
-	["混 沌", "全场棋子随机前后移动 0～2 格。"],
-	["祝 福", "己方棋子获得护盾，并额外抽一张道具卡。"],
-	["星辉之赐", "己方所有在场棋子前进 1 格。"],
-	["暴风雪", "所有对手棋子后退 3 格。"],
-	["火山喷发", "随机 2 枚棋子被冲击波掀退 2 格。"],
-	["伏 击", "落点附近的对手棋子后退 3 格（最多 3 枚）。"],
-	["金 雨", "四队各抽一张道具卡（卡槽未满时）。"],
-	["地 震", "全场棋子后退 1 格。"],
-	["诅 咒", "己方下一回合被冻结，领先的棋子后退 2 格。"],
-	["翠 蛇 缠 绕", "对手所有在场棋子后退 2 格并破盾，落点获得护盾。"],
-	["虚 空 裂 隙", "全场棋子被空间乱流随机抛动：对手可能后退 3 格或前进 4 格，己方只会前进。"],
+	["秘 宝", "当前队伍随机获得一张道具卡；卡槽已满时本次不再获得道具。"],
+	["陨 石", "所有对手在场棋子后退最多 2 格；己方、基地和已完成棋子不受影响，护盾不抵挡。"],
+	["顺 风", "触发事件的己方棋子前进最多 2 格，到终点边界停止；到达边界可完成。"],
+	["陷 阱", "触发事件的己方棋子后退最多 3 格，最多退到第 1 格。"],
+	["传送门", "把触发棋子送到其前方最近的安全格；前方没有安全格则无效果。它不同于地图上固定前进 4 格的传送门地形。"],
+	["混 沌", "全场所有在场棋子分别随机移动 -2～+2 格，每枚独立随机且可能不动；位置限制在第 1 格至终点边界。"],
+	["祝 福", "触发棋子获得一层护盾，同时当前队伍抽一张道具卡；卡满时仍获得护盾，但不再获得道具。"],
+	["星辉之赐", "【暮色浮岛独占】己方所有在场棋子各前进 1 格；恰好到达终点边界的棋子会完成。"],
+	["暴风雪", "【霜封冰湖独占】所有对手在场棋子后退最多 3 格；第 1 格棋子不受影响，护盾不抵挡。"],
+	["火山喷发", "【熔火裂谷独占】从全场在场棋子中随机抽取最多 2 枚，各后退最多 2 格；可能选中己方棋子。"],
+	["伏 击", "从触发点环形距离 4 格内的对手在场棋子中随机选最多 3 枚，各后退最多 3 格；第 1 格棋子不参与。"],
+	["金 雨", "【公共事件；晴日牧野主题加成】红、蓝、绿、黄四队分别尝试抽一张道具卡；卡满的队伍不获得，并提示实际抽卡总数。"],
+	["地 震", "全场所有在场棋子后退 1 格，包括触发者；第 1 格棋子不受影响，护盾不抵挡。"],
+	["诅 咒", "当前队伍下一次行动被冻结；该队进度最领先的棋子后退最多 2 格并被破盾。冻结不会累积回合数。"],
+	["翠 蛇 缠 绕", "【翠玉雨林独占】所有对手在场棋子后退最多 2 格并移除护盾；触发棋子获得一层护盾。"],
+	["虚 空 裂 隙", "【虚空星海独占】全场在场棋子各随机移动 -3～+4 格；己方只取非负位移，对手可前可后。最多移动到终点前，不会直接完成棋子。"],
 ]
 const BOARD_SIZE_NAMES := ["标准 · 40 格", "大型 · 52 格", "巨型 · 64 格"]
 const TEAMS_ROW_H := 60.0
@@ -282,6 +282,7 @@ var _duel_buttons: Array = []
 var _duel_token := 0
 var _duel_locked := true
 var _duel_pick_value := -1
+var _duel_defending := false
 var _duel_tween: Tween
 ## 更新检查（小对话框，不做全屏强制）
 var _s_update_button: Button = null
@@ -1415,15 +1416,17 @@ func _build_duel() -> void:
 	vb.add_child(_duel_bar)
 
 
-## 弹出对决面板：attacker/target_team 为队伍下标，target_idx 为 0 基棋子序号
-func show_duel(attacker: int, target_team: int, target_idx: int, seconds: float) -> void:
+## 弹出对决面板：viewer 是本机参与队伍，用来区分攻击与防守身份
+func show_duel(attacker: int, target_team: int, target_idx: int, seconds: float, viewer := -1) -> void:
 	_duel_token += 1
 	var token := _duel_token
 	_duel_locked = false
 	_duel_pick_value = -1
+	_duel_defending = viewer == target_team
+	_duel_title.text = "吃 棋 对 决 · 防 守" if _duel_defending else "吃 棋 对 决 · 进 攻"
 	for b in _duel_buttons:
 		b.disabled = false
-	_duel_result.text = "选择你的出拳"
+	_duel_result.text = "你的棋子正被攻击，选择出拳防守" if _duel_defending else "选择你的出拳"
 	_duel_result.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	_duel_sub.text = "%s → %s %s号" % [
 		DUEL_TEAM_NAMES[clampi(attacker, 0, 3)],
@@ -1459,11 +1462,15 @@ func duel_result(atk_pick: int, def_pick: int, win: bool) -> void:
 		b.disabled = true
 	if _duel_tween and _duel_tween.is_valid():
 		_duel_tween.kill()
+	var own_pick := def_pick if _duel_defending else atk_pick
+	var other_pick := atk_pick if _duel_defending else def_pick
+	var own_win := not win if _duel_defending else win
+	var outcome := ("防守成功" if own_win else "防守失败") if _duel_defending \
+		else ("吃棋成功" if own_win else "对决失利")
 	_duel_result.text = "你出 %s · 对方出 %s · %s" % [
-		DUEL_GESTURES[clampi(atk_pick, 0, 2)],
-		DUEL_GESTURES[clampi(def_pick, 0, 2)],
-		"胜利" if win else "失败"]
-	_duel_result.add_theme_color_override("font_color", Color("8ff0c0") if win else Color("ff8f8f"))
+		DUEL_GESTURES[clampi(own_pick, 0, 2)],
+		DUEL_GESTURES[clampi(other_pick, 0, 2)], outcome]
+	_duel_result.add_theme_color_override("font_color", Color("8ff0c0") if own_win else Color("ff8f8f"))
 	await get_tree().create_timer(0.8).timeout
 	if token == _duel_token:
 		hide_duel()
@@ -1486,12 +1493,8 @@ func _commit_duel(pick: int) -> void:
 		_duel_tween.kill()
 	_duel_result.text = "你出 %s · 等待对方…" % DUEL_GESTURES[_duel_pick_value]
 	_duel_result.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
-	var token := _duel_token
+	# 出拳后保持“等待对方”，由房主的结果演出或结束快照统一收起
 	duel_chosen.emit(_duel_pick_value)
-	# 兜底：调用方没有调用 duel_result 时，0.8 秒后自动收起（局域网客机场景）
-	await get_tree().create_timer(0.8).timeout
-	if token == _duel_token and _duel_overlay.visible:
-		hide_duel()
 
 
 # ---------------------------------------------------------------- 开始 / 结算
@@ -1904,9 +1907,13 @@ func _build_settings() -> void:
 	rules_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rules_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rule.add_child(rules_tip)
-	var help_btn := _btn("玩 法 说 明", Vector2(0, 46), 16)
+	var help_btn := _btn("道具与命运事件 · 详细说明", Vector2(0, 50), 16)
 	help_btn.pressed.connect(show_help)
 	rule.add_child(help_btn)
+	var help_tip := _label("17 种道具 · 16 种命运事件\n包含目标选择、数值、护盾与冻结规则", 11, Color(1, 1, 1, 0.4))
+	help_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rule.add_child(help_tip)
 
 	var look: VBoxContainer = bodies[2]
 	look.add_child(_label("默认棋盘主题", 13, DIM))
@@ -2428,11 +2435,15 @@ func show_update_found(latest: String) -> void:
 		return
 	_update_title.text = "发 现 新 版 本"
 	_update_body.text = "当前 v%s，最新 v%s。\n是否现在下载更新？" % [UpdateFeedScript.current_version(), latest]
+	if UpdateFeedScript.is_desktop():
+		_update_body.text += "\n\n（PC 版不会自动替换正在运行的游戏，下载后请退出游戏再手动覆盖）"
 	_update_download_btn.text = "下载更新"
 	_update_download_btn.visible = true
 	_update_download_btn.disabled = false
 	_update_retry_btn.visible = false
-	_update_browser_btn.visible = false
+	# PC 额外提供「打开发布页」，手机端保持原有按钮组合不变
+	_update_browser_btn.text = "打开发布页" if UpdateFeedScript.is_desktop() else "用浏览器打开"
+	_update_browser_btn.visible = UpdateFeedScript.is_desktop()
 	_update_overlay.visible = true
 
 
@@ -2482,7 +2493,7 @@ func _build_help() -> void:
 	_help_overlay = pair[0]
 	var center: CenterContainer = pair[1]
 	var vb := _page_card(center, 880)
-	_page_head(vb, "玩 法 说 明", "基础 · 地图 · 道具 · 事件", show_settings)
+	_page_head(vb, "玩 法 说 明", "17 道具 · 16 事件 · 完整规则", show_settings)
 
 	_help_scroll = ScrollContainer.new()
 	_help_scroll.custom_minimum_size = Vector2(0, 470)
@@ -2499,7 +2510,8 @@ func _build_help() -> void:
 		"出基地：必须掷出 6 点（原始骰面为 6；场景修正后为 6 也可以）。掷出 6 点后本回合还能再掷一次。",
 		"进终点：点数必须正好，多出来的点数不能走，该棋子本回合留在原地。",
 		"安全格：每 4 格出现一个，停在上面会获得护盾，护盾可以免疫一次被吃棋。",
-		"吃棋：落到对手棋子所在的格子会把它吃回基地；开启「吃棋对决」后先猜拳，输或平则攻击方退回原位。",
+		"吃棋：开启「吃棋对决」后，真人攻守双方在各自设备出拳，AI 或超时未出拳的一方由系统随机补拳；攻击方输或平则退回原位。",
+		"走棋操作：短按棋子或走子按钮确认移动；在棋子上长按 0.45 秒只预览它的预计落点，松开恢复全部落点，拖动则取消选择并旋转视角。",
 		"场地格：宝箱格抽道具，问号格触发特殊事件，传送门与荆棘各有独立效果。",
 		"场景规则可以在「设置 → 场景规则」整体关闭；关闭后 8 套地图只保留外观。",
 	]:
@@ -2509,12 +2521,23 @@ func _build_help() -> void:
 	for i in THEME_NAMES.size():
 		_help_line(box, "%s：%s" % [THEME_NAMES[i], HELP_THEME_RULES[i]])
 
-	_help_section(box, "道具")
+	_help_section(box, "道具使用与目标规则")
+	for line in [
+		"每队最多持有 4 张道具，同类道具可以重复获得。人类玩家在掷骰前点击道具；需要目标时会弹出列表，AI 会按策略自动选择。",
+		"护盾、狙击、换位、冰冻、漩涡、窃取、炸弹、极寒锁链、玉灵护体和虚空牵引结算后仍可掷骰；跃迁、传送、月影跃步和熔火冲锋会完成本次移动行动，疾风随后额外掷骰。",
+		"前进类道具不能越过终点入口；后退类效果最多退到第 1 格，明确写“回基地”的道具除外。事件位移不会连锁触发落点格子或吃棋。",
+		"护盾只抵挡说明中明确列出的吃棋、炸弹或虚空牵引等效果，不抵挡普通后退；冻结按整支队伍跳过下一次行动，重复施加不累积。",
+		"主题独占内容只出现在对应地图；标注“主题加成”的公共内容在其他地图也能获得。",
+	]:
+		_help_line(box, line)
+
+	_help_section(box, "道具图鉴 · 17 种")
 	for id in ITEM_INFO:
 		var info: Array = ITEM_INFO[id]
 		_help_line(box, "%s：%s" % [info[0], HELP_ITEM_DESC.get(id, info[1])])
 
-	_help_section(box, "特殊事件")
+	_help_section(box, "命运事件 · 16 种")
+	_help_line(box, "踩中命运格后，由当前回合玩家转动由 8 个选项组成的轮盘，结果不能跳过；联机由房主抽取结果并同步两端演出。")
 	for e in HELP_EVENTS:
 		_help_line(box, "%s：%s" % [e[0], e[1]])
 

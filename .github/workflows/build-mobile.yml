@@ -6,8 +6,8 @@ on:
     tags: ["v*"]
 
 env:
-  VERSION_NAME: "1.0.6"
-  VERSION_CODE: "7"
+  VERSION_NAME: "1.0.7"
+  VERSION_CODE: "8"
   GODOT_VERSION: "4.3-stable"
   GODOT_TEMPLATE_DIR: "4.3.stable"
 
@@ -252,9 +252,69 @@ jobs:
           path: build/KnightChess-unsigned.ipa
           if-no-files-found: error
 
+  windows:
+    name: Windows PC
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 下载 Godot 与导出模板
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+          curl -fL --retry 3 -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q templates.tpz -d /tmp/godot_templates
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/godot_templates/templates "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          godot --headless --version
+
+      - name: 校验版本号一致
+        run: |
+          python3 - <<'PY'
+          import os, re
+          pg = open("project.godot", encoding="utf-8-sig").read()
+          proj_ver = re.search(r'config/version="([^"]+)"', pg).group(1)
+          assert proj_ver == os.environ["VERSION_NAME"], (proj_ver, os.environ["VERSION_NAME"])
+          print("PC 版本:", proj_ver)
+          PY
+
+      - name: 导入并导出 Windows 正式版
+        run: |
+          set -euo pipefail
+          godot --headless --path . --import || true
+          godot --headless --path . --import
+          mkdir -p build/pc
+          godot --headless --path . --export-release "Windows Desktop" build/pc/KnightChess.exe
+          test -s build/pc/KnightChess.exe
+          test -s build/pc/KnightChess.pck
+
+      - name: 用导出的 PCK 做启动检查
+        run: godot --headless --main-pack build/pc/KnightChess.pck --quit-after 120
+
+      - name: 打包 PC 完整目录
+        run: |
+          set -euo pipefail
+          cd build/pc
+          zip -q -9 "../骑士飞行棋-PC-${VERSION_NAME}.zip" ./*
+          cd ../..
+          unzip -l "build/骑士飞行棋-PC-${VERSION_NAME}.zip" | grep -q "KnightChess.exe"
+          unzip -l "build/骑士飞行棋-PC-${VERSION_NAME}.zip" | grep -q "KnightChess.pck"
+          ls -lh "build/骑士飞行棋-PC-${VERSION_NAME}.zip"
+
+      - name: 上传 PC zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: KnightChess3-windows-pc
+          path: build/*.zip
+          if-no-files-found: error
+
   release:
     name: GitHub Release
-    needs: [ios, android]
+    needs: [ios, android, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -265,7 +325,7 @@ jobs:
         with:
           path: dist
 
-      - name: 打 tag 并发布安装包
+      - name: 打 tag 并同步发布三端安装包
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -273,28 +333,34 @@ jobs:
           find dist -type f -exec ls -lh {} \;
           APK=$(find dist -name "*.apk" | head -1)
           IPA=$(find dist -name "*.ipa" | head -1)
-          test -n "$APK" -a -n "$IPA" || { echo "缺少安装包"; exit 1; }
+          PC=$(find dist -name "*.zip" | head -1)
+          test -n "$APK" -a -n "$IPA" -a -n "$PC" || { echo "缺少任一平台安装包"; exit 1; }
+          mkdir -p output
+          cp "$APK" "output/骑士飞行棋-${VERSION_NAME}.apk"
+          cp "$IPA" "output/骑士飞行棋-${VERSION_NAME}.ipa"
+          cp "$PC" "output/骑士飞行棋-PC-${VERSION_NAME}.zip"
           TAG="v${VERSION_NAME}"
           cat > notes.md <<'EOF'
-          ## 骑士飞行棋3 v1.0.6
+          ## 骑士飞行棋3 v1.0.7
 
           ### 本次改动
-          - 更新检测对齐 feijipan-update 统一模板：直连分享接口逐层列目录（骑士飞行棋 → ios / 安卓），直链只用 HTTPClient 读取 302 的 Location
-          - 列表请求显式开启 gzip（Accept-Encoding），避免接口按无效请求返回空列表被误判成「分享目录为空」
-          - 直链必须命中 CDN 签名地址（`download_name=` 或 `*.feejii.com` / `*.feijipan.com`），接口直接回 JSON/HTML 时立即失败，不再把错误页交给下载器
-          - 取链失败提示带上实际 HTTP 码与地址，便于真机取证；仍保留「浏览器打开分享页」兜底
+          - 吃棋对决补齐真人防守方参与；局域网攻守双方在各自设备出拳，房主统一权威判定，并修正标准石头剪刀布胜负映射
+          - 走棋支持短按确认、长按 0.45 秒预览该棋子的预计落点；鼠标与触屏均可拖动取消，不影响相机和道具目标选择
+          - 冰冻、窃取可明确指定对手队伍；设置内补齐 17 种道具与 16 种命运事件详细说明
+          - 同步带上存档、更新检测与桌面下载链路的回归修复；新增 Windows PC 完整压缩包
 
           ### 安装包
-          - `KnightChess-unsigned.ipa` — 未签名 IPA，需自签/侧载（AltStore、Sideloadly、TrollStore 等）
-          - `KnightChess.apk` — 固定发布密钥签名，可直接安装；签名 SHA-256 指纹见 Release 说明
+          - `骑士飞行棋-1.0.7.apk` — 固定发布密钥签名，可直接安装
+          - `骑士飞行棋-1.0.7.ipa` — 未签名 IPA，需自签/侧载（AltStore、Sideloadly、TrollStore 等）
+          - `骑士飞行棋-PC-1.0.7.zip` — Windows 完整目录，解压后运行 KnightChess.exe
 
           签名证书 SHA-256：`13FB C983 CE20 B3DC 7BFB BBC1 3327 B397 6920 9EBE 84AD 146D 7C89 FE58 2C00 FBDE`
-          版本 1.0.6（build 7）
+          版本 1.0.7（build 8）
           EOF
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" "$IPA" --clobber
+            gh release upload "$TAG" output/* --clobber
           else
-            gh release create "$TAG" "$APK" "$IPA" --target "$GITHUB_SHA" \
+            gh release create "$TAG" output/* --target "$GITHUB_SHA" \
               --title "骑士飞行棋3 v${VERSION_NAME}" --notes-file notes.md
           fi
           echo "RELEASE_URL=$(gh release view "$TAG" --json url --jq .url)"
