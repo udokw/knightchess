@@ -370,6 +370,10 @@ jobs:
           $tplDest = Join-Path $env:APPDATA "Godot/export_templates/${env:GODOT_TEMPLATE_DIR}"
           New-Item -ItemType Directory -Force $tplDest | Out-Null
           Move-Item tmpl/templates/* $tplDest -Force
+          if (-not (Test-Path (Join-Path $tplDest 'windows_release_x86_64.exe'))) {
+            Get-ChildItem $tplDest -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table
+            throw 'Windows 导出模板缺失: windows_release_x86_64.exe'
+          }
           Remove-Item godot.zip, templates.zip, templates.tpz, tmpl -Recurse -Force
           curl.exe -fL --retry 3 -o tools/rcedit-x64.exe "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe"
           $rcedit = (Resolve-Path tools/rcedit-x64.exe).Path.Replace('\', '/')
@@ -439,21 +443,28 @@ jobs:
             @{ Tier='standard'; Preset='Windows Standard 2048'; Dir='build/pc_2048'; Product='KnightChess3 2048' },
             @{ Tier='lite';     Preset='Windows Lite 1024';     Dir='build/pc_1024'; Product='KnightChess3 1024' }
           )
+          $godot = (Resolve-Path tools/godot.exe).Path
+          $root = (Resolve-Path .).Path
           foreach ($t in $tiers) {
             New-Item -ItemType Directory -Force $t.Dir | Out-Null
             $exe = Join-Path $t.Dir 'KnightChess.exe'
             $pck = Join-Path $t.Dir 'KnightChess.pck'
-            & tools/godot.exe --headless --path . --export-release $t.Preset $exe
-            if ($LASTEXITCODE -ne 0) { throw "导出失败: $($t.Preset)" }
+            # Start-Process 的 ArgumentList 数组不会给含空格参数加引号，必须传完整命令行字符串
+            $argLine = "--headless --path `"$root`" --export-release `"$($t.Preset)`" `"$exe`""
+            $p = Start-Process -FilePath $godot -ArgumentList $argLine -Wait -PassThru -NoNewWindow `
+              -RedirectStandardOutput "build/export_$($t.Tier).out" -RedirectStandardError "build/export_$($t.Tier).err"
+            Get-Content "build/export_$($t.Tier).out" -Tail 5 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
+            Get-Content "build/export_$($t.Tier).err" -Tail 20 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
+            if ($p.ExitCode -ne 0) { throw "导出失败: $($t.Preset)" }
             if (-not (Test-Path $exe)) { throw "缺少 exe: $exe" }
             if (-not (Test-Path $pck)) { throw "缺少 pck: $pck" }
             $vi = (Get-Item $exe).VersionInfo
             if ($vi.FileVersion -ne '1.1.1.0') { throw "$($t.Tier) FileVersion=$($vi.FileVersion)，应为 1.1.1.0" }
             if ($vi.ProductVersion -ne '1.1.1.0') { throw "$($t.Tier) ProductVersion=$($vi.ProductVersion)，应为 1.1.1.0" }
             if ($vi.ProductName -ne $t.Product) { throw "$($t.Tier) ProductName=$($vi.ProductName)，应为 $($t.Product)" }
-            python .github/scripts/ci_validate.py --tier $t.Tier --pck $pck --skip-refs
+            python .github/scripts/ci_validate.py --tier $t.Tier --pck "$pck" --skip-refs
             if ($LASTEXITCODE -ne 0) { throw "$($t.Tier) pck 校验失败" }
-            & tools/godot.exe --headless --main-pack $pck --quit-after 120
+            & tools/godot.exe --headless --main-pack "$pck" --quit-after 120
             if ($LASTEXITCODE -ne 0) { throw "$($t.Tier) 启动检查失败" }
             Write-Host "$($t.Tier): exe=$([math]::Round((Get-Item $exe).Length/1MB,1))MiB pck=$([math]::Round((Get-Item $pck).Length/1MB,1))MiB version=$($vi.FileVersion)"
           }
