@@ -1,13 +1,19 @@
-name: Build Mobile (iOS IPA + Android APK)
+name: Build & Release (Windows / Android / iOS)
 
 on:
   workflow_dispatch:
+    inputs:
+      create_release:
+        description: "构建完成后创建/更新 GitHub Release"
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
 env:
-  VERSION_NAME: "1.0.9"
-  VERSION_CODE: "10"
+  VERSION_NAME: "1.1.1"
+  VERSION_CODE: "13"
+  BUNDLE_ID: "com.udokw.knightchess3"
   GODOT_VERSION: "4.3-stable"
   GODOT_TEMPLATE_DIR: "4.3.stable"
 
@@ -18,7 +24,7 @@ jobs:
     timeout-minutes: 45
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
@@ -64,16 +70,35 @@ jobs:
           godot --headless --version
           ls "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}" | head -20
 
-      # 固定发布签名：私钥只以 base64 存在 GitHub Secret 里，仓库内不放明文
-      #   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
-      # 每次构建都用同一把钥匙，才能覆盖安装旧版本
+      - name: 检查 Android 签名 Secrets
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] || missing+=("ANDROID_KEYSTORE_BASE64")
+          [ -n "${ANDROID_STORE_PASSWORD:-}" ] || missing+=("ANDROID_STORE_PASSWORD")
+          [ -n "${ANDROID_KEY_ALIAS:-}" ] || missing+=("ANDROID_KEY_ALIAS")
+          [ -n "${ANDROID_KEY_PASSWORD:-}" ] || missing+=("ANDROID_KEY_PASSWORD")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Android 签名 Secrets 缺失：${missing[*]}"
+            echo "::error::请到仓库 Settings → Secrets and variables → Actions 补齐后重跑。"
+            exit 1
+          fi
+          echo "Android 签名 Secrets 齐全：ANDROID_KEYSTORE_BASE64 / ANDROID_STORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD"
+
+      # 私钥只以 base64 存在 GitHub Secret 里，构建时解码到工作目录 build/ 下（该目录已被导出排除，不会打进 APK）
       - name: 还原固定发布 keystore
         run: |
           set -euo pipefail
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$HOME/release.keystore"
-          test -s "$HOME/release.keystore"
-          keytool -list -keystore "$HOME/release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null
-          ls -l "$HOME/release.keystore"
+          mkdir -p build/android
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > build/android/release.keystore
+          test -s build/android/release.keystore
+          keytool -list -keystore build/android/release.keystore -storepass "$ANDROID_STORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null
+          keytool -certreq -alias "$ANDROID_KEY_ALIAS" -keystore build/android/release.keystore \
+            -storepass "$ANDROID_STORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -file /tmp/ci_key.check > /dev/null
+          rm -f /tmp/ci_key.check
+          echo "keystore / store password / key alias / key password 校验通过"
+          ls -l build/android/release.keystore
 
       - name: 写入 Godot 编辑器设置
         run: |
@@ -85,15 +110,15 @@ jobs:
           [resource]
           export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
           export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$HOME/release.keystore"
+          export/android/debug_keystore = "$GITHUB_WORKSPACE/build/android/release.keystore"
           export/android/debug_keystore_user = "$ANDROID_KEY_ALIAS"
-          export/android/debug_keystore_pass = "$ANDROID_KEYSTORE_PASSWORD"
+          export/android/debug_keystore_pass = "$ANDROID_STORE_PASSWORD"
           EOF
 
       - name: 校验版本号一致
         run: |
           python3 - <<'PY'
-          import re
+          import re, os
           s = open("export_presets.cfg", encoding="utf-8-sig").read()
           ios_ver = re.search(r'application/short_version="([^"]+)"', s).group(1)
           ios_build = re.search(r'application/version="([^"]+)"', s).group(1)
@@ -102,10 +127,11 @@ jobs:
           assert (ios_ver, ios_build) == (and_ver, and_code), (ios_ver, ios_build, and_ver, and_code)
           pg = open("project.godot", encoding="utf-8-sig").read()
           proj_ver = re.search(r'config/version="([^"]+)"', pg).group(1)
-          import os
           env_ver = os.environ["VERSION_NAME"]
+          env_code = os.environ["VERSION_CODE"]
           assert proj_ver == and_ver == env_ver, (proj_ver, and_ver, env_ver)
-          print("project.godot / presets / workflow 版本一致:", proj_ver, and_ver, env_ver)
+          assert and_code == env_code, (and_code, env_code)
+          print("project.godot / presets / workflow 版本一致:", proj_ver, and_ver, env_ver, "code", and_code)
           PY
 
       - name: 安装 Android 构建模板（Gradle 构建必需）
@@ -154,6 +180,10 @@ jobs:
             || { echo "缺少 CHANGE_WIFI_MULTICAST_STATE"; exit 1; }
           echo "APK 版本与插件校验通过"
 
+      - name: 清理签名临时文件
+        if: always()
+        run: rm -rf build/android
+
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
@@ -165,6 +195,7 @@ jobs:
     name: iOS Unsigned IPA
     runs-on: macos-latest
     timeout-minutes: 60
+    # 侧载用途：不签名，产出 unsigned ipa；由用户用自己的 Apple ID 重签安装
     steps:
       - uses: actions/checkout@v4
 
@@ -187,7 +218,7 @@ jobs:
       - name: 校验版本号一致
         run: |
           python3 - <<'PY'
-          import re
+          import re, os
           s = open("export_presets.cfg", encoding="utf-8-sig").read()
           ios_ver = re.search(r'application/short_version="([^"]+)"', s).group(1)
           ios_build = re.search(r'application/version="([^"]+)"', s).group(1)
@@ -196,10 +227,11 @@ jobs:
           assert (ios_ver, ios_build) == (and_ver, and_code), (ios_ver, ios_build, and_ver, and_code)
           pg = open("project.godot", encoding="utf-8-sig").read()
           proj_ver = re.search(r'config/version="([^"]+)"', pg).group(1)
-          import os
           env_ver = os.environ["VERSION_NAME"]
+          env_code = os.environ["VERSION_CODE"]
           assert proj_ver == and_ver == env_ver, (proj_ver, and_ver, env_ver)
-          print("project.godot / presets / workflow 版本一致:", proj_ver, and_ver, env_ver)
+          assert and_code == env_code, (and_code, env_code)
+          print("project.godot / presets / workflow 版本一致:", proj_ver, and_ver, env_ver, "code", and_code)
           PY
 
       - name: 导入资源
@@ -215,41 +247,59 @@ jobs:
           GODOT=/Applications/Godot.app/Contents/MacOS/Godot
           mkdir -p build
           "$GODOT" --headless --path . --export-release "iOS" build/KnightChess.ipa
-          echo "--- build 目录 ---"
-          find build -maxdepth 3 -name "*.xcodeproj" -o -maxdepth 3 -name "*.pbxproj" | head -5
-          PROJ=$(find build -name "*.xcodeproj" -maxdepth 4 | head -1)
-          test -n "$PROJ" || { echo "未找到 xcodeproj"; ls -R build | head -50; exit 1; }
+          PROJ=$(find build -name "*.xcodeproj" -type d | head -1)
+          test -n "$PROJ" || { echo "未找到 xcodeproj"; find build | head -50; exit 1; }
+          echo "xcodeproj=$PROJ"
           xcodebuild -list -json -project "$PROJ"
 
-      - name: 构建未签名 ipa
+      - name: 归档未签名 app 并打包 unsigned ipa
         run: |
           set -euo pipefail
-          PROJ=$(find build -name "*.xcodeproj" -maxdepth 4 | head -1)
+          PROJ=$(find build -name "*.xcodeproj" -type d | head -1)
           SCHEME=$(xcodebuild -list -json -project "$PROJ" | python3 -c "import json,sys; p=json.load(sys.stdin)['project']; print((p.get('schemes') or p['targets'])[0])")
           echo "project=$PROJ scheme=$SCHEME"
+
           xcodebuild -project "$PROJ" -scheme "$SCHEME" \
             -configuration Release -destination "generic/platform=iOS" \
             -archivePath build/KnightChess.xcarchive archive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
-          APP=$(find build/KnightChess.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -1)
-          test -n "$APP" || { echo "归档里没有 .app"; find build/KnightChess.xcarchive -maxdepth 4; exit 1; }
-          echo "app: $APP"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
-          mkdir -p build/ipa/Payload
-          cp -R "$APP" build/ipa/Payload/
-          cd build/ipa
-          zip -qry ../KnightChess-unsigned.ipa Payload
-          cd ..
-          ls -lh KnightChess-unsigned.ipa
-          unzip -l KnightChess-unsigned.ipa | head -5
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+
+          APP=$(find build/KnightChess.xcarchive/Products/Applications -name "*.app" -type d | head -1)
+          test -n "$APP" || { echo "::error::archive 中没有 .app"; find build/KnightChess.xcarchive | head -50; exit 1; }
+          APP_BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          APP_SHORT_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
+          APP_BUILD_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")
+          echo "app=$APP bundle=$APP_BUNDLE version=${APP_SHORT_VER}(${APP_BUILD_VER})"
+          [ "$APP_BUNDLE" = "$BUNDLE_ID" ] || { echo "::error::Info.plist bundle id($APP_BUNDLE) 与 $BUNDLE_ID 不一致"; exit 1; }
+          [ "$APP_SHORT_VER" = "$VERSION_NAME" ] || { echo "::error::Info.plist 版本($APP_SHORT_VER) 与 $VERSION_NAME 不一致"; exit 1; }
+          [ "$APP_BUILD_VER" = "$VERSION_CODE" ] || { echo "::error::Info.plist build($APP_BUILD_VER) 与 $VERSION_CODE 不一致"; exit 1; }
+
+          rm -rf build/ipa_unsigned build/ipa_check
+          mkdir -p build/ipa_unsigned/Payload
+          cp -R "$APP" build/ipa_unsigned/Payload/
+          (cd build/ipa_unsigned && zip -qry "../KnightChess-${VERSION_NAME}-unsigned.ipa" Payload)
+
+          IPA="build/KnightChess-${VERSION_NAME}-unsigned.ipa"
+          test -s "$IPA" || { echo "::error::未生成 unsigned ipa"; exit 1; }
+
+          mkdir -p build/ipa_check
+          unzip -q "$IPA" -d build/ipa_check
+          CHECK_APP=$(find build/ipa_check/Payload -name "*.app" -type d | head -1)
+          test -n "$CHECK_APP" || { echo "::error::ipa 的 Payload/ 内没有 .app"; exit 1; }
+          test -f "$CHECK_APP/Info.plist" || { echo "::error::ipa 内 .app 缺少 Info.plist"; exit 1; }
+          unzip -l "$IPA" | grep -q "Payload/.*\.app/Info.plist" || { echo "::error::ipa 结构校验失败"; exit 1; }
+
+          mkdir -p output
+          cp "$IPA" output/
+          ls -lh output/KnightChess-${VERSION_NAME}-unsigned.ipa
+          echo "unsigned ipa 结构校验通过（未签名，需侧载工具重签）"
 
       - name: 上传 IPA
         uses: actions/upload-artifact@v4
         with:
-          name: KnightChess3-ios-ipa
-          path: build/KnightChess-unsigned.ipa
+          name: KnightChess3-ios-unsigned-ipa
+          path: output/*.ipa
           if-no-files-found: error
 
   windows:
@@ -299,11 +349,11 @@ jobs:
         run: |
           set -euo pipefail
           cd build/pc
-          zip -q -9 "../KnightChess-PC-${VERSION_NAME}.zip" ./*
+          zip -q -9 "../KnightChess-${VERSION_NAME}-win.zip" ./*
           cd ../..
-          unzip -l "build/KnightChess-PC-${VERSION_NAME}.zip" | grep -q "KnightChess.exe"
-          unzip -l "build/KnightChess-PC-${VERSION_NAME}.zip" | grep -q "KnightChess.pck"
-          ls -lh "build/KnightChess-PC-${VERSION_NAME}.zip"
+          unzip -l "build/KnightChess-${VERSION_NAME}-win.zip" | grep -q "KnightChess.exe"
+          unzip -l "build/KnightChess-${VERSION_NAME}-win.zip" | grep -q "KnightChess.pck"
+          ls -lh "build/KnightChess-${VERSION_NAME}-win.zip"
 
       - name: 上传 PC zip
         uses: actions/upload-artifact@v4
@@ -314,7 +364,9 @@ jobs:
 
   release:
     name: GitHub Release
-    needs: [ios, android, windows]
+    needs: [android, windows, ios]
+    # 打 v* tag 时自动发布；手动触发需勾选 create_release。iOS 失败不阻塞 Android/Windows 发布。
+    if: always() && !cancelled() && (github.ref_type == 'tag' || inputs.create_release == true)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -325,7 +377,7 @@ jobs:
         with:
           path: dist
 
-      - name: 打 tag 并同步发布三端安装包
+      - name: 汇总并发布三端安装包
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -334,32 +386,42 @@ jobs:
           APK=$(find dist -name "*.apk" | head -1)
           IPA=$(find dist -name "*.ipa" | head -1)
           PC=$(find dist -name "*.zip" | head -1)
-          test -n "$APK" -a -n "$IPA" -a -n "$PC" || { echo "缺少任一平台安装包"; exit 1; }
+          test -n "$APK" -a -n "$PC" || { echo "::error::Android APK 或 Windows zip 缺失，无法发布"; exit 1; }
+          if [ -z "$IPA" ]; then
+            echo "::warning::iOS IPA 未产出（iOS 签名 Secrets 缺失或 iOS job 失败），本次 Release 只包含 Android/Windows"
+          fi
           mkdir -p output
           cp "$APK" "output/KnightChess-${VERSION_NAME}.apk"
-          cp "$IPA" "output/KnightChess-${VERSION_NAME}.ipa"
-          cp "$PC" "output/KnightChess-PC-${VERSION_NAME}.zip"
-          TAG="v${VERSION_NAME}"
+          cp "$PC" "output/KnightChess-${VERSION_NAME}-win.zip"
+          if [ -n "$IPA" ]; then
+            cp "$IPA" "output/KnightChess-${VERSION_NAME}-unsigned.ipa"
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+            [ "$TAG" = "v${VERSION_NAME}" ] || { echo "::error::tag($TAG) 与 VERSION_NAME(v${VERSION_NAME}) 不一致"; exit 1; }
+          else
+            TAG="v${VERSION_NAME}"
+          fi
           cat > notes.md <<'EOF'
-          ## 骑士飞行棋3 v1.0.9
+          ## 骑士飞行棋3 v1.1.1
 
           ### 本次改动
-          - 空投节奏重做：一轮 = 每队各行动一次，每 5 轮（4 队 = 20 个行动回合，联机 2 队 = 10 个回合）刷新一波 3~4 个补给点
-          - 空投点位可复用：踩中抽取后不消失，其他队伍再踩到同一点仍会触发，直到下一波刷新
-          - 固定地形扩展到 6 类 14 个：弹簧 ×4、捕兽夹 ×2、疾风踏板 ×2、传送门 ×2、补给宝箱 ×2、尖刺陷阱 ×2
-          - 捕兽夹改为夹住棋子 1~3 回合不能移动（头顶「困 N」倒计时），护盾不抵挡
-          - 传送门修正到 2 / 22 号格（原 32 号格前方没有安全格导致失效），新增原地消失 → 安全区重现的两段演出
-          - 新增疾风踏板（前进 3 格）、补给宝箱（直接抽一张道具）、尖刺陷阱（后退 2 格并破盾）
-          - 手机横屏支持 180° 翻转（Sensor Landscape），HUD 左右安全区取同值，翻转后布局不压挖孔
+          - 12 职业棋子引擎接入（国风 + 黏土 Q 版双系列），替换旧程序化积木棋子
+          - 每职业独立 idle / run / attack / hit 姿态，技能表现补齐（光环、冲击波、碎屑、技能名上浮）
+          - 角色选择与 HUD 扩展到 12 职业，存档 / 读档 / 局域网同步适配
+          - 棋子语音与技能音效接入
 
           ### 安装包
-          - `KnightChess-1.0.9.apk` — 固定发布密钥签名，可直接安装
-          - `KnightChess-1.0.9.ipa` — 未签名 IPA，需自签/侧载（AltStore、Sideloadly、TrollStore 等）
-          - `KnightChess-PC-1.0.9.zip` — Windows 完整目录，解压后运行 KnightChess.exe
+          - `KnightChess-1.1.1.apk` — Android，固定发布密钥签名，可直接安装
+          - `KnightChess-1.1.1-unsigned.ipa` — iOS **未签名**，需用 Sideloadly / AltStore 等侧载工具以你自己的 Apple ID 重签安装
+          - `KnightChess-1.1.1-win.zip` — Windows 完整目录，解压后运行 KnightChess.exe
 
           签名证书 SHA-256：`13FB C983 CE20 B3DC 7BFB BBC1 3327 B397 6920 9EBE 84AD 146D 7C89 FE58 2C00 FBDE`
-          版本 1.0.9（build 10）
+          版本 1.1.1（build 13）
           EOF
+          if [ -z "$IPA" ]; then
+            printf '\n> iOS unsigned ipa 本次未产出，详见 Actions 日志。\n' >> notes.md
+          fi
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" output/* --clobber
           else

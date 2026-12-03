@@ -175,6 +175,251 @@ const THEMES := {
 		"leaf_a": "4A3A24", "leaf_b": "3A2C1A", "leaf_c": "5A4630",
 		"water": "FFC46A",
 	},
+	# 拙政园·曲廊：清晨逆光，白墙黛瓦、木廊、荷池与太湖石
+	"suzhou": {
+		"scene": "suzhou",
+		"sky": "res://assets/hdri/forest_grove_4k.hdr", "sky_energy": 1.0,
+		"sky_top": "B8D2CE", "sky_horizon": "FFE6C2",
+		"ground_horizon": "DCE6D4", "ground_bottom": "9FB89A",
+		"realistic": true, "volumetric": 0.6,
+		"cell_shape": "hex",
+		"ambient": 0.22, "exposure": 0.72, "saturation": 1.04, "glow": 0.18, "contrast": 1.18,
+		"sun_color": "fff2dc", "sun_energy": 2.5, "sun_rot": Vector3(-32, -144, 0),
+		"fill_color": "cfdcd6", "fill_energy": 0.55,
+		"fog_color": "c9d6d2", "fog_energy": 0.10, "fog_density": 0.00009,
+		"center_color": "ffd9a0", "center_energy": 1.2,
+		"stone_a": "C9CDBE", "stone_b": "B4BAA8", "stone_dark": "72786A", "deck": "8E9484",
+		"deck_gain": 0.90,
+		"tint_a": 0.92, "tint_b": 0.92, "tint_dark": 0.82, "tint_deck": 0.72,
+		"gold": "B08A4A", "gold_em": "6A4A18",
+		"chevron": "8E8A6A", "chevron_em": "D8C07A",
+		"trim": "D8E8D0", "motes": "FFE8C0",
+		"ground": "6F8A58",
+		"path_a": "B8B098", "path_b": "A79E86",
+		"nature": true,
+		"soil": "8A6A48", "wood": "6A4630",
+		"leaf_a": "4F7A44", "leaf_b": "3F6538", "leaf_c": "7A9A58",
+		"water": "6FA8A0", "hill": "7A8A6A",
+	},
+	# 太和殿·金砖广场：午后偏西暖光，灰砖广场、金砖圆盘、汉白玉台基与金瓦红墙
+	"taihe": {
+		"scene": "taihe",
+		"sky": "", "sky_energy": 1.0,
+		"sky_top": "2F6BA8", "sky_horizon": "8FBCE4",
+		"ground_horizon": "A8BECC", "ground_bottom": "7E8286",
+		"realistic": true, "volumetric": 0.22,
+		"cell_shape": "square",
+		"ambient": 0.40, "exposure": 0.83, "saturation": 1.03, "glow": 0.12, "contrast": 1.15,
+		"sun_color": "ffe8c2", "sun_energy": 2.9, "sun_rot": Vector3(-33, -25, 0),
+		"fill_color": "c6d8ea", "fill_energy": 0.55,
+		"fog_color": "cbd9e6", "fog_energy": 0.08, "fog_density": 0.00006,
+		"center_color": "ffe0a8", "center_energy": 1.0,
+		"stone_a": "C9BFAA", "stone_b": "B9AD94", "stone_dark": "6E6454", "deck": "8C8578",
+		"deck_gain": 0.92,
+		"tint_a": 0.92, "tint_b": 0.90, "tint_dark": 0.84, "tint_deck": 0.74,
+		"gold": "D6A94E", "gold_em": "7A5218",
+		"chevron": "8A7A5C", "chevron_em": "FFD68A",
+		"trim": "FFE0A8", "motes": "FFE8C0",
+		"ground": "8A8070",
+		"path_a": "CDBFA4", "path_b": "BFB094",
+		"nature": true,
+		"soil": "8A7A64", "wood": "8A3B2E",
+		"leaf_a": "5A7A48", "leaf_b": "486A3C", "leaf_c": "7A9658",
+		"water": "6FA8B8", "hill": "8A8A78",
+		"fog_tint": "d3dfe8",
+	},
+	# 平遥古城·雨街：阴天漫射 + 湿青石镜面，冷灰天光里只留暖灯笼做层次
+	"pingyao": {
+		"scene": "pingyao",
+		"sky": "", "sky_energy": 1.0,
+		"sky_top": "9AA6AE", "sky_horizon": "D8DAD2",
+		"ground_horizon": "A8B0AE", "ground_bottom": "6E7674",
+		"realistic": true, "volumetric": 0.55, "ssr": true,
+		"cell_shape": "slab",
+		"ambient": 0.95, "exposure": 0.95, "saturation": 1.02, "glow": 0.10, "contrast": 1.10,
+		"sun_color": "eef3f5", "sun_energy": 1.15, "sun_rot": Vector3(-52, -20, 0),
+		"fill_color": "bccdd8", "fill_energy": 0.55,
+		"fog_color": "bcc4c4", "fog_energy": 0.18, "fog_density": 0.00010,
+		"center_color": "ffb066", "center_energy": 1.10,
+		"stone_a": "8A969C", "stone_b": "7A868C", "stone_dark": "424C52", "deck": "5E6A70",
+		"deck_gain": 0.94,
+		"tint_a": 0.96, "tint_b": 0.94, "tint_dark": 0.88, "tint_deck": 0.72,
+		"gold": "B08A4A", "gold_em": "5A3A14",
+		"chevron": "8A9298", "chevron_em": "E8C88A",
+		"trim": "FFC98A", "motes": "FFD8A8",
+		"ground": "4E585E",
+		"path_a": "9EAAB0", "path_b": "8E9AA1",
+		"nature": true,
+		"soil": "4A5054", "wood": "5A3A2A",
+		"leaf_a": "4E6A4A", "leaf_b": "3E563C", "leaf_c": "6E8A58",
+		"water": "7E9298", "hill": "66747C",
+		"fog_tint": "c6cccc",
+	},
+	# 陆家嘴·滨江台：蓝调时刻的湿花岗岩江台，对岸外滩灯带 + 陆家嘴三件套
+	"lujiazui": {
+		"scene": "lujiazui",
+		"sky": "", "sky_energy": 1.0,
+		"sky_top": "1A2A52", "sky_horizon": "6278A6",
+		"ground_horizon": "2A3A5C", "ground_bottom": "18223A",
+		"realistic": true, "volumetric": 0.55, "ssr": true,
+		"cell_shape": "mixed",
+		"ambient": 0.66, "exposure": 1.04, "saturation": 1.10, "glow": 1.25, "contrast": 1.12,
+		"sun_color": "A8C0E8", "sun_energy": 0.60, "sun_rot": Vector3(-16, -150, 0),
+		"fill_color": "5A7AAA", "fill_energy": 0.70,
+		"fog_color": "2A3A5C", "fog_energy": 0.22, "fog_density": 0.00005,
+		"center_color": "8FC8FF", "center_energy": 1.15,
+		# 石材（亮）与沥青地面（暗）拉开明度差，格子才从广场里读出来
+		"stone_a": "A8B6C6", "stone_b": "34404F", "stone_dark": "2A3442", "deck": "62718A",
+		"deck_gain": 1.04,
+		"tint_a": 0.98, "tint_b": 0.96, "tint_dark": 0.92, "tint_deck": 1.0,
+		"gold": "C8D8E8", "gold_em": "5A9AC8",
+		"chevron": "5A6A7C", "chevron_em": "8FD8FF",
+		"trim": "9FE0FF", "motes": "CFE8FF",
+		"ground": "2A3242",
+		"path_a": "8E9AAA", "path_b": "818D9D",
+		"nature": false,
+		"soil": "1A2230", "wood": "3A2C1E",
+		"leaf_a": "24443A", "leaf_b": "1C3830", "leaf_c": "2E5244",
+		"water": "0E2236", "hill": "1A2234",
+		"fog_tint": "1A2840",
+	},
+	# 威尼斯·晨运河：日出偏左侧光，伊斯特拉白石 + 粉/赭灰泥，运河与拱桥
+	"venice": {
+		"scene": "venice",
+		"sky": "", "sky_energy": 1.0,
+		"sky_top": "7E9FC4", "sky_horizon": "FFD9A6",
+		"ground_horizon": "DCC9B0", "ground_bottom": "8A7E72",
+		"realistic": true, "volumetric": 0.30, "ssr": true,
+		"cell_shape": "square",
+		"ambient": 0.38, "exposure": 0.88, "saturation": 1.06, "glow": 0.32, "contrast": 1.12,
+		"sun_color": "FFD9A0", "sun_energy": 2.7, "sun_rot": Vector3(-20, -128, 0),
+		"fill_color": "A8C4DC", "fill_energy": 0.42,
+		"fog_color": "E6D8C6", "fog_energy": 0.12, "fog_density": 0.000035,
+		"center_color": "FFE0B0", "center_energy": 1.0,
+		# 伊斯特拉白石亮、铺地暗，方石格子才从广场里读得出来
+		"stone_a": "E0D6C2", "stone_b": "CEC3AD", "stone_dark": "6A5E4E", "deck": "8E8272",
+		"deck_gain": 0.92,
+		"tint_a": 0.98, "tint_b": 0.96, "tint_dark": 0.86, "tint_deck": 0.80,
+		"gold": "C8A050", "gold_em": "7A5218",
+		"chevron": "8A7E6A", "chevron_em": "FFD9A0",
+		"trim": "FFE0B8", "motes": "FFE8C8",
+		"ground": "9A8E7E",
+		"path_a": "D8CCB4", "path_b": "C9BCA4",
+		"nature": true,
+		"soil": "7A5A3E", "wood": "5A3A22",
+		"leaf_a": "5E7A48", "leaf_b": "46603A", "leaf_c": "7A9458",
+		"water": "4E7E8A", "hill": "8A8A7A",
+		"fog_tint": "EADCC8",
+	},
+	# 冰岛黑沙滩·玄武岩：风暴天冷银压色，黑沙/黑海/六棱柱节理
+	"iceland": {
+		"scene": "iceland",
+		"sky": "", "sky_energy": 0.68,
+		"sky_top": "34404A", "sky_horizon": "93A2AC",
+		"ground_horizon": "46515A", "ground_bottom": "0B0E11",
+		"realistic": true, "volumetric": 0.55, "ssr": true,
+		"cell_shape": "hex",
+		"ambient": 0.30, "exposure": 0.92, "saturation": 1.10, "glow": 0.10, "contrast": 1.22,
+		"sun_color": "DCE8F0", "sun_energy": 1.45, "sun_rot": Vector3(-16, -38, 0),
+		"fill_color": "8FA6B8", "fill_energy": 1.05,
+		"fog_color": "6F7D88", "fog_energy": 0.45, "fog_density": 0.00008,
+		"center_color": "C8DCE8", "center_energy": 0.9,
+		# 六棱格与柱子同系：深玄武岩，顶面留一档亮灰把六边形读出来
+		"stone_a": "565E66", "stone_b": "414850", "stone_dark": "0D0F11", "deck": "191C1F",
+		"deck_gain": 0.80,
+		"tint_a": 1.0, "tint_b": 0.98, "tint_dark": 0.95, "tint_deck": 0.90,
+		"gold": "B8C4CC", "gold_em": "5A7688",
+		"chevron": "9FB0BA", "chevron_em": "EAF4F8",
+		"trim": "CFE0E8", "motes": "E8F2F6",
+		"ground": "141618",
+		"path_a": "4A5158", "path_b": "383E45",
+		"nature": false,
+		"soil": "121416", "wood": "4A3E32",
+		"leaf_a": "4E5E44", "leaf_b": "3E4E38", "leaf_c": "6E7A52",
+		"water": "16242A", "hill": "2A3036",
+		"fog_tint": "B4C2CA",
+	},
+	# 樱花小镇：春日上午，粉白木町 + 樱树 + 鸟居 + 纸灯
+	"sakura": {
+		"scene": "sakura",
+		"sky": "", "sky_energy": 1.0,
+		"sky_top": "8FB8D8", "sky_horizon": "FFE3EC",
+		"ground_horizon": "F6DCE4", "ground_bottom": "9A8A78",
+		"realistic": true, "volumetric": 0.18, "ssr": false,
+		"cell_shape": "slab",
+		"ambient": 0.42, "exposure": 0.98, "saturation": 1.10, "glow": 0.42, "contrast": 1.10,
+		"sun_color": "FFF0E0", "sun_energy": 2.1, "sun_rot": Vector3(-42, -118, 0),
+		"fill_color": "A8C8E8", "fill_energy": 0.50,
+		"fog_color": "F2DCE6", "fog_energy": 0.10, "fog_density": 0.00003,
+		"center_color": "FFD6E4", "center_energy": 1.4,
+		"stone_a": "D8CCC6", "stone_b": "C6B8B2", "stone_dark": "6E5C5A", "deck": "8A7A76",
+		"deck_gain": 1.0,
+		"tint_a": 0.98, "tint_b": 0.96, "tint_dark": 0.86, "tint_deck": 0.80,
+		"gold": "D8B070", "gold_em": "8A5A28",
+		"chevron": "C88A9A", "chevron_em": "FFD0DC",
+		"trim": "FFD8E4", "motes": "FFE6EE",
+		"ground": "8FB46A",
+		"path_a": "D8CEC2", "path_b": "C8BCAE",
+		"nature": true,
+		"soil": "7A5A44", "wood": "6A4630",
+		"leaf_a": "4E7A44", "leaf_b": "3E6238", "leaf_c": "6E9450",
+		"water": "5E8A8A", "hill": "8AA08A",
+		"fog_tint": "F6E2EA",
+	},
+	# 星辉营地：星夜林间空地，帐篷 + 篝火 + 萤火
+	"camp": {
+		"scene": "camp",
+		"sky": "", "sky_energy": 1.0,
+		"sky_top": "0E1A2E", "sky_horizon": "26405E",
+		"ground_horizon": "1A2A3A", "ground_bottom": "070C14",
+		"realistic": true, "volumetric": 0.35, "ssr": false,
+		"cell_shape": "square",
+		"ambient": 0.62, "exposure": 1.02, "saturation": 1.05, "glow": 0.42, "contrast": 1.16,
+		"sun_color": "9FC0E0", "sun_energy": 1.35, "sun_rot": Vector3(-58, 24, 0),
+		"fill_color": "4A70A8", "fill_energy": 1.55,
+		"fog_color": "1A2C40", "fog_energy": 0.22, "fog_density": 0.00005,
+		"center_color": "FFB46B", "center_energy": 2.2,
+		"stone_a": "A8A89A", "stone_b": "8E8C80", "stone_dark": "3A3E42", "deck": "5A4E40",
+		"deck_gain": 1.0,
+		"tint_a": 0.98, "tint_b": 0.96, "tint_dark": 0.88, "tint_deck": 0.82,
+		"gold": "C8A050", "gold_em": "A05A1A",
+		"chevron": "6A7A5A", "chevron_em": "BFE8C8",
+		"trim": "9FE8C8", "motes": "D8F0C8",
+		"ground": "22301E",
+		"path_a": "5A4E3E", "path_b": "4A4034",
+		"nature": true,
+		"soil": "2A2018", "wood": "4A3424",
+		"leaf_a": "1E3A2A", "leaf_b": "16301E", "leaf_c": "345840",
+		"water": "1E3A44", "hill": "18242A",
+		"fog_tint": "1E3044",
+	},
+	# 风车麦田：晴朗白日，金绿麦浪 + 风车 + 谷仓
+	"windmill": {
+		"scene": "windmill",
+		"sky": "", "sky_energy": 1.0,
+		"sky_top": "6FA8D8", "sky_horizon": "FFE8B0",
+		"ground_horizon": "E8D8A8", "ground_bottom": "8A7A52",
+		"realistic": true, "volumetric": 0.15, "ssr": false,
+		"cell_shape": "slab",
+		"ambient": 0.46, "exposure": 0.97, "saturation": 1.12, "glow": 0.36, "contrast": 1.10,
+		"sun_color": "FFE6B0", "sun_energy": 2.4, "sun_rot": Vector3(-48, -70, 0),
+		"fill_color": "B8D8F0", "fill_energy": 0.45,
+		"fog_color": "E8DCC0", "fog_energy": 0.10, "fog_density": 0.00003,
+		"center_color": "FFE0A0", "center_energy": 1.2,
+		"stone_a": "D8C8A8", "stone_b": "C4B494", "stone_dark": "6A5A3E", "deck": "8E7A56",
+		"deck_gain": 1.0,
+		"tint_a": 0.98, "tint_b": 0.96, "tint_dark": 0.86, "tint_deck": 0.80,
+		"gold": "D8B060", "gold_em": "8A5A20",
+		"chevron": "B89A58", "chevron_em": "FFE08A",
+		"trim": "FFE8B8", "motes": "FFF0C8",
+		"ground": "9AA84E",
+		"path_a": "C8B486", "path_b": "B8A476",
+		"nature": true,
+		"soil": "6A4E30", "wood": "5A3E26",
+		"leaf_a": "6E8A3A", "leaf_b": "5A7630", "leaf_c": "94A850",
+		"water": "5E8A8A", "hill": "A8A870",
+		"fog_tint": "F0E4C8",
+	},
 }
 
 var team_colors: Array = []
@@ -183,6 +428,7 @@ var _env: Environment
 var _sun: DirectionalLight3D
 var _fill_light: DirectionalLight3D
 var _center_light: OmniLight3D
+var _cam_fill: DirectionalLight3D
 var _motes_mat: StandardMaterial3D
 var _base_rings: Array = []
 var _base_lights: Array = []
@@ -217,6 +463,9 @@ var _path_a: StandardMaterial3D
 var _path_b: StandardMaterial3D
 # 场景层：地形 / 远景 / 道具 / 专属光源，随主题整组重建
 const WorldBuilderScript := preload("res://src/WorldBuilder.gd")
+## 12 职业 Q 版棋子（国风 / 黏土 Q 版两系列）
+const PR := preload("res://src/PieceRig.gd")
+const PACT := preload("res://src/PieceActionKit.gd")
 var _world: Node3D
 var _scene_id := ""
 var _camp_fires: Array = []
@@ -261,10 +510,209 @@ var _theme_kind := "dusk"
 var _actors: Array = []
 ## 程序化音效合成器（由 Main 注入，内部用 fx_sound 调用）
 var sfx: Node = null
+## 音效漏接只警告一次，避免逐格走子时刷屏
+var _sfx_warned := false
+## 天灾单体命中：同帧多枚合并成一次闷响，避免叠音爆音
+var _w_hit_batch := 0
+var _w_hit_pending := false
+var _w_hit_cool := 0
 
+## 国风十二侠（与 PIECE_SLUGS["guofeng"] 同序）
+const PIECE_STYLE_NAMES_GUOFENG := [
+	"剑客", "道士", "弓手", "帝王", "暗器", "镖师",
+	"女将", "机关师", "丹士", "乐师", "影卫", "御龙",
+]
+## 黏土十二职业（与 PIECE_SLUGS["clay"] 同序）
 const PIECE_STYLE_NAMES := [
 	"骑士", "法师", "弓手", "国王", "刺客", "守卫", "女武神", "机械兵",
+	"炼金术士", "吟游诗人", "忍者", "龙骑士",
 ]
+## 选择界面与每队独立系列共用的下标：0-11 国风，12-23 黏土
+const PIECE_STYLE_COUNT := 24
+## 24 下标 -> 系列名（供选择界面 / 每队独立系列共用）
+static func style_series(style: int) -> String:
+	return "clay" if style >= 12 else "guofeng"
+## 24 下标 -> 系列内职业下标（0-11）
+static func style_class(style: int) -> int:
+	return posmod(style, 12)
+## 24 下标 -> 资产 slug
+static func slug_of_style(style: int) -> String:
+	var series := style_series(style)
+	var slugs: Array = PIECE_SLUGS.get(series, PIECE_SLUGS["guofeng"])
+	return String(slugs[style_class(style)])
+## 24 下标 -> 中文正式名；两个“弓手”带系列后缀，避免同名混淆
+static func style_name(style: int) -> String:
+	var series := style_series(style)
+	var names: Array = PIECE_STYLE_NAMES if series == "clay" else PIECE_STYLE_NAMES_GUOFENG
+	var nm := String(names[style_class(style)])
+	if nm == "弓手":
+		nm += "（黏土）" if series == "clay" else "（国风）"
+	return nm
+## 12 职业 × 2 系列的 3D 资产 slug（与 assets/pieces/<slug> 一一对应）
+## 单职业定版模型覆盖：剑客默认用带 4096 PBR 与五官的 hy3d 版
+## （final_swordsman.glb 当前与 fix8 字节一致，背面肩线有白片）
+const PIECE_GLB_PREFER := {
+	"swordsman": "res://assets/pieces/swordsman/gen/final_swordsman_hy3d.glb",
+}
+
+const PIECE_SLUGS := {
+	"guofeng": [
+		"swordsman", "daoshi", "gongshou", "diwang", "anqi", "biaoshi",
+		"nvjiang", "jiguan", "danshi", "yueshi", "yingwei", "yulong",
+	],
+	"clay": [
+		"clay_knight", "clay_mage", "clay_archer", "clay_king", "clay_assassin",
+		"clay_guard", "clay_valkyrie", "clay_mech", "clay_alchemist",
+		"clay_bard", "clay_ninja", "clay_dragoon",
+	],
+}
+## 过渡期兜底色：还没拿到 final_<id>.glb 的角色，用概念图中位色平涂，
+## 避免整盘棋子是一色灰。拿到正式贴图后自动不再使用。
+const PIECE_FALLBACK_TINT := {
+	"swordsman": Color(0.667, 0.533, 0.514),
+	"daoshi": Color(0.604, 0.565, 0.545),
+	"gongshou": Color(0.545, 0.494, 0.463),
+	"diwang": Color(0.506, 0.424, 0.412),
+	"anqi": Color(0.447, 0.396, 0.451),
+	"biaoshi": Color(0.482, 0.420, 0.427),
+	"nvjiang": Color(0.514, 0.369, 0.380),
+	"jiguan": Color(0.420, 0.349, 0.341),
+	"danshi": Color(0.514, 0.427, 0.424),
+	"yueshi": Color(0.663, 0.643, 0.631),
+	"yingwei": Color(0.318, 0.322, 0.369),
+	"yulong": Color(0.369, 0.404, 0.396),
+	"clay_knight": Color(0.675, 0.510, 0.490),
+	"clay_mage": Color(0.467, 0.486, 0.561),
+	"clay_archer": Color(0.592, 0.533, 0.443),
+	"clay_king": Color(0.682, 0.490, 0.357),
+	"clay_assassin": Color(0.408, 0.388, 0.447),
+	"clay_guard": Color(0.435, 0.412, 0.408),
+	"clay_valkyrie": Color(0.659, 0.565, 0.482),
+	"clay_mech": Color(0.490, 0.388, 0.373),
+	"clay_alchemist": Color(0.533, 0.471, 0.416),
+	"clay_bard": Color(0.718, 0.506, 0.420),
+	"clay_ninja": Color(0.329, 0.318, 0.427),
+	"clay_dragoon": Color(0.588, 0.416, 0.412),
+}
+## 浅色职业曝光补偿（无额外美术成本）：按 albedo 平均亮度实测，仅对最亮的几件轻微压暗，
+## 避免在园林 / 金殿这类强光主题下整片发白糊掉。1.0 表示不处理。
+const PIECE_EXPOSURE_GAIN := {
+	"daoshi": 0.94,
+	"yueshi": 0.92,
+	"swordsman": 0.94,
+	"clay_king": 0.90,
+	"clay_bard": 0.92,
+	"clay_valkyrie": 0.86,
+}
+## 调色验收用：命令行临时覆盖单件增益（--gain=slug:0.9,...），不改常量、不落盘
+static var debug_gain := {}
+
+## 单件曝光增益：命令行覆盖优先，其次走常量表
+static func piece_gain(slug: String) -> float:
+	if debug_gain.has(slug):
+		return float(debug_gain[slug])
+	return float(PIECE_EXPOSURE_GAIN.get(slug, 1.0))
+## 3D 资产场景缓存：slug → PackedScene（缺失时为空）
+var _piece_scene_cache := {}
+## slug → 实际加载的 GLB 路径（用于找同目录 albedo 贴图）
+var _piece_path_cache := {}
+
+## ---------------------------------------------------------------- 画质分级
+## 标准发布包：角色贴图母版 2048（assets/pieces_lod），运行时按设备可用内存自动降到 1024；
+## PC 满血包（custom_features 带 piece_tex_full）：直接用仓库里的 4096 原图，仓库原件不改。
+const QUALITY_AUTO := "auto"
+const QUALITY_HD := "hd"
+const QUALITY_STD := "std"
+const QUALITY_MODES := [QUALITY_AUTO, QUALITY_HD, QUALITY_STD]
+## 2048 母版目录：文件名与 GLB 同名（final_<slug>_xxx_albedo.png）
+const LOD_ALBEDO_DIR := "res://assets/pieces_lod"
+## 运行期生效的贴图边长上限（由画质档位解析而来；Hud 预览与对局共用）
+static var texture_max := 2048
+## 缩放后的贴图缓存：路径|边长 → 共用实例，避免每枚棋子各存一份
+static var _albedo_tex_cache := {}
+
+## 当前构建的角色贴图母版边长：标准包 2048，PC 满血包 4096
+static func build_master_max() -> int:
+	return 4096 if OS.has_feature("piece_tex_full") else 2048
+
+
+## 画质档位 → 实际贴图边长；auto 按设备当前可用物理内存分档
+static func resolve_quality(q: String) -> int:
+	if OS.has_feature("piece_tex_lite"):
+		return 1024
+	if q == QUALITY_STD:
+		return 1024
+	if q == QUALITY_HD:
+		return mini(2048, build_master_max())
+	var info := OS.get_memory_info()
+	var avail := int(info.get("available", 0))
+	if avail <= 0:
+		avail = int(info.get("physical", 0))
+	var gb := float(avail) / 1073741824.0
+	if build_master_max() >= 4096 and gb >= 6.0:
+		return 4096
+	if gb >= 2.5:
+		return 2048
+	return 1024
+
+
+## 某 slug 实际使用的 albedo 路径：标准包优先 2048 母版，找不到再回落到 GLB 同目录原图
+static func piece_albedo_path(slug: String, glb_path := "") -> String:
+	var gp := glb_path if glb_path != "" else default_piece_asset_path(slug)
+	if gp == "":
+		return ""
+	var lod := "%s/%s_albedo.png" % [LOD_ALBEDO_DIR, gp.get_file().get_basename()]
+	if ResourceLoader.exists(lod):
+		return lod
+	return gp.get_basename() + "_albedo.png"
+
+
+## 棋子贴图：载入后按画质上限缩放，全场景共用一份实例
+## 注意：低画质时不再让 ResourceLoader 缓存母版，否则大图会一直占着显存
+static func piece_albedo_texture(slug: String, glb_path := "") -> Texture2D:
+	var ap := piece_albedo_path(slug, glb_path)
+	if ap == "" or not ResourceLoader.exists(ap):
+		return null
+	if _albedo_tex_cache.has(ap):
+		return _albedo_tex_cache[ap] as Texture2D
+	var tex := ResourceLoader.load(ap, "", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
+	if tex == null:
+		return null
+	if texture_max > 0 and tex.get_width() > texture_max:
+		var img: Image = tex.get_image()
+		if img != null:
+			img.resize(texture_max, texture_max, Image.INTERPOLATE_LANCZOS)
+			img.generate_mipmaps()
+			tex = ImageTexture.create_from_image(img)
+	_albedo_tex_cache[ap] = tex
+	return tex
+
+
+## 切换画质档位：清缓存并按新上限重贴所有在场棋子的 albedo
+func set_quality(q: String) -> void:
+	texture_max = resolve_quality(q)
+	_albedo_tex_cache.clear()
+	for a in _actors:
+		var rig: Dictionary = a.get("rig", {})
+		var root: Node3D = rig.get("root", null)
+		if root == null or not is_instance_valid(root) or not bool(rig.get("glb", false)):
+			continue
+		var slug := String(rig.get("slug", ""))
+		if slug == "":
+			continue
+		_apply_pbr_material(root, slug)
+## 调试用：把某个 slug 的 GLB 临时指向别处（截图验收新资产用，不影响正式路径）
+var debug_glb_override: Dictionary = {}
+## 调试用：优先加载 _staging/pieces/<slug>/<slug>.glb（督办线验收新资产用）
+var use_staging := false
+## 当前棋子外观系列：guofeng（国风） / clay（黏土 Q 版）
+var _piece_series := "guofeng"
+## 战斗语音语言：zh 普通话 / yue 粤语
+var voice_lang := "zh"
+## 语音与技能表现的节流状态
+var _voice_player: AudioStreamPlayer
+var _voice_cache: Dictionary = {}
+var _skill_fx_cd := 0.0
 
 
 func build(points: Dictionary, ring: Array, colors: Array, theme := "dusk",
@@ -350,12 +798,34 @@ func _process(delta: float) -> void:
 		dr.rotation.y += delta * 2.6
 		dr.rotation.x = sin(_time * 1.8 + float(i)) * 0.25
 
+	_skill_fx_cd = maxf(0.0, _skill_fx_cd - delta)
+
 	# 棋子待机拟人动画
 	for a in _actors:
 		if not is_instance_valid(a["body"]):
 			continue
 		# 道具演出期间由 tween 接管身体姿态，待机摆动让位，避免逐帧覆盖
 		if int(a.get("anim", 0)) > 0:
+			continue
+		# 12 职业 rig：部件级待机姿态（呼吸 / 披风 / 羽饰 / 武器摆动）
+		if a.has("rig"):
+			var rig_d: Dictionary = a["rig"]
+			if bool(rig_d.get("glb", false)):
+				var drive: PieceAnim = a.get("drive", null)
+				if drive != null and is_instance_valid(drive):
+					# 职业待机参数：呼吸幅度/频率、侧摆、前倾、扭转各不相同
+					if not drive.busy and not drive.hidden and drive.body != null:
+						PACT.idle(drive.body, int(a.get("style", drive.style)),
+							_time + float(a.get("phase", 0.0)))
+					else:
+						drive.tick(_time)
+				else:
+					var body_glb: Node3D = a["body"]
+					var ph_glb: float = a["phase"]
+					body_glb.position.y = sin(_time * 1.9 + ph_glb) * 1.8
+					body_glb.rotation.z = sin(_time * 1.4 + ph_glb) * 0.012
+				continue
+			PR.apply_pose(a["rig"], "idle", _time + float(a["phase"]))
 			continue
 		var body: Node3D = a["body"]
 		var ph: float = a["phase"]
@@ -445,6 +915,42 @@ func _build_world() -> void:
 	_world.build(self, theme_id, _board_scale)
 
 
+## 写实场景的渲染特性：SSAO/SSIL 暗角、体积雾体积光、克制的 bloom
+func _apply_realism(env: Environment, th: Dictionary) -> void:
+	var on := bool(th.get("realistic", false))
+	env.ssao_enabled = on
+	env.ssil_enabled = on
+	env.sdfgi_enabled = false
+	env.volumetric_fog_enabled = on
+	if on:
+		env.ssao_radius = 2.6
+		env.ssao_intensity = 2.6
+		env.ssao_power = 1.5
+		env.ssao_light_affect = 0.22
+		env.ssil_radius = 4.5
+		env.ssil_intensity = 1.1
+		env.ssil_normal_rejection = 0.55
+		# 湿地面场景（雨街）开屏幕空间反射：低粗糙度青石把灯笼与天光映回地面
+		env.ssr_enabled = bool(th.get("ssr", false))
+		if env.ssr_enabled:
+			env.ssr_max_steps = 96
+			env.ssr_fade_in = 0.10
+			env.ssr_fade_out = 1.6
+			env.ssr_depth_tolerance = 0.4
+		env.volumetric_fog_density = 0.00012 * float(th.get("volumetric", 1.0))
+		env.volumetric_fog_albedo = Color(th.get("fog_tint", "dbe6dc"))
+		env.volumetric_fog_emission = Color("000000")
+		env.volumetric_fog_emission_energy = 0.0
+		env.volumetric_fog_anisotropy = 0.45
+		env.volumetric_fog_length = 3000.0
+		env.volumetric_fog_gi_inject = 0.0
+		env.glow_bloom = 0.08
+		env.glow_hdr_threshold = 1.32
+		env.tonemap_white = 4.0
+	if _sun:
+		_sun.light_volumetric_fog_energy = 0.9 * float(th.get("volumetric", 1.0)) if on else 1.0
+
+
 func _build_environment() -> void:
 	var th: Dictionary = THEMES[theme_id]
 	var we := WorldEnvironment.new()
@@ -470,6 +976,18 @@ func _build_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
 	env.ambient_light_energy = float(th["ambient"]) * AMBIENT_LIFT
+	# 暗色主题：夜空本身很暗，若继续用 SKY 做环境光，棋子会塌成剪影。
+	# 改成 COLOR 环境光给棋子一层真实底光（不发光、不产泛光），结构才读得出来。
+	var dark_ambient := {
+		"camp": ["7A90B4", 1.05],
+		"iceland": ["93A3B0", 0.95],
+		"lujiazui": ["6E8CBC", 1.90],
+	}
+	if dark_ambient.has(theme_id):
+		var da: Array = dark_ambient[theme_id]
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(String(da[0]))
+		env.ambient_light_energy = float(da[1])
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = th["exposure"]
@@ -493,6 +1011,13 @@ func _build_environment() -> void:
 	env.fog_light_energy = float(th["fog_energy"]) * FOG_SCALE
 	env.fog_density = float(th["fog_density"]) * FOG_SCALE
 	env.fog_sky_affect = 0.0
+	if theme_id == "iceland":
+		# 深度雾：只有 8km 外起雾，远海/远山渐隐到海天霾色，近景与棋盘不受影响。
+		# 指数雾会按密度把远海压成一条暗带，和天空之间形成硬跳变，所以这里必须切到 DEPTH。
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_depth_begin = 8000.0
+		env.fog_depth_end = 46000.0
+		env.fog_depth_curve = 1.30
 	we.environment = env
 	add_child(we)
 	_env = env
@@ -526,6 +1051,30 @@ func _build_environment() -> void:
 	center_light.omni_range = 900.0 * _board_scale
 	add_child(center_light)
 	_center_light = center_light
+
+	# 相机方位补光：跟随相机朝向，保证玄武岩柱在四个方位都有受光面
+	var cam_fill := DirectionalLight3D.new()
+	cam_fill.name = "CamFill"
+	cam_fill.light_energy = 0.0
+	cam_fill.light_color = Color("A8C0D0")
+	cam_fill.shadow_enabled = false
+	add_child(cam_fill)
+	_cam_fill = cam_fill
+
+	_apply_realism(env, th)
+	# 诊断开关：--diag-sky 把天空临时换成纯色，其他场景内容不动，用来判断
+	# 屋顶是"没渲染"还是"灰瓦和灰天同色"。正常游戏不会带这个参数。
+	var _diag_args := OS.get_cmdline_args()
+	_diag_args.append_array(OS.get_cmdline_user_args())
+	if _diag_args.has("--diag-sky"):
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.86, 0.02, 0.78)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.72, 0.74, 0.74)
+		env.ambient_light_energy = 1.10
+	if _diag_args.has("--diag-no-vfog"):
+		env.volumetric_fog_enabled = false
+		env.fog_density = 0.0
 
 
 func _make_materials() -> void:
@@ -608,6 +1157,40 @@ func _make_materials() -> void:
 	# 踏步石铺一层石纹，环道不再是纯色塑料片
 	_add_stone_detail(_path_a, 0.013, true)
 	_add_stone_detail(_path_b, 0.012, true)
+	# 雨街湿滑：青石与条石压低粗糙度，靠 SSR 把灯笼与天光映到地面
+	if theme_id == "pingyao":
+		_stone_a.roughness = 0.20
+		_stone_b.roughness = 0.18
+		_stone_dark.roughness = 0.30
+		_deck_top.roughness = 0.11
+		_deck_top.metallic = 0.02
+		_path_a.roughness = 0.10
+		_path_b.roughness = 0.09
+		_path_a.metallic = 0.16
+		_path_b.metallic = 0.14
+	# 滨江夜景：湿花岗岩台面压低粗糙度，让 SSR 把对岸灯带与灯柱映回地面
+	if theme_id == "lujiazui":
+		_stone_a.roughness = 0.72
+		_stone_b.roughness = 0.70
+		_stone_dark.roughness = 0.72
+		_deck_top.roughness = 0.92
+		_deck_top.metallic = 0.0
+		_path_a.roughness = 0.55
+		_path_b.roughness = 0.53
+		_path_a.metallic = 0.02
+		_path_b.metallic = 0.02
+		# 亮石顶面降低金属度，湿反光保留但不至于把顶面反成一片白
+		_stone_a.metallic = 0.02
+		# 夜景近景地面补光：台面与裙台自发光一档，四向底部不再读成黑带
+		_deck_top.emission_enabled = true
+		_deck_top.emission = Color("1A2436")
+		_deck_top.emission_energy_multiplier = 0.10
+		_stone_b.emission_enabled = true
+		_stone_b.emission = Color("151C2A")
+		_stone_b.emission_energy_multiplier = 0.08
+		_stone_a.emission_enabled = true
+		_stone_a.emission = Color("18202E")
+		_stone_a.emission_energy_multiplier = 0.06
 
 	for c in team_colors:
 		var m := _pbr(Color(c).darkened(0.04), 0.34, 0.34)
@@ -693,12 +1276,20 @@ func set_theme(id: String) -> void:
 
 	if _env:
 		_env.ambient_light_energy = float(th["ambient"]) * AMBIENT_LIFT
+		if theme_id == "lujiazui":
+			_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			_env.ambient_light_color = Color("6E8CBC")
+			_env.ambient_light_energy = 1.30
+		else:
+			_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+			_env.ambient_light_sky_contribution = 1.0
 		_env.tonemap_exposure = th["exposure"]
 		_env.glow_intensity = float(th["glow"]) * GLOW_SCALE
 		_env.adjustment_saturation = float(th["saturation"]) * SAT_SCALE
 		_env.fog_light_color = Color(th["fog_color"])
 		_env.fog_light_energy = float(th["fog_energy"]) * FOG_SCALE
 		_env.fog_density = float(th["fog_density"]) * FOG_SCALE
+		_apply_realism(_env, th)
 		var sky_path: String = th["sky"]
 		if _env.sky:
 			if sky_path != "" and ResourceLoader.exists(sky_path):
@@ -714,6 +1305,11 @@ func set_theme(id: String) -> void:
 				ps.ground_bottom_color = Color(th.get("ground_bottom", "1a2036"))
 				ps.ground_horizon_color = Color(th.get("ground_horizon", "c98a72"))
 				_env.sky.sky_material = ps
+			# 冰岛风暴天 / 平遥雨天：用天空 shader 覆盖程序化渐变（云层结构 + 雨幕）
+			if theme_id == "iceland" and _world != null and is_instance_valid(_world):
+				_world.apply_storm_sky()
+			elif theme_id == "pingyao" and _world != null and is_instance_valid(_world):
+				_world.apply_rain_sky()
 	if _sun:
 		_sun.light_energy = th["sun_energy"]
 		_sun.light_color = Color(th["sun_color"])
@@ -724,11 +1320,27 @@ func set_theme(id: String) -> void:
 	if _center_light:
 		_center_light.light_energy = th["center_energy"]
 		_center_light.light_color = Color(th["center_color"])
+	if _cam_fill:
+		if theme_id == "iceland":
+			_cam_fill.light_energy = 3.3
+		elif theme_id == "lujiazui":
+			_cam_fill.light_energy = 0.65
+		else:
+			_cam_fill.light_energy = 0.0
+		_cam_fill.light_color = Color("A8C0D0")
 
 	_recolor_stone(_stone_a, Color(th["stone_a"]), float(th["tint_a"]), 0.0014, 0.22, 0.62)
 	_recolor_stone(_stone_b, Color(th["stone_b"]), float(th["tint_b"]), 0.0014, 0.22, 0.56)
 	_recolor_stone(_stone_dark, Color(th["stone_dark"]), float(th["tint_dark"]), 0.0011, 0.3, 0.5)
 	_recolor_stone(_deck_top, Color(th["deck"]), float(th["tint_deck"]) * float(th.get("deck_gain", 1.28)), 0.0009, 0.26, 0.58)
+	if theme_id == "venice":
+		# 冷灰石铺广场：哑光石材，石纹尺度放大到可读，台面压深与浅色棋盘拉开层次
+		_recolor_stone(_deck_top, Color("6B7177"), 1.0, 0.006, 0.0, 0.88)
+		_stone_dark.albedo_color = Color("3E4449")
+		_stone_dark.roughness = 0.82
+	if theme_id == "iceland":
+		# 黑沙平台：顶面压成近黑的粗沙，WorldBuilder 会在其上覆一层 SAND_CODE 沙面
+		_recolor_stone(_deck_top, Color("171A1C"), 1.0, 0.020, 0.0, 0.72)
 
 	if _gold:
 		_gold.albedo_color = Color(th["gold"])
@@ -780,6 +1392,8 @@ func _add_box(parent: Node, size: Vector3, pos: Vector3, mat: Material, yaw := 0
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation.y = yaw
+	if mat != null and mat.has_meta("no_shadow"):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 
@@ -794,6 +1408,8 @@ func _add_cyl(parent: Node, rt: float, rb: float, h: float, pos: Vector3, mat: M
 	mi.mesh = cm
 	mi.material_override = mat
 	mi.position = pos
+	if mat != null and mat.has_meta("no_shadow"):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 
@@ -814,7 +1430,24 @@ func _add_torus(parent: Node, inner: float, outer: float, pos: Vector3, mat: Mat
 	return mi
 
 
-## 接地软阴影：一层径向渐变的暗斑，棋子/骰子垫在下面才有压在地面上的重量感
+## 按主题 cell_shape 生成一块"垫/台"的底板：让内圈站点与环道格子用同一套形状语言
+func _add_shape_plate(parent: Node, r: float, h: float, pos: Vector3, mat: Material, seed := 0) -> MeshInstance3D:
+	var shape := String(THEMES[theme_id].get("cell_shape", "circle"))
+	if shape == "mixed":
+		shape = "square" if seed % 2 == 0 else "circle"
+	var mi: MeshInstance3D
+	match shape:
+		"hex":
+			mi = _add_cyl(parent, r, r, h, pos, mat, 6)
+			mi.rotation.y = PI / 6.0
+		"square":
+			mi = _add_box(parent, Vector3(r * 1.72, h, r * 1.72), pos, mat)
+		"slab":
+			mi = _add_box(parent, Vector3(r * 1.50, h, r * 1.92), pos, mat)
+			mi.rotation.y = sin(float(seed) * 2.31) * 0.16
+		_:
+			mi = _add_cyl(parent, r, r, h, pos, mat, 24)
+	return mi
 func _add_contact_shadow(parent: Node, radius: float, y := 0.8) -> MeshInstance3D:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(radius * 2.0, radius * 2.0)
@@ -860,11 +1493,30 @@ func _pt(points: Dictionary, name: String) -> Vector3:
 
 # ---------------------------------------------------------------- 石台与环道
 
+# 按主题覆盖石台外扩量：默认 560（广场），拙政园收成 200 让庭院贴近棋盘，
+# 太和殿放到 820，给殿前广场与汉白玉台基留出进深
+const PLATFORM_EXT := {"suzhou": 200.0, "taihe": 820.0, "pingyao": 620.0, "lujiazui": 780.0, "venice": 700.0, "iceland": 760.0,
+	"sakura": 600.0, "camp": 660.0, "windmill": 640.0}
+
+
 func _build_platform() -> void:
 	var grow := maxf(_board_scale, 0.001)
 	# 村落广场：圆形石铺广场贴着地面铺开。环道 940 是主体，广场只比环道外扩一圈营地
 	var ring_r := 940.0 * grow
-	var r := ring_r + 560.0
+	var ext := float(PLATFORM_EXT.get(theme_id, 560.0))
+	# 太和殿的殿身与丹陛随格数一起外扩，广场外扩量也要跟着长，避免石阶悬在台外
+	if theme_id == "taihe":
+		ext = 700.0 * grow + 200.0
+	# 雨街的街面与商铺随格数一起外扩，64 格也不至于把台沿露成一圈土坡
+	if theme_id == "pingyao":
+		ext = 620.0 * grow
+	# 滨江台的外沿要接住滨江步道与栏杆，外扩量随格数增长
+	if theme_id == "lujiazui":
+		ext = 780.0 * grow
+	# 黑沙滩的沙面要一直铺到平台边缘，外扩量随格数增长
+	if theme_id == "iceland":
+		ext = 760.0 * grow
+	var r := ring_r + ext
 	var edges := 72
 	var skirt_h := -SCENE_GROUND
 	var skirt := _add_cyl(self, r * 0.995, r * 1.10, skirt_h, Vector3(0, SCENE_GROUND * 0.5, 0), _soil, edges)
@@ -875,22 +1527,45 @@ func _build_platform() -> void:
 	top.name = "DeckTop"
 
 	# 放射状铺石缝：把大石面切成扇形石板，近看才有的手工感
-	for k in 24:
-		var a := TAU * float(k) / 24.0 + PI * 0.1
-		var plen := r - 34.0
-		var seam := _add_box(self, Vector3(plen, 1.6, 5.0), Vector3(cos(a) * plen * 0.5, 0.4, sin(a) * plen * 0.5), _stone_dark, -a)
-		seam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# 同心石缝：一圈圈石板接缝，把广场铺成规整的环形铺装
-	var seam_r := 190.0
-	while seam_r < r - 46.0:
-		var gro := _add_torus(self, seam_r - 2.6, seam_r + 2.6, Vector3(0, 0.5, 0), _stone_dark)
-		gro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		seam_r += 190.0
+	# 黑沙滩整面是沙，不留石缝（沙面纹理由 WorldBuilder 的 SAND_CODE 提供）
+	if theme_id != "iceland":
+		var seam_w := 8.0 if theme_id == "venice" else 5.0
+		var ring_half := 4.0 if theme_id == "venice" else 2.6
+		for k in 24:
+			var a := TAU * float(k) / 24.0 + PI * 0.1
+			var plen := r - 34.0
+			var seam := _add_box(self, Vector3(plen, 1.8, seam_w), Vector3(cos(a) * plen * 0.5, 0.4, sin(a) * plen * 0.5), _stone_dark, -a)
+			seam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# 同心石缝：一圈圈石板接缝，把广场铺成规整的环形铺装
+		var seam_r := 190.0
+		while seam_r < r - 46.0:
+			var gro := _add_torus(self, seam_r - ring_half, seam_r + ring_half, Vector3(0, 0.5, 0), _stone_dark)
+			gro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			seam_r += 190.0
 
-	# 广场外沿的矮石缘
-	var kerb := _add_torus(self, r - 12.0, r + 10.0, Vector3(0, 2.0, 0), _stone_dark)
+	# 广场外沿的矮石缘。滨江台换成哑光石材收边：压扁的环形石冠贴着地面，
+	# 不再用低粗糙环形管在掠射角反成一圈白亮描边（像悬浮盘）
+	var kerb_mat: Material = _stone_dark
+	var kerb_y := 2.0
+	var kerb_in := r - 12.0
+	var kerb_out := r + 10.0
+	if theme_id == "lujiazui":
+		var km := _stone_a.duplicate() as StandardMaterial3D
+		# 收边石比广场亮一档但压到中灰，避免远看成一圈发光细线
+		km.albedo_color = Color("525C6A")
+		km.roughness = 0.90
+		km.metallic = 0.0
+		km.rim_enabled = false
+		km.emission_enabled = false
+		kerb_mat = km
+		kerb_y = -1.0
+		kerb_in = r - 24.0
+		kerb_out = r + 10.0
+	var kerb := _add_torus(self, kerb_in, kerb_out, Vector3(0, kerb_y, 0), kerb_mat)
 	kerb.name = "Kerb"
 	kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if theme_id == "lujiazui":
+		kerb.scale = Vector3(1.0, 0.5, 1.0)
 
 
 func _build_track(points: Dictionary, ring: Array) -> void:
@@ -905,6 +1580,12 @@ func _build_track(points: Dictionary, ring: Array) -> void:
 		var pb := _pt(points, ring[(i + 1) % n])
 		perim += Vector2(pa.x - pb.x, pa.z - pb.z).length()
 	var ts: float = clampf(perim / float(n) * 0.96, 45.0, 180.0)
+	# 拙政园的六角砖缝里带一点苔色
+	var gap_mat: Material = _stone_dark
+	if theme_id == "suzhou":
+		var gm := _stone_dark.duplicate() as StandardMaterial3D
+		gm.albedo_color = gm.albedo_color.lerp(Color("4F6E3E"), 0.35)
+		gap_mat = gm
 	for i in n:
 		var p := _pt(points, ring[i])
 		var prev := _pt(points, ring[(i - 1 + n) % n])
@@ -925,15 +1606,56 @@ func _build_track(points: Dictionary, ring: Array) -> void:
 		var team := i / step
 		var is_start := i % step == 0
 		var base_mat := _path_b if i % 2 == 0 else _path_a
-		# 踏步石：等距圆形石板，像村落广场上一圈手工铺的石墩
+		# 格子顶面形状由主题参数决定：圆（默认）/ 方 / 六边形 / 不规则石板 / 圆方混拼
+		var shape := String(THEMES[theme_id].get("cell_shape", "circle"))
+		var shp := shape
+		if shape == "mixed":
+			shp = "square" if i % 2 == 0 else "circle"
 		var wob := 1.0 + sin(float(i) * 2.31) * 0.035
 		var sr := ts * 0.455 * wob
-		var stone := _add_cyl(tile, sr, sr * 1.05, TILE_TOP, Vector3(0, -TILE_TOP * 0.5, 0), base_mat, 22)
-		stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		stone.scale = Vector3(1.0, 1.0, 1.0 + cos(float(i) * 1.7) * 0.05)
-		# 接缝：石板下压一层暗色薄盘，踏石之间形成自然缝隙阴影
-		var gap := _add_cyl(tile, sr * 1.09, sr * 1.09, 4.0, Vector3(0, -TILE_TOP + 2.0, 0), _stone_dark, 22)
-		gap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if shp == "square" or shp == "slab":
+			# 方砖 / 不规则石板：厚石嵌在深缝里，顶面内收压边，近看有厚度
+			var jy := 0.0
+			var bw := 0.80
+			var bl := 0.80
+			var gw := 0.94
+			var gl := 0.94
+			if shp == "slab":
+				bw = 0.70 + sin(float(i) * 2.31) * 0.055
+				bl = 0.90 + cos(float(i) * 1.77) * 0.050
+				gw = 0.92
+				gl = 1.02
+				jy = sin(float(i) * 1.13) * 0.18
+			var gap := _add_box(tile, Vector3(ts * gw, 8.0, ts * gl), Vector3(0, -TILE_TOP + 2.0, 0), gap_mat)
+			gap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var slab := _add_box(tile, Vector3(ts * bw, TILE_TOP, ts * bl), Vector3(0, -TILE_TOP * 0.5, 0), base_mat)
+			slab.rotation.y = jy
+			slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			var topd := _add_box(tile, Vector3(ts * bw * 0.84, 1.4, ts * bl * 0.84), Vector3(0, 0.2, 0), _stone_a)
+			topd.rotation.y = jy
+			topd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif shp == "hex":
+			# 六角砖：六棱厚石嵌在深缝里，缝色可带苔；顶面内收让六个边都读得出来
+			var hr := ts * 0.47
+			var gap_h := _add_cyl(tile, hr * 1.07, hr * 1.07, 8.0, Vector3(0, -TILE_TOP + 2.0, 0), gap_mat, 6)
+			gap_h.rotation.y = PI / 6.0
+			gap_h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var slab_h := _add_cyl(tile, hr, hr, TILE_TOP, Vector3(0, -TILE_TOP * 0.5, 0), base_mat, 6)
+			slab_h.rotation.y = PI / 6.0
+			slab_h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			var top_h := _add_cyl(tile, hr * 0.80, hr * 0.80, 1.4, Vector3(0, 0.2, 0), _stone_a, 6)
+			top_h.rotation.y = PI / 6.0
+			top_h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			var stone2 := _add_cyl(tile, sr, sr * 1.05, TILE_TOP, Vector3(0, -TILE_TOP * 0.5, 0), base_mat, 22)
+			stone2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			stone2.scale = Vector3(1.0, 1.0, 1.0 + cos(float(i) * 1.7) * 0.05)
+			var gap2 := _add_cyl(tile, sr * 1.09, sr * 1.09, 4.0, Vector3(0, -TILE_TOP + 2.0, 0), gap_mat, 22)
+			gap2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# 滨江台的圆形格加一层亮石顶面，圆盘有厚度和倒角感，与方砖顶面同一语汇
+			if theme_id == "lujiazui":
+				var capt := _add_cyl(tile, sr * 0.82, sr * 0.86, 1.4, Vector3(0, 0.4, 0), _stone_a, 22)
+				capt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 		# 方向箭头（尖端指向行进方向）
 		var local_yaw := wrapf(yaw_next - yaw_avg, -PI, PI)
@@ -1224,7 +1946,9 @@ func unjail_piece(node: Node3D) -> void:
 
 ## 天罚：巨手/掌印从天而降压碎棋子。god_hand = 白金巨手 + 光柱；buddha_palm = 金色掌印 + 佛字 + 环形冲击
 func smite_fx(kind: String, pos: Vector3, color: Color) -> void:
-	fx_sound("smite")
+	# 四套天罚的完整音效由事件层 ev_* 提供（客机在 _net_fx 里补播），这里只做视觉
+	if kind not in ["god_hand", "buddha_palm", "wanfo_chao", "xianglong_youhui"]:
+		fx_sound("smite")
 	var g := Vector3(pos.x, TILE_TOP + 1.0, pos.z)
 	var hand := Node3D.new()
 	_fx.add_child(hand)
@@ -1234,7 +1958,8 @@ func smite_fx(kind: String, pos: Vector3, color: Color) -> void:
 	for k in 4:
 		_add_box(hand, Vector3(11.0, 12.0, 30.0), Vector3(-19.5 + float(k) * 13.0, 0, -43.0), mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_add_box(hand, Vector3(12.0, 12.0, 24.0), Vector3(33.0, 0, 12.0), mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var lbl := _billboard_label("佛" if kind == "buddha_palm" else "神", color.lightened(0.3), 60.0)
+	var is_buddha := kind == "buddha_palm" or kind == "wanfo_chao"
+	var lbl := _billboard_label("佛" if is_buddha else "神", color.lightened(0.3), 60.0)
 	lbl.position = Vector3(0, 40.0, 0)
 	hand.add_child(lbl)
 	# 光柱：从天空直通落点
@@ -1467,7 +2192,7 @@ func _build_goal_lanes(points: Dictionary) -> void:
 			pad.position = p
 			pad.rotation.y = yaw
 			add_child(pad)
-			_add_cyl(pad, 54.0, 56.0, 8.0, Vector3(0, -4.0, 0), _stone_b, 22).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			_add_shape_plate(pad, 58.0, 8.0, Vector3(0, -4.0, 0), _stone_b, t * 4 + s).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			_add_cyl(pad, 44.0, 45.0, 2.0, Vector3(0, 0.6, 0), _stone_a, 22).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_add_torus(pad, 37.0, 40.0, Vector3(0, 2.2, 0), _team_glow[t])
 			if s == 3:
@@ -1520,7 +2245,7 @@ func _build_bases(points: Dictionary) -> void:
 		# 站位：1+3 两行紧凑弧形，贴着环道外沿，不再铺一大块圆形营地
 		for i in 4:
 			var p := _pt(points, "HM%d_%d" % [t + 1, i + 1])
-			var pad := _add_cyl(self, 50.0, 53.0, 8.0, Vector3(p.x, 4.0, p.z), _stone_dark, 26)
+			var pad := _add_shape_plate(self, 55.0, 8.0, Vector3(p.x, 4.0, p.z), _stone_dark, t * 4 + i)
 			pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			_add_cyl(self, 43.0, 44.0, 2.2, Vector3(p.x, 8.6, p.z), _team_metal[t], 26).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_add_torus(self, 40.0, 45.0, Vector3(p.x, 9.4, p.z), _gold)
@@ -1930,7 +2655,278 @@ func _animate_theme_fx(delta: float) -> void:
 
 # ---------------------------------------------------------------- 棋子
 
-func make_piece(team: int, style := 0) -> Node3D:
+func make_piece(team: int, style := 0, series_name := "") -> Node3D:
+	style = clampi(style, 0, PIECE_STYLE_NAMES.size() - 1)
+	# 每队可以选不同系列：为空时沿用全局系列（旧存档 / 自测）
+	var series := series_name if series_name != "" else _piece_series
+	var root := Node3D.new()
+	root.name = "Piece"
+
+	# 底座与队伍光环由 Arena 统一提供，四队视觉语言保持一致
+	var base := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 47.0
+	bm.bottom_radius = 49.0
+	bm.height = 6.0
+	bm.radial_segments = 32
+	base.mesh = bm
+	base.position.y = 3.0
+	base.material_override = _stone_dark
+	root.add_child(base)
+
+	var ring := _add_torus(root, 38.0, 47.0, Vector3(0, 7.0, 0), _team_glow[team])
+	ring.name = "Ring"
+
+	# 接地软阴影：人物看起来是站在石板上，而不是飘在半空
+	var shadow := _add_contact_shadow(root, 64.0)
+	shadow.name = "ContactShadow"
+
+	# 12 职业 Q 版人物：holder 承接整体位移/倾斜/缩放，rig 内部只做部件动作
+	var holder := Node3D.new()
+	holder.name = "Body"
+	root.add_child(holder)
+	var tc: Color = team_colors[team] if team < team_colors.size() else Color("e0503f")
+	var rig: Dictionary = _build_glb_rig(style, series)
+	if rig.is_empty():
+		rig = PR.build(team, style, tc, series, false)
+	var rig_root: Node3D = rig["root"]
+	# 1.12 倍：头顶约 170u，仍低于旧棋子 188u，60px 格子里既能读清又不压格
+	rig_root.scale = Vector3(1.12, 1.12, 1.12)
+	holder.add_child(rig_root)
+
+	# 统一程序化动作驱动：所有 GLB 棋子共用一套参数，不按角色手调
+	var drive: PieceAnim = null
+	if bool(rig.get("glb", false)):
+		drive = PieceAnim.new()
+		drive.name = "Anim"
+		drive.setup(root, holder, style, randf() * TAU)
+		root.add_child(drive)
+
+	_actors.append({
+		"root": root, "body": holder, "cape": null, "plume": null, "banner": null,
+		"gem": null, "orbit": null, "phase": randf() * TAU, "style": style,
+		"series": series, "team": team, "rig": rig, "drive": drive,
+	})
+	return root
+
+
+## 当前系列下某职业对应的资产 slug（供验收/调试查询）
+func piece_slug(style: int) -> String:
+	var slugs: Array = PIECE_SLUGS.get(_piece_series, PIECE_SLUGS["guofeng"])
+	return String(slugs[clampi(style, 0, slugs.size() - 1)])
+
+
+## 模型本地朝向：灰模四向探针实测（24 件同口径）正面朝 +Z，与棋盘相机同侧，无需额外旋转。
+## 朝向计算统一走 piece_face_yaw()（方向 -> rotation.y），不要在各玩法处重复写 atan2。
+const PIECE_YAW_FIX := 0.0
+
+
+## 棋子朝向唯一入口：传入「要面朝的方向」（世界 XZ 向量），返回 rotation.y。
+func piece_face_yaw(dir: Vector3) -> float:
+	if absf(dir.x) + absf(dir.z) < 0.001:
+		return 0.0
+	return atan2(dir.x, dir.z) + PIECE_YAW_FIX
+
+
+## 立即转向：正面朝传入的世界 XZ 方向（方向为 0 时保持不动）
+func piece_face_dir(node: Node3D, dir: Vector3) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if absf(dir.x) + absf(dir.z) < 0.001:
+		return
+	node.rotation.y = piece_face_yaw(dir)
+
+
+## 面朝棋盘圆心（基地内 / 终点通道的默认朝向）
+func piece_face_center(node: Node3D, center := Vector3.ZERO) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	piece_face_dir(node, Vector3(center.x - node.position.x, 0.0, center.z - node.position.z))
+
+
+## 装配 3D 资产棋子：定版 final_<slug>*.glb + idle.png 正面投影
+## 资源缺失时返回空字典，由调用方回退到程序化 PieceRig
+func _build_glb_rig(style: int, series_name := "") -> Dictionary:
+	var series := series_name if series_name != "" else _piece_series
+	var slugs: Array = PIECE_SLUGS.get(series, PIECE_SLUGS["guofeng"])
+	var slug := String(slugs[clampi(style, 0, slugs.size() - 1)])
+	var ps := _piece_scene(slug)
+	if ps == null:
+		return {}
+	var model: Node3D = ps.instantiate()
+	model.name = "Model"
+	# 外层容器承接 Arena 的统一缩放，模型自身保留归一化比例
+	var wrap := Node3D.new()
+	wrap.name = "PieceModel"
+	wrap.add_child(model)
+	# 资产原始朝向即正面朝 +Z，不在这里预转；所有朝向计算统一走 piece_face_yaw()
+	wrap.rotation.y = 0.0
+	# 与预览台一致：模型高 156、脚底 y=0、水平居中
+	var aabb := _glb_aabb(model)
+	if aabb.size.y <= 0.001:
+		wrap.queue_free()
+		return {}
+	var s := 156.0 / aabb.size.y
+	var c := aabb.get_center()
+	model.scale = Vector3(s, s, s)
+	model.position = Vector3(-c.x * s, -aabb.position.y * s, -c.z * s)
+	# 受光 PBR：albedo 用管线烘出的贴图，不再做屏空间投影
+	_apply_pbr_material(model, slug)
+	return {"root": wrap, "glb": true, "kind": style, "pose": "idle", "slug": slug}
+
+
+## 棋子材质：StandardMaterial3D 受光 PBR，albedo 取管线贴图，metallic 0 / roughness 0.87
+func _apply_pbr_material(root: Node3D, slug: String) -> void:
+	# 管线把贴图写在 GLB 同目录同名 _albedo.png；标准包会先命中 2048 母版
+	var albedo: Texture2D = piece_albedo_texture(slug, String(_piece_path_cache.get(slug, "")))
+	var fallback_color: Color = PIECE_FALLBACK_TINT.get(slug, Color(0.72, 0.70, 0.66))
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+		if not (n is MeshInstance3D):
+			continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var mat := StandardMaterial3D.new()
+		mat.metallic = 0.0
+		mat.roughness = 0.87
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		# 轮廓补光：暗场/亮棋盘上给深色件描一圈边缘光，读出结构，但不参与自发光泛光
+		mat.rim_enabled = true
+		mat.rim = 0.32
+		mat.rim_tint = 0.35
+		var tex := albedo
+		if tex == null and mi.mesh.get_surface_count() > 0:
+			var src := mi.mesh.surface_get_material(0) as BaseMaterial3D
+			if src != null and src.albedo_texture != null:
+				tex = src.albedo_texture
+		if tex != null:
+			mat.albedo_texture = tex
+			# 暗色主题（营地/冰原/夜城）：贴图自发光抬一档，深色件不再塌成剪影
+			var lift := float(THEMES.get(_theme_kind, {}).get("piece_lift", 0.0))
+			if lift > 0.0:
+				mat.emission_enabled = true
+				mat.emission = Color(1, 1, 1)
+				mat.emission_texture = tex
+				mat.emission_energy_multiplier = lift
+			# 浅色职业在主题强光下容易整片发白：按 albedo 平均亮度轻微压一档，保住细节
+			var gain := piece_gain(slug)
+			if gain < 1.0:
+				mat.albedo_color = Color(gain, gain, gain)
+		else:
+			mat.albedo_color = fallback_color
+		# 只覆盖有 UV 的 surface：补件（无 UV 的几何）保留 GLB 自带纯色材质，
+		# 否则会被贴图在 UV(0,0) 处采成脏色。
+		for s in mi.mesh.get_surface_count():
+			if (mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_TEX_UV) != 0:
+				mi.set_surface_override_material(s, mat)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## 某职业最终使用的 GLB 路径：只认定版资产
+## 顺序：调试覆盖 / staging / 人工偏好 / final_<slug> / final_<slug>_hy3d / final_<slug>_ai3d
+func piece_asset_path(slug: String) -> String:
+	if debug_glb_override.has(slug):
+		return String(debug_glb_override[slug])
+	if use_staging:
+		var sp := "res://_staging/pieces/%s/%s.glb" % [slug, slug]
+		if ResourceLoader.exists(sp):
+			return sp
+	return default_piece_asset_path(slug)
+
+
+## 成品资产路径（无调试覆盖）：选择界面预览与对局共用同一套优先级
+static func default_piece_asset_path(slug: String) -> String:
+	if PIECE_GLB_PREFER.has(slug) and ResourceLoader.exists(String(PIECE_GLB_PREFER[slug])):
+		return String(PIECE_GLB_PREFER[slug])
+	var dir := "res://assets/pieces/%s/gen" % slug
+	for cand in ["final_%s.glb", "final_%s_hy3d.glb", "final_%s_ai3d.glb"]:
+		var p := "%s/%s" % [dir, String(cand) % slug]
+		if ResourceLoader.exists(p):
+			return p
+	return ""
+
+
+func _piece_scene(slug: String) -> PackedScene:
+	if _piece_scene_cache.has(slug):
+		return _piece_scene_cache[slug] as PackedScene
+	var path := piece_asset_path(slug)
+	var ps: PackedScene = null
+	if path != "" and ResourceLoader.exists(path):
+		ps = load(path) as PackedScene
+		_piece_path_cache[slug] = path
+	else:
+		push_warning("棋子 3D 资产缺失，回退程序化骨架: " + path)
+	_piece_scene_cache[slug] = ps
+	return ps
+
+
+## 模型自身（不含传入的根节点变换）的网格包围盒
+func _glb_aabb(root: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var box := mi.mesh.get_aabb()
+			var xf := Transform3D.IDENTITY
+			var p: Node = mi
+			while p != null and p != root:
+				if p is Node3D:
+					xf = (p as Node3D).transform * xf
+				p = p.get_parent()
+			box = xf * box
+			if first:
+				out = box
+				first = false
+			else:
+				out = out.merge(box)
+	return out
+
+
+## 切换棋子外观系列：只重建人物 rig，保留位置、朝向与底座
+func set_piece_series(name: String) -> void:
+	if name not in PR.SERIES or name == _piece_series:
+		return
+	_piece_series = name
+	for a in _actors:
+		if not a.has("rig") or not is_instance_valid(a["root"]):
+			continue
+		var holder: Node3D = a["body"]
+		if not is_instance_valid(holder):
+			continue
+		for ch in holder.get_children():
+			holder.remove_child(ch)
+			ch.queue_free()
+		var style := int(a["style"])
+		var team := int(a.get("team", 0))
+		var tc: Color = team_colors[team] if team < team_colors.size() else Color("e0503f")
+		var rig: Dictionary = _build_glb_rig(style, name)
+		if rig.is_empty():
+			rig = PR.build(team, style, tc, name, false)
+		var rig_root: Node3D = rig["root"]
+		rig_root.scale = Vector3(1.12, 1.12, 1.12)
+		holder.add_child(rig_root)
+		a["rig"] = rig
+		a["series"] = name
+		var drive: PieceAnim = a.get("drive", null)
+		if drive != null and is_instance_valid(drive):
+			drive.invalidate()
+			drive.reset_visual()
+
+
+## 旧版程序化积木棋子（保留为造型对照，不再由 make_piece 调用）
+func _make_piece_procedural(team: int, style := 0) -> Node3D:
 	if _pawn_mesh == null:
 		_pawn_mesh = _build_pawn_mesh()
 	style = clampi(style, 0, PIECE_STYLE_NAMES.size() - 1)
@@ -2246,6 +3242,103 @@ func _actor_of(node: Node) -> Dictionary:
 	return {}
 
 
+func _drive_of(node: Node) -> PieceAnim:
+	var a := _actor_of(node)
+	if a.is_empty():
+		return null
+	var drive: PieceAnim = a.get("drive", null)
+	return drive if drive != null and is_instance_valid(drive) else null
+
+
+## ---- 统一动作入口：Main 只按事件调用，具体姿态全部交给 PieceAnim ----
+func piece_step(node: Node3D, heavy := false) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_step(heavy)
+
+
+func piece_attack(node: Node3D, target: Vector3, on_impact := Callable()) -> void:
+	var d := _drive_of(node)
+	if d == null:
+		return
+	var a := _actor_of(node)
+	if not a.is_empty() and bool(a.get("rig", {}).get("glb", false)):
+		_rig_action(node, "attack", 0.6)
+		if on_impact.is_valid():
+			await get_tree().create_timer(0.2).timeout
+			on_impact.call()
+	else:
+		d.play_attack(target, on_impact)
+
+
+func piece_eaten(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_eaten()
+
+
+func piece_blast(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_blast()
+
+
+func piece_pushed(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_pushed()
+
+
+func piece_respawn(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_respawn()
+
+
+func piece_skill(node: Node3D, variant := 0) -> void:
+	var d := _drive_of(node)
+	if d == null:
+		return
+	var a := _actor_of(node)
+	if not a.is_empty() and bool(a.get("rig", {}).get("glb", false)):
+		# 混元 GLB：按职业 skill 关键帧播放
+		_rig_action(node, "skill", PACT.duration(int(a.get("style", 0)), "skill"))
+	else:
+		d.play_skill(variant)
+
+
+func piece_victory(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_victory()
+
+
+func piece_stun(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_stun()
+
+
+## 原地转身动作（root 偏航由 Main 补间，这里只演身体重心）
+func piece_turn(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_turn()
+
+
+## 定身挣扎动作：锁住时左右扭动后僵住
+func piece_bind(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_bind()
+
+
+func reset_piece_visual(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.reset_visual()
+
+
 ## 出剑：向行进方向短促前倾
 func piece_lunge(node: Node3D) -> void:
 	if node == null:
@@ -2254,19 +3347,28 @@ func piece_lunge(node: Node3D) -> void:
 	if a.is_empty():
 		return
 	var body: Node3D = a["body"]
+	_rig_action(node, "attack", 0.55)
+	play_voice(int(a.get("style", 0)), "skill", -4.0)
+	skill_burst(node.position, int(a.get("style", 0)))
 	var t := create_tween()
 	t.tween_property(body, "position:z", 12.0, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(body, "position:z", 0.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## 受击：左右晃动
+## 受击（道具 / 陷阱）：统一驱动短促后仰 + 整体闪白，不位移（0.25s）
 func piece_hit(node: Node3D) -> void:
 	if node == null:
 		return
 	var a := _actor_of(node)
 	if a.is_empty():
 		return
+	play_voice(int(a.get("style", 0)), "hit", -5.0)
+	var drive: PieceAnim = a.get("drive", null)
+	if drive != null and is_instance_valid(drive):
+		drive.play_hit()
+		return
 	var body: Node3D = a["body"]
+	_rig_action(node, "hit", 0.5)
 	var t := create_tween()
 	t.tween_property(body, "rotation:y", 0.34, 0.07)
 	t.tween_property(body, "rotation:y", -0.30, 0.09)
@@ -2274,9 +3376,12 @@ func piece_hit(node: Node3D) -> void:
 	t.tween_property(body, "rotation:y", 0.0, 0.12)
 
 
-## 播放合成音效：sfx 由 Main 注入，缺失时静默跳过
+## 播放合成音效：sfx 由 Main 注入，缺失时警告一次并静默跳过
 func fx_sound(kind: String, vol_db := 0.0, pitch := 1.0) -> void:
 	if sfx == null or not is_instance_valid(sfx):
+		if not _sfx_warned:
+			_sfx_warned = true
+			push_warning("Arena 音效未注入，已跳过 %s：检查 _make_arena() 是否设置 arena.sfx" % kind)
 		return
 	if not sfx.has_method("play"):
 		return
@@ -2311,6 +3416,7 @@ func piece_celebrate(node: Node3D) -> void:
 	if a.is_empty():
 		return
 	var body: Node3D = a["body"]
+	_rig_action(node, "attack", 0.9)
 	var t := create_tween()
 	t.set_parallel(true)
 	t.tween_property(body, "rotation:y", body.rotation.y + TAU, 0.7).set_trans(Tween.TRANS_CUBIC)
@@ -2318,25 +3424,15 @@ func piece_celebrate(node: Node3D) -> void:
 	t.chain().tween_property(body, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK)
 
 
-## 吃棋：蓄力 → 跃起 → 滞空 → 砸落 → 踩扁 → 溅开 → 收势（七阶段，tween 合计约 1.72s）
-## 每个职业的吃棋风格：抬高/飞行时长倍率、压扁力度、命中时的专属碎屑
-const KILL_STYLE := {
-	0: {"lift": 1.00, "fly": 1.00, "squash": 1.00, "fx": "ring"},    # 骑士
-	1: {"lift": 1.35, "fly": 1.10, "squash": 0.85, "fx": "rune"},    # 法师
-	2: {"lift": 0.78, "fly": 0.85, "squash": 0.90, "fx": "slash"},   # 弓手
-	3: {"lift": 1.15, "fly": 1.15, "squash": 1.40, "fx": "dome"},    # 国王
-	4: {"lift": 0.70, "fly": 0.78, "squash": 0.80, "fx": "slash"},   # 刺客
-	5: {"lift": 1.25, "fly": 1.25, "squash": 1.30, "fx": "ring"},    # 守卫
-	6: {"lift": 1.10, "fly": 1.00, "squash": 0.95, "fx": "star"},    # 女武神
-	7: {"lift": 1.05, "fly": 1.05, "squash": 1.20, "fx": "shard"},   # 机械兵
-}
+## 吃棋：统一 0.4s 动作（蓄力下沉 → 前冲 → 下压命中），命中后补受害者被吃演出。
+## 职业只决定收尾碎屑类型，不再按角色调动作幅度/时长。
+const KILL_FX := ["ring", "rune", "slash", "dome", "slash", "ring",
+	"star", "shard", "rune", "star", "slash", "dome"]
 
 func capture_stomp(attacker: Node3D, victim: Node3D, color: Color, on_hit := Callable(),
-		style := 0, variant := 0) -> void:
+		style := 0, _variant := 0) -> void:
 	if attacker == null or not is_instance_valid(attacker):
 		return
-	var a := _actor_of(attacker)
-	var body: Node3D = a.get("body", null) if not a.is_empty() else null
 	var has_victim := victim != null and is_instance_valid(victim)
 	var start := attacker.position
 	var vpos := start
@@ -2344,119 +3440,56 @@ func capture_stomp(attacker: Node3D, victim: Node3D, color: Color, on_hit := Cal
 		vpos = victim.position
 	var flat := Vector2(vpos.x - start.x, vpos.z - start.z)
 	if flat.length() > 1.0:
-		attacker.rotation.y = atan2(vpos.x - start.x, vpos.z - start.z)
-	# ---- 职业风格 × 三套动作：0 跃斩 / 1 横扫 / 2 压顶 ----
-	var st: Dictionary = KILL_STYLE.get(posmod(style, KILL_STYLE.size()), KILL_STYLE[0])
-	var v: int = posmod(variant, 3)
-	var lift_m: float = st["lift"]
-	var fly_m: float = st["fly"]
-	var sq_pow: float = st["squash"]
-	var spin: float = PI            # 半圈翻转
-	var side := 0.0                 # 落点侧移（横扫时落在目标侧边）
-	var hover_t := 0.10
-	match v:
-		1:
-			lift_m *= 0.72
-			fly_m *= 0.82
-			sq_pow *= 0.55
-			spin = TAU * 2.0            # 两整圈横扫
-			side = 54.0
-			hover_t = 0.05
-		2:
-			lift_m *= 1.35
-			fly_m *= 1.20
-			sq_pow *= 1.50
-			spin = 0.0                  # 不转，直上直下压顶
-			hover_t = 0.18
-	var land: Vector3 = vpos
-	if side != 0.0:
-		var dir2: Vector2 = flat.normalized() if flat.length() > 1.0 else Vector2(0.0, 1.0)
-		var perp := Vector2(-dir2.y, dir2.x) * side
-		land = vpos + Vector3(perp.x, 0.0, perp.y)
-		attacker.rotation.y = atan2(land.x - start.x, land.z - start.z)
-	# 受害者身体：能从 _actor_of 取到就抖身体，取不到就抖根节点
-	var vbody: Node3D = null
-	if has_victim:
-		var va := _actor_of(victim)
-		if not va.is_empty():
-			vbody = va["body"]
-	var vshake: Node3D = vbody if vbody != null else victim
-	# 1. 蓄力 0.20s：攻击方下蹲，目标方原地发抖
+		attacker.rotation.y = piece_face_yaw(vpos - start)
+	var drive := _drive_of(attacker)
+	var vdrive: PieceAnim = _drive_of(victim) if has_victim else null
+	var fx_id := String(KILL_FX[posmod(style, KILL_FX.size())])
 	fx_sound("cap_charge")
-	if has_victim and is_instance_valid(vshake):
-		var tremble := create_tween()
-		tremble.tween_property(vshake, "rotation:y", 0.16, 0.05)
-		tremble.tween_property(vshake, "rotation:y", -0.14, 0.06)
-		tremble.tween_property(vshake, "rotation:y", 0.10, 0.05)
-		tremble.tween_property(vshake, "rotation:y", 0.0, 0.04)
-	if body != null:
-		var crouch := create_tween()
-		crouch.set_parallel(true)
-		crouch.tween_property(body, "position:y", -11.0, 0.20).set_trans(Tween.TRANS_QUAD)
-		crouch.tween_property(body, "scale", Vector3(1.14, 0.84, 1.14), 0.20)
-		await crouch.finished
+	play_voice(style, "capture")
+	if vdrive != null:
+		vdrive.play_stun()
+	var impact_cb := func() -> void:
+		fx_sound("cap_slam")
+		fx_sound("hit_" + theme_id, -2.0)
+		impact(Vector3(vpos.x, TILE_TOP, vpos.z), color)
+		skill_burst(vpos, style)
+		hit_flash(attacker)
+		scene_impact(vpos, color)
+		if has_victim and is_instance_valid(victim):
+			hit_flash(victim)
+		if on_hit.is_valid():
+			on_hit.call()
+		if vdrive != null:
+			vdrive.play_eaten()
+	if drive != null:
+		if bool(_actor_of(attacker).get("rig", {}).get("glb", false)):
+			# 职业 attack 曲线（0.4s，与后续 0.36s 节奏对齐）
+			var atw := create_tween()
+			atw.tween_method(_pact_step.bind(drive.body, int(drive.style), "attack"), 0.0, 1.0, 0.40)
+			if impact_cb.is_valid():
+				var cb := create_tween()
+				cb.tween_interval(0.22)
+				cb.tween_callback(impact_cb)
+			await get_tree().create_timer(0.36).timeout
+		else:
+			drive.play_attack(vpos, impact_cb)
+			await get_tree().create_timer(0.36).timeout
 	else:
-		await get_tree().create_timer(0.20).timeout
-	# 2. 跃起：沿抛物线飞到目标正上方，身体拉长并自旋半圈
-	#    跳杀时起点就是起跳格，距离可能横跨半张棋盘：飞得越远越高、滞空越久
-	var leap: float = flat.length()
-	var fly: float = clampf(0.36 + leap / 5200.0, 0.36, 0.72) * fly_m
-	var lift: float = clampf(200.0 + leap * 0.10, 200.0, 480.0) * lift_m
-	fx_sound("cap_jump" if v != 1 else "cap_whoosh")
-	var apex := Vector3(land.x, start.y + lift, land.z)
-	var jump := create_tween()
-	jump.set_parallel(true)
-	jump.tween_property(attacker, "position", apex, fly).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if spin != 0.0:
-		jump.tween_property(attacker, "rotation:y", attacker.rotation.y + spin, fly)
-	if body != null:
-		jump.tween_property(body, "position:y", 0.0, 0.20)
-		jump.tween_property(body, "scale", Vector3(0.92, 1.18, 0.92), 0.20)
-	await jump.finished
-	# 3. 滞空 0.10s：顶点悬停不动，给“跃起”留辨识时间
-	fx_sound("cap_hover", -3.0)
-	var hover := create_tween()
-	hover.tween_interval(hover_t)
-	await hover.finished
-	# 4. 砸落 0.16s：QUART 加速直坠，身体压扁
-	var fall := create_tween()
-	fall.set_parallel(true)
-	fall.tween_property(attacker, "position", land, 0.16).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
-	if body != null:
-		fall.tween_property(body, "scale", Vector3(1.24, 0.80, 1.24), 0.16)
-	await fall.finished
-	fx_sound("cap_slam")
-	# 分场景命中音：草地闷响 / 冰层脆裂 / 熔岩爆燃 / 黄铜钟鸣……
-	fx_sound("hit_" + theme_id, -2.0)
-	impact(Vector3(vpos.x, TILE_TOP, vpos.z), color)
-	# 命中帧：此刻才允许写入游戏状态（Main 通过 on_hit 回调执行），视觉先行
-	hit_flash(attacker)
-	scene_impact(vpos, color)
-	if has_victim and is_instance_valid(victim):
-		hit_flash(victim)
-	if on_hit.is_valid():
-		on_hit.call()
-	# 5. 踩扁 0.10s：目标瞬间压成一张薄片
-	fx_sound("cap_squash", -2.0 if v == 2 else 0.0, 0.92 if v == 2 else 1.0)
-	var sq_w: float = 1.30 + 0.26 * sq_pow
-	var sq_h: float = clampf(0.105 / maxf(sq_pow, 0.35), 0.045, 0.22)
-	var squash := create_tween()
-	squash.set_parallel(true)
-	squash.tween_interval(0.10)
-	if has_victim and is_instance_valid(victim):
-		squash.tween_property(victim, "scale", Vector3(sq_w, sq_h, sq_w), 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		squash.tween_property(victim, "rotation", Vector3.ZERO, 0.10)
-	await squash.finished
-	# 6. 溅开 0.55s：一滩 + 两圈错开冲击波 + 碎屑 + 中心闪光（主流程等 0.50s 后收势）
+		# 程序化骨架后备：最小前冲，落点与逻辑一致
+		var dash := create_tween()
+		dash.tween_property(attacker, "position", vpos, 0.22).set_trans(Tween.TRANS_QUAD)
+		await dash.finished
+		impact_cb.call()
+		await get_tree().create_timer(0.14).timeout
+	# 溅开：一滩 + 两圈冲击波 + 碎屑；动作层已经结束，特效只做补充
 	fx_sound("cap_splash", -2.0)
 	puddle(vpos, color)
 	_shockwave(vpos, color, 0.0, 3.2, 0.55)
 	_shockwave(vpos, color.lightened(0.25), 0.06, 4.6, 0.55)
 	_fx_shards(Vector3(vpos.x, TILE_TOP + 2.0, vpos.z), color.lightened(0.2), 10, 70.0, 90.0, 6.0, 0.55)
 	capture_blast(vpos, color)
-	# 职业专属收尾：同一记击杀，八个职业炸出各自的东西
 	var gk := Vector3(vpos.x, TILE_TOP + 2.0, vpos.z)
-	match String(st["fx"]):
+	match fx_id:
 		"rune":
 			_fx_runes(gk, color, 46.0, 7)
 			_fx_dome(gk, color, 70.0, 0.4)
@@ -2471,28 +3504,9 @@ func capture_stomp(attacker: Node3D, victim: Node3D, color: Color, on_hit := Cal
 			_fx_shards(gk, color.lightened(0.35), 12, 96.0, 120.0, 7.0, 0.6)
 		_:
 			_shockwave(vpos, color, 0.04, 5.4, 0.55)
-	# 横扫落点在目标侧边，收势时补回目标格，保证逻辑位置与画面一致
-	if land != vpos:
-		var back2 := create_tween()
-		back2.tween_property(attacker, "position", vpos, 0.16).set_trans(Tween.TRANS_SINE)
-		await back2.finished
-	var splash := create_tween()
-	splash.tween_interval(0.50)
-	await splash.finished
-	# 7. 收势 0.30s：恢复站姿 + 胜利小跳
+	# 等受害者完整的 0.5s 被吃动作播完，再由 Main 送回基地重生
+	await get_tree().create_timer(0.44).timeout
 	fx_sound("cap_win", -2.0)
-	if body != null:
-		var rise := create_tween()
-		rise.set_parallel(true)
-		rise.tween_property(body, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		rise.tween_property(body, "position:y", 0.0, 0.16)
-		await rise.finished
-	var hop := create_tween()
-	hop.tween_property(attacker, "position:y", vpos.y + 12.0, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	hop.tween_property(attacker, "position:y", vpos.y, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await hop.finished
-	piece_celebrate(attacker)
-	# 收尾：清掉受害者的薄片残留（位置与可见性由 Main 负责复位到基地）
 	if has_victim and is_instance_valid(victim):
 		victim.scale = Vector3.ONE
 		victim.rotation = Vector3.ZERO
@@ -2590,6 +3604,109 @@ func _anim_end(a: Dictionary, body: Node3D) -> void:
 		body.rotation = Vector3.ZERO
 	if not a.is_empty():
 		a["anim"] = maxi(int(a.get("anim", 1)) - 1, 0)
+
+
+## 让 rig 棋子播一段动作（attack / hit）：tween 驱动时间轴，结束后回待机
+func _rig_action(node: Node3D, action: String, dur := 0.9) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var a := _actor_of(node)
+	if a.is_empty() or not a.has("rig"):
+		return
+	var rig: Dictionary = a["rig"]
+	a["anim"] = int(a.get("anim", 0)) + 1
+	# 3D 资产是整体网格：attack / skill 走各职业参数曲线，hit 保留短促后仰
+	if bool(rig.get("glb", false)):
+		var h: Node3D = a.get("body", null)
+		if h == null:
+			a["anim"] = maxi(int(a.get("anim", 1)) - 1, 0)
+			return
+		var style_i := int(a.get("style", 0))
+		if action in ["attack", "skill"]:
+			var tw := create_tween()
+			tw.tween_method(_pact_step.bind(h, style_i, action), 0.0, 1.0, maxf(dur, 0.2))
+			await tw.finished
+		else:
+			var tw2 := create_tween()
+			tw2.set_parallel(true)
+			tw2.tween_property(h, "position:z", -9.0, dur * 0.30)
+			tw2.tween_property(h, "rotation:x", -0.20, dur * 0.30)
+			tw2.chain().tween_property(h, "position:z", 0.0, dur * 0.70)
+			tw2.parallel().tween_property(h, "rotation:x", 0.0, dur * 0.70)
+			await tw2.finished
+		if is_instance_valid(node):
+			PACT.idle(h, style_i, 0.0)
+		a["anim"] = maxi(int(a.get("anim", 1)) - 1, 0)
+		return
+	var t := create_tween()
+	t.tween_method(_rig_step.bind(node, rig, action), 0.0, 1.0, dur)
+	await t.finished
+	if is_instance_valid(node):
+		PR.apply_pose(rig, "idle", 0.0)
+	a["anim"] = maxi(int(a.get("anim", 1)) - 1, 0)
+
+
+func _rig_step(v: float, node: Node3D, rig: Dictionary, action: String) -> void:
+	if is_instance_valid(node):
+		PR.apply_pose(rig, action, v)
+
+
+func _pact_step(v: float, body: Node3D, style: int, action: String) -> void:
+	if is_instance_valid(body):
+		PACT.play(body, style, action, v)
+
+
+## 单例语音播放器：同一时间只播一条，避免吃子连击叠成人声墙
+func play_voice(style: int, event := "skill", vol_db := -3.0) -> void:
+	var path := PR.voice_event_path(style, event, voice_lang)
+	var stream: AudioStream = _voice_cache.get(path)
+	if stream == null:
+		if not ResourceLoader.exists(path):
+			return
+		stream = load(path)
+		if stream == null:
+			return
+		_voice_cache[path] = stream
+	if _voice_player == null or not is_instance_valid(_voice_player):
+		_voice_player = AudioStreamPlayer.new()
+		_voice_player.name = "PieceVoice"
+		add_child(_voice_player)
+	_voice_player.stop()
+	_voice_player.stream = stream
+	_voice_player.volume_db = vol_db
+	_voice_player.play()
+
+
+## 切换语音语言（普通话 / 粤语）；正在播的语音立即停止，下一条按新语言取文件
+func set_voice_lang(lang: String) -> void:
+	if lang not in PR.VOICE_LANGS or lang == voice_lang:
+		return
+	voice_lang = lang
+	if _voice_player != null and is_instance_valid(_voice_player):
+		_voice_player.stop()
+
+
+## 技能表现：元素色光环 + 双层冲击波 + 碎屑 + 技能名浮字（0.35s 冷却防刷屏）
+func skill_burst(pos: Vector3, style: int) -> void:
+	if _skill_fx_cd > 0.0:
+		return
+	_skill_fx_cd = 0.35
+	var sk: Dictionary = PR.skill_meta(style)
+	var col := Color(String(sk["color"]))
+	var g := Vector3(pos.x, TILE_TOP, pos.z)
+	event_ring(g, col)
+	_shockwave(g, col, 0.0, 2.8, 0.50)
+	_shockwave(g, col.lightened(0.22), 0.07, 4.4, 0.50)
+	_fx_shards(g + Vector3(0, 6.0, 0), col, 8, 58.0, 72.0, 5.0, 0.50)
+	if _fx != null and is_instance_valid(_fx):
+		var lbl := _billboard_label(String(sk["name"]), col, 46.0)
+		lbl.position = g + Vector3(0, 118.0, 0)
+		_fx.add_child(lbl)
+		var t := create_tween()
+		t.set_parallel(true)
+		t.tween_property(lbl, "position:y", 178.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(lbl, "modulate:a", 0.0, 0.65).set_delay(0.25)
+		t.chain().tween_callback(lbl.queue_free)
 
 
 ## 蓄力：重心后坐 + 身体后仰 + 脚下符文环 + 少量能量粒子
@@ -3161,6 +4278,157 @@ func ice_shell(node: Node3D, color: Color, dur := 0.5) -> void:
 			if ch is MeshInstance3D and ch != mi:
 				f.tween_property(ch.material_override, "albedo_color:a", 0.0, 0.35)
 		f.chain().tween_callback(root.queue_free)
+
+
+## 实体定身材质：不受场景逆光影响，保证藤蔓/锁链在任何主题都看得清
+func _bind_mat(color: Color, energy := 0.9) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(color.r, color.g, color.b, 1.0)
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+## 两节点间生成一段圆管（藤条 / 锁链骨架），返回 MeshInstance3D
+func _bind_segment(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: StandardMaterial3D) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r * 1.3
+	cm.height = maxf(a.distance_to(b), 0.5)
+	cm.radial_segments = 6
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = mat
+	var dir := b - a
+	if dir.length() < 0.001:
+		dir = Vector3.UP
+	dir = dir.normalized()
+	var axis := Vector3.UP.cross(dir)
+	if axis.length() < 0.001:
+		axis = Vector3.RIGHT
+	mi.transform = Transform3D(Basis(axis.normalized(), Vector3.UP.angle_to(dir)), (a + b) * 0.5)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func _bind_fade(root: Node3D, meshes: Array) -> void:
+	if not is_instance_valid(root):
+		return
+	var f := create_tween()
+	f.set_parallel(true)
+	for m in meshes:
+		if is_instance_valid(m):
+			f.tween_property(m.material_override, "albedo_color:a", 0.0, 0.3)
+	f.chain().tween_callback(root.queue_free)
+
+
+## 盘根定身：6 条实体藤蔓从地面螺旋缠到头顶，带叶片，持续 dur 后淡出
+func bind_vines(node: Node3D, color: Color, dur := 2.0) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var root := Node3D.new()
+	root.name = "BindVines"
+	root.position = Vector3(node.position.x, 0.0, node.position.z)
+	_fx.add_child(root)
+	var vine := _bind_mat(color.darkened(0.08), 0.5)
+	var leaf := _bind_mat(color.lightened(0.18), 0.9)
+	var meshes: Array = []
+	for s in 6:
+		var phase := TAU * float(s) / 6.0
+		var prev := Vector3(cos(phase) * 68.0, 1.0, sin(phase) * 68.0)
+		for k in 10:
+			var h := 4.0 + float(k) * 17.0
+			var rad := 58.0 - float(k) * 3.2 + sin(float(k) * 1.6 + float(s) * 2.1) * 5.0
+			var a := phase + float(k) * 0.46
+			var p := Vector3(cos(a) * rad, h, sin(a) * rad)
+			meshes.append(_bind_segment(root, prev, p, 3.4, vine))
+			if k % 2 == 0:
+				var lm := BoxMesh.new()
+				lm.size = Vector3(18.0, 2.2, 9.0)
+				var leaf_mi := MeshInstance3D.new()
+				leaf_mi.mesh = lm
+				leaf_mi.material_override = leaf
+				leaf_mi.position = p
+				leaf_mi.rotation = Vector3(0.35, a + 0.8, 0.5)
+				leaf_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				root.add_child(leaf_mi)
+				meshes.append(leaf_mi)
+			prev = p
+	var t := create_tween()
+	t.tween_interval(dur)
+	t.tween_callback(func(): _bind_fade(root, meshes))
+
+
+## 时之枷锁：5 条实体锁链螺旋锁身，头顶悬浮时钟环与双指针，持续 dur 后淡出
+func bind_chains(node: Node3D, color: Color, dur := 2.2) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	var root := Node3D.new()
+	root.name = "BindChains"
+	root.position = Vector3(node.position.x, 0.0, node.position.z)
+	_fx.add_child(root)
+	var mat := _bind_mat(color, 0.7)
+	var meshes: Array = []
+	for s in 5:
+		var phase := TAU * float(s) / 5.0
+		for k in 9:
+			var h := 12.0 + float(k) * 21.0
+			var rad := 56.0 - float(k) * 2.8
+			var a := phase + float(k) * 0.52
+			var tm := TorusMesh.new()
+			tm.inner_radius = 4.2
+			tm.outer_radius = 9.4
+			tm.rings = 8
+			tm.ring_segments = 6
+			var mi := MeshInstance3D.new()
+			mi.mesh = tm
+			mi.material_override = mat
+			mi.position = Vector3(cos(a) * rad, h, sin(a) * rad)
+			mi.rotation = Vector3(PI * 0.5 if k % 2 == 0 else 0.0, a, 0.0)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mi)
+			meshes.append(mi)
+	# 头顶时钟：表盘 + 双指针
+	var dm := TorusMesh.new()
+	dm.inner_radius = 30.0
+	dm.outer_radius = 38.0
+	dm.rings = 24
+	dm.ring_segments = 5
+	var dial := MeshInstance3D.new()
+	dial.mesh = dm
+	dial.material_override = _bind_mat(color.lightened(0.1), 0.9)
+	dial.position = Vector3(0, 218, 0)
+	dial.rotation.x = PI * 0.5
+	dial.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(dial)
+	meshes.append(dial)
+	var hands: Array = []
+	for hl in [30.0, 18.0]:
+		var hm := BoxMesh.new()
+		hm.size = Vector3(4.0, 2.6, hl)
+		var hand := MeshInstance3D.new()
+		hand.mesh = hm
+		hand.material_override = _bind_mat(color.lightened(0.25), 1.1)
+		hand.position = Vector3(0, 218, 0)
+		hand.position.z = hl * 0.5
+		hand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var pivot := Node3D.new()
+		pivot.position = Vector3(0, 218, 0)
+		pivot.add_child(hand)
+		root.add_child(pivot)
+		hands.append(pivot)
+	var spin := create_tween()
+	spin.set_parallel(true)
+	spin.tween_property(hands[0], "rotation:y", -TAU, dur + 0.6).from(0.0)
+	spin.tween_property(hands[1], "rotation:y", TAU * 2.0, dur + 0.6).from(0.0)
+	var t := create_tween()
+	t.tween_interval(dur)
+	t.tween_callback(func(): _bind_fade(root, meshes))
 
 
 ## 锁定环：目标头顶红色锁定圈收缩闪一下
@@ -4569,9 +5837,20 @@ func sky_sigil(pos: Vector3, color: Color) -> void:
 
 
 ## 每个随机事件一套独立视觉
+## 转向 / 定身事件复用已有事件音色，不新增音频资源
+const EVENT_SFX_ALIAS := {
+	"turn_about": "ev_chaos",
+	"horse_back": "ev_ambush",
+	"magnet_spin": "ev_voidrift",
+	"time_reverse": "ev_starlight",
+	"vine_bind": "ev_jadeserpent",
+	"chrono_lock": "ev_curse",
+}
+
+
 func event_fx(id: String, pos: Vector3, color: Color) -> void:
 	var g := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
-	fx_sound("ev_" + id)
+	fx_sound(String(EVENT_SFX_ALIAS.get(id, "ev_" + id)))
 	match id:
 		"treasure":
 			_fx_runes(g, color, 44.0, 8)
@@ -4612,6 +5891,49 @@ func event_fx(id: String, pos: Vector3, color: Color) -> void:
 		"voidrift":
 			_fx_rift(g, color)
 			_fx_spiral(g, color, 16, 82.0, 130.0, true)
+		"lotus_drift":
+			_fx_wind(g, color, 26)
+			_fx_stars(g, color, 12)
+			_fx_runes(g, color, 42.0, 6)
+		"dragon_roar":
+			_fx_slashes(g, color, 5)
+			_shockwave(g, color, 0.0, 3.0, 0.5)
+		"rain_lantern":
+			_fx_shards(g, color, 14, 70.0, 100.0, 5.0, 0.5)
+			_fx_stars(g, color, 10)
+		"neon_surge":
+			_fx_stars(g, color, 24)
+			_fx_spiral(g, color, 14, 60.0, 120.0, true)
+		"tide_call":
+			_fx_wind(g, color, 28)
+			_shockwave(g, color, 0.0, 3.4, 0.6)
+		"basalt_echo":
+			_fx_quake(g, color)
+			_fx_shards(g, color, 16, 90.0, 120.0, 6.0, 0.6)
+		"sakura_drift":
+			_fx_wind(g, color, 26)
+			_fx_stars(g, color, 14)
+			_fx_runes(g, color, 42.0, 6)
+		"firefly_guide":
+			_fx_stars(g, color, 20)
+			_fx_spiral(g, color, 12, 50.0, 110.0, true)
+		"mill_gale":
+			_fx_wind(g, color, 30)
+			_shockwave(g, color, 0.0, 2.8, 0.45)
+		# ---- 转向类：反向旋涡 + 风线 + 冲击波 ----
+		"turn_about", "horse_back", "magnet_spin", "time_reverse":
+			_fx_spiral(g, color, 18, 52.0, 128.0, true)
+			_fx_slashes(g, color, 3)
+			_shockwave(g, color, 0.0, 2.6, 0.5)
+		# ---- 定身类：盘根藤蔓 / 时之锁链 ----
+		"vine_bind":
+			_fx_serpent(g, color)
+			_fx_spikes(g, color.darkened(0.15), 8, 30.0, 62.0)
+			_fx_runes(g, color, 40.0, 6)
+		"chrono_lock":
+			_fx_dome(g, color, 92.0, 0.8)
+			_fx_chains(g, color)
+			_fx_spiral(g, color, 14, 60.0, 120.0, true)
 		_:
 			_shockwave(g, color, 0.0, 2.6, 0.5)
 
@@ -4677,10 +5999,11 @@ func snipe_streak(from: Vector3, to: Vector3, color: Color) -> void:
 	mi.mesh = cm
 	mi.material_override = _unshaded(color, 4.0)
 	mi.position = (a + b) * 0.5
-	mi.look_at(b, Vector3.UP)
-	mi.rotate_object_local(Vector3.RIGHT, PI / 2.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fx.add_child(mi)
+	# 必须在入树后再 look_at，否则 Godot 会报 "Node not inside tree"
+	mi.look_at(b, Vector3.UP)
+	mi.rotate_object_local(Vector3.RIGHT, PI / 2.0)
 	var t := create_tween()
 	t.tween_property(mi, "scale", Vector3(0.2, 1.0, 0.2), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(mi.material_override, "albedo_color:a", 0.0, 0.3)
@@ -4828,7 +6151,7 @@ func weather_fx(id: String, color: Color) -> void:
 			fx_sound("ev_eruption")
 		"quicksand":
 			_fx_sink(color)
-			fx_sound("w_sand", -3.0, 0.8)
+			fx_sound("w_quicksand")
 		"geyser":
 			_fx_geyser_columns(color)
 			fx_sound("w_geyser")
@@ -4858,6 +6181,25 @@ func weather_strike(pos: Vector3, color: Color) -> void:
 	var g := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
 	_shockwave(g, color, 0.0, 2.2, 0.38)
 	_fx_shards(g, color, 8, 60.0, 80.0, 4.0, 0.45)
+	# 同帧命中合并：视觉逐枚保留，声音只发一次，音量随命中数轻微上调但封顶
+	_w_hit_batch += 1
+	if not _w_hit_pending:
+		_w_hit_pending = true
+		call_deferred("_flush_weather_hits")
+
+
+func _flush_weather_hits() -> void:
+	_w_hit_pending = false
+	var n := _w_hit_batch
+	_w_hit_batch = 0
+	if n <= 0:
+		return
+	var now := Time.get_ticks_msec()
+	if now < _w_hit_cool:
+		return
+	_w_hit_cool = now + 80
+	var vol := -12.0 + minf(float(n - 1) * 0.6, 2.4)
+	fx_sound("w_hit", vol, randf_range(0.94, 1.04))
 
 
 ## 天灾云层：压低的深色云盘，先压住天空再落效果
@@ -4918,9 +6260,10 @@ func _fx_lightning(color: Color) -> void:
 			var amat := _unshaded(Color("eaf6ff"), 3.4)
 			arc.material_override = amat
 			arc.position = (from + to) * 0.5
-			arc.look_at(to, Vector3.UP)
 			arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_fx.add_child(arc)
+			# 入树后再 look_at，避免 "Node not inside tree" 报错
+			arc.look_at(to, Vector3.UP)
 			var ta := create_tween()
 			ta.tween_property(amat, "albedo_color:a", 0.0, 0.4).set_delay(0.16 + 0.06 * float(k))
 			ta.tween_callback(arc.queue_free)

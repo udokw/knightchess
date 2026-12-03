@@ -9,19 +9,43 @@ extends Node
 const RATE := 22050
 const VOICES := 8
 const VOLUME_DB := -6.0
+## 归一化上限：-1 dBFS 约 0.891，这里留一点余量避免四舍五入后越过 -1 dB
+const PEAK_CEIL := 0.885
+## 单条音效最长时长（天灾 / 神罚都控制在 4s 内）
+const MAX_DUR := 3.95
+
+## CC0 素材床：运行时读取 wav PCM，与合成层叠加。缺失文件时自动退化为纯合成。
+## 来源与授权见 assets/sounds/CREDITS.md（全部 CC0，可商用、无需署名）。
+const CC0_DIR := "res://assets/sounds/cc0/"
+const CC0_BEDS := {
+	"w_storm": {"file": "storm_thunder.wav", "amp": 0.78, "lp": 0.85, "rate": 1.0},
+	"w_tornado": {"file": "wind_loop.wav", "amp": 0.55, "lp": 0.55, "rate": 1.0, "loop": true},
+	"w_sand": {"file": "wind_loop.wav", "amp": 0.42, "hp": 0.3, "lp": 0.9, "rate": 1.12, "loop": true},
+	"w_quicksand": {"file": "wind_loop.wav", "amp": 0.32, "lp": 0.22, "rate": 0.85, "loop": true},
+	"ev_blizzard": {"file": "wind_loop.wav", "amp": 0.5, "hp": 0.4, "lp": 0.95, "rate": 1.2, "loop": true},
+	"ev_eruption": {"file": "quake_rumble.wav", "amp": 0.5, "lp": 0.5, "rate": 0.8},
+	"ev_earthquake": {"file": "quake_rumble.wav", "amp": 0.85, "lp": 0.55, "rate": 0.9},
+	"ev_wanfo_chao": {"file": "chant_monks.wav", "amp": 0.8, "lp": 0.95, "rate": 1.0},
+	"ev_buddha_palm": {"file": "chant_monks.wav", "amp": 0.32, "lp": 0.65, "rate": 0.82},
+}
 
 var enabled := true
 
 var _cache: Dictionary = {}
 var _players: Array = []
 var _cursor := 0
+## 已解析的 CC0 素材（按文件名缓存，22050 单声道浮点）
+var _beds: Dictionary = {}
 
 ## 音效配方
-##  w: sine/tri/saw/square/metal/noise
-##  f0→f1: 指数滑音；arp: 音阶序列（覆盖滑音）
+##  w: sine/tri/saw/square/metal/noise/scatter
+##  f0→f1: 指数滑音（curve:"lin" 线性）；arp: 音阶序列（覆盖滑音）
 ##  t/d: 起始时间 / 时长；a: 振幅；atk: 起音；dec: 衰减指数
-##  lp→lp1: 单极点低通系数（0.05 闷 ~ 0.9 亮）；nz: 白噪混合
+##  lp→lp1: 单极点低通系数（0.05 闷 ~ 0.9 亮）；hp: 单极点高通；nz: 白噪混合
+##  nzc: 噪声颜色 white/pink/brown；res/rf→rf1/rq: 共振带通（风啸/沙砾）
 ##  trem/thz: 颤音；vib/vhz: 频率抖动
+##  scatter: count/sfreq/sdec/samp 随机瞬态（碎片、雪粒、落石）
+##  配方级：rev/rev_size/rev_damp/predelay 混响空间；tail 尾巴；loop 循环标记
 const RECIPES := {
 	# ------------------------------------------------------------ 走棋
 	# 每一格落地一记脚步，逐格叠出「走」的节奏；最后一格换成更沉的一步
@@ -120,6 +144,61 @@ const RECIPES := {
 		{"w": "square", "f0": 170.0, "f1": 90.0, "d": 0.18, "a": 0.14, "dec": 2.2, "lp": 0.5},
 		{"w": "sine", "f0": 96.0, "f1": 50.0, "d": 0.5, "a": 0.4, "dec": 1.6},
 	]},
+	# ------------------------------------------------------------ 六款写实场景的材质命中
+	# 园林：木廊闷响 + 荷池水花 + 一点石材脆音
+	"hit_suzhou": {"vol": 0.56, "layers": [
+		{"w": "tri", "f0": 240.0, "f1": 96.0, "d": 0.3, "a": 0.42, "atk": 0.001, "dec": 2.0},
+		{"w": "noise", "d": 0.34, "a": 0.3, "atk": 0.003, "dec": 1.8, "lp": 0.5, "lp1": 0.14},
+		{"w": "sine", "f0": 1046.5, "f1": 700.0, "d": 0.12, "a": 0.08, "dec": 3.0, "lp": 0.85},
+	]},
+	# 金殿：金砖台面的硬撞 + 编钟余韵
+	"hit_taihe": {"vol": 0.66, "layers": [
+		{"w": "metal", "f0": 523.25, "f1": 392.0, "d": 0.64, "a": 0.3, "atk": 0.001, "dec": 2.5, "lp": 0.92},
+		{"w": "noise", "d": 0.18, "a": 0.34, "atk": 0.001, "dec": 3.0, "lp": 0.7, "lp1": 0.25},
+		{"w": "sine", "f0": 98.0, "f1": 52.0, "d": 0.46, "a": 0.5, "dec": 1.7},
+	]},
+	# 雨街：湿青石上的溅水 + 木门闷响
+	"hit_pingyao": {"vol": 0.58, "layers": [
+		{"w": "noise", "d": 0.4, "a": 0.4, "atk": 0.002, "dec": 1.5, "lp": 0.55, "lp1": 0.2},
+		{"w": "sine", "f0": 150.0, "f1": 58.0, "d": 0.32, "a": 0.42, "dec": 1.9},
+		{"w": "scatter", "t": 0.02, "d": 0.35, "count": 8, "sfreq": 1800.0, "sdec": 0.05, "samp": 0.16, "hp": 0.4},
+	]},
+	# 滨江：玻璃幕墙金属脆响 + 混凝土低闷 + 霓虹电流
+	"hit_lujiazui": {"vol": 0.64, "layers": [
+		{"w": "metal", "f0": 1568.0, "f1": 980.0, "d": 0.4, "a": 0.24, "atk": 0.001, "dec": 2.8, "lp": 0.95},
+		{"w": "sine", "f0": 120.0, "f1": 40.0, "d": 0.5, "a": 0.55, "atk": 0.002, "dec": 1.6},
+		{"w": "saw", "f0": 1800.0, "f1": 420.0, "d": 0.16, "a": 0.08, "dec": 3.2, "lp": 0.7},
+	]},
+	# 水城：石岸落水的闷响 + 木船边碰
+	"hit_venice": {"vol": 0.56, "layers": [
+		{"w": "noise", "d": 0.44, "a": 0.38, "atk": 0.002, "dec": 1.4, "lp": 0.45, "lp1": 0.12},
+		{"w": "sine", "f0": 88.0, "f1": 44.0, "d": 0.4, "a": 0.45, "dec": 1.7},
+		{"w": "tri", "f0": 320.0, "f1": 180.0, "d": 0.16, "a": 0.14, "dec": 2.6},
+	]},
+	# 黑沙滩：玄武岩断裂的脆裂 + 低频浪涌
+	"hit_iceland": {"vol": 0.7, "layers": [
+		{"w": "noise", "d": 0.3, "a": 0.4, "atk": 0.001, "dec": 2.2, "lp": 0.8, "lp1": 0.18},
+		{"w": "sine", "f0": 86.0, "f1": 30.0, "d": 0.62, "a": 0.72, "atk": 0.002, "dec": 1.5},
+		{"w": "metal", "f0": 640.0, "f1": 380.0, "d": 0.24, "a": 0.1, "dec": 2.6, "lp": 0.75},
+	]},
+	# 樱花小镇：木廊闷响 + 花瓣沙沙 + 风铃
+	"hit_sakura": {"vol": 0.56, "layers": [
+		{"w": "tri", "f0": 260.0, "f1": 110.0, "d": 0.28, "a": 0.44, "atk": 0.001, "dec": 2.2},
+		{"w": "noise", "d": 0.3, "a": 0.26, "atk": 0.003, "dec": 1.9, "lp": 0.45, "lp1": 0.14},
+		{"w": "metal", "arp": [1046.5, 1318.5, 1568.0], "d": 0.55, "a": 0.08, "atk": 0.002, "dec": 2.8, "lp": 0.95},
+	]},
+	# 星辉营地：泥土闷响 + 木桩 + 火星爆裂
+	"hit_camp": {"vol": 0.6, "layers": [
+		{"w": "sine", "f0": 96.0, "f1": 40.0, "d": 0.5, "a": 0.62, "atk": 0.002, "dec": 1.6},
+		{"w": "noise", "d": 0.36, "a": 0.3, "atk": 0.002, "dec": 1.8, "lp": 0.3, "lp1": 0.08},
+		{"w": "scatter", "t": 0.03, "d": 0.34, "count": 7, "sfreq": 2400.0, "sdec": 0.04, "samp": 0.14, "hp": 0.5},
+	]},
+	# 风车麦田：木结构吱呀 + 麦秆沙沙 + 低频
+	"hit_windmill": {"vol": 0.58, "layers": [
+		{"w": "tri", "f0": 220.0, "f1": 96.0, "d": 0.32, "a": 0.32, "atk": 0.006, "dec": 2.0},
+		{"w": "noise", "d": 0.38, "a": 0.3, "atk": 0.004, "dec": 1.7, "lp": 0.6, "lp1": 0.22, "trem": 0.2, "thz": 8.0},
+		{"w": "sine", "f0": 104.0, "f1": 48.0, "d": 0.36, "a": 0.4, "dec": 1.8},
+	]},
 	"ui_reforge": {"vol": 0.6, "layers": [
 		{"w": "noise", "d": 0.9, "a": 0.28, "atk": 0.02, "dec": 1.1, "lp": 0.1, "lp1": 0.45, "trem": 0.25, "thz": 11.0},
 		{"w": "sine", "f0": 70.0, "f1": 120.0, "d": 0.8, "a": 0.42, "atk": 0.01, "dec": 1.0},
@@ -212,11 +291,14 @@ const RECIPES := {
 		{"w": "metal", "arp": [1046.5, 1318.5, 1568.0, 2093.0], "d": 0.62, "a": 0.4, "atk": 0.002, "dec": 2.0},
 		{"w": "noise", "d": 0.4, "a": 0.08, "atk": 0.08, "dec": 1.6, "lp": 0.75},
 	]},
-	"ev_meteor": {"vol": 0.9, "layers": [
-		{"w": "noise", "d": 0.55, "a": 0.22, "atk": 0.12, "dec": 0.8, "lp": 0.5, "lp1": 0.9},
-		{"w": "sine", "f0": 1500.0, "f1": 300.0, "d": 0.55, "a": 0.2, "atk": 0.12, "dec": 0.9},
-		{"w": "sine", "f0": 140.0, "f1": 28.0, "t": 0.52, "d": 0.62, "a": 0.95, "dec": 1.6},
-		{"w": "noise", "t": 0.52, "d": 0.45, "a": 0.5, "dec": 2.2, "lp": 0.45, "lp1": 0.08},
+	# 流星雨：破空呼啸 → 落地撞击 → 余震落石，三段式
+	"ev_meteor": {"vol": 0.88, "rev": 0.34, "rev_size": 1.1, "rev_damp": 0.5, "tail": 0.1, "layers": [
+		{"w": "noise", "nzc": "white", "d": 1.0, "a": 0.42, "atk": 0.5, "dec": 0.6, "res": 0.85, "rf": 3200.0, "rf1": 480.0, "rq": 2.4},
+		{"w": "sine", "f0": 1800.0, "f1": 360.0, "d": 0.95, "a": 0.2, "atk": 0.42, "dec": 0.9},
+		{"w": "noise", "nzc": "white", "t": 0.95, "d": 0.5, "a": 0.9, "atk": 0.001, "dec": 2.6, "lp": 0.55, "lp1": 0.18},
+		{"w": "sine", "f0": 112.0, "f1": 24.0, "t": 0.95, "d": 1.6, "a": 0.95, "atk": 0.001, "dec": 1.3},
+		{"w": "noise", "nzc": "brown", "t": 1.05, "d": 1.9, "a": 0.45, "atk": 0.05, "dec": 1.5, "lp": 0.03, "lp1": 0.06, "trem": 0.35, "thz": 1.3},
+		{"w": "scatter", "t": 1.1, "d": 1.2, "count": 9, "sfreq": 900.0, "sdec": 0.06, "samp": 0.3, "hp": 0.3},
 	]},
 	"ev_tailwind": {"vol": 0.55, "layers": [
 		{"w": "noise", "d": 0.7, "a": 0.3, "atk": 0.15, "dec": 0.9, "lp": 0.1, "lp1": 0.55, "trem": 0.4, "thz": 11.0},
@@ -245,15 +327,6 @@ const RECIPES := {
 		{"w": "metal", "f0": 2637.0, "d": 0.7, "a": 0.14, "atk": 0.02, "dec": 2.4, "lp": 0.95},
 		{"w": "noise", "d": 0.62, "a": 0.1, "atk": 0.15, "dec": 1.4, "lp": 0.85, "trem": 0.3, "thz": 24.0},
 	]},
-	"ev_blizzard": {"vol": 0.6, "layers": [
-		{"w": "noise", "d": 0.95, "a": 0.34, "atk": 0.08, "dec": 0.85, "lp": 0.35, "lp1": 0.08, "trem": 0.5, "thz": 9.0},
-		{"w": "metal", "f0": 2100.0, "f1": 1500.0, "d": 0.85, "a": 0.18, "atk": 0.05, "dec": 2.2, "lp": 0.9, "trem": 0.4, "thz": 15.0},
-	]},
-	"ev_eruption": {"vol": 0.9, "layers": [
-		{"w": "noise", "d": 0.9, "a": 0.42, "atk": 0.04, "dec": 1.0, "lp": 0.08, "lp1": 0.4},
-		{"w": "sine", "f0": 90.0, "f1": 42.0, "d": 0.85, "a": 0.65, "atk": 0.01, "dec": 1.2},
-		{"w": "saw", "f0": 220.0, "f1": 110.0, "d": 0.7, "a": 0.16, "dec": 1.5, "lp": 0.3},
-	]},
 	"ev_ambush": {"vol": 0.75, "layers": [
 		{"w": "noise", "d": 0.12, "a": 0.5, "dec": 3.0, "lp": 0.9},
 		{"w": "square", "f0": 1800.0, "f1": 260.0, "d": 0.34, "a": 0.34, "atk": 0.001, "dec": 1.8, "lp": 0.5},
@@ -263,10 +336,12 @@ const RECIPES := {
 		{"w": "metal", "arp": [1568.0, 1876.0, 2093.0, 2349.0, 2637.0, 3136.0], "d": 0.95, "a": 0.34, "atk": 0.002, "dec": 2.2},
 		{"w": "noise", "d": 0.9, "a": 0.1, "atk": 0.02, "dec": 2.0, "lp": 0.75, "trem": 0.5, "thz": 26.0},
 	]},
-	"ev_earthquake": {"vol": 0.9, "layers": [
-		{"w": "sine", "f0": 62.0, "f1": 34.0, "d": 1.15, "a": 0.9, "atk": 0.01, "dec": 1.0},
-		{"w": "noise", "d": 1.15, "a": 0.36, "atk": 0.02, "dec": 1.1, "lp": 0.06, "lp1": 0.14, "trem": 0.7, "thz": 7.0},
-		{"w": "saw", "f0": 80.0, "f1": 46.0, "d": 1.0, "a": 0.18, "dec": 1.2, "lp": 0.2},
+	# 地震：地鸣 + 建筑晃动 + 碎物掉落
+	"ev_earthquake": {"vol": 0.89, "rev": 0.3, "rev_size": 1.2, "rev_damp": 0.6, "tail": 0.5, "layers": [
+		{"w": "sine", "f0": 36.0, "f1": 17.0, "d": 3.2, "a": 0.7, "atk": 0.02, "dec": 0.9},
+		{"w": "noise", "nzc": "brown", "d": 3.1, "a": 0.5, "atk": 0.03, "dec": 0.7, "lp": 0.02, "lp1": 0.05, "trem": 0.5, "thz": 3.3},
+		{"w": "noise", "nzc": "pink", "d": 2.8, "a": 0.22, "atk": 0.1, "dec": 0.8, "res": 0.7, "rf": 120.0, "rf1": 90.0, "rq": 8.0, "trem": 0.6, "thz": 1.7},
+		{"w": "scatter", "t": 0.6, "d": 2.6, "count": 11, "sfreq": 220.0, "sdec": 0.09, "samp": 0.42, "lp": 0.4},
 	]},
 	"ev_curse": {"vol": 0.6, "layers": [
 		{"w": "saw", "f0": 210.0, "f1": 76.0, "d": 1.0, "a": 0.26, "atk": 0.05, "dec": 1.0, "lp": 0.35, "vib": 0.03, "vhz": 4.5},
@@ -281,6 +356,106 @@ const RECIPES := {
 		{"w": "sine", "f0": 170.0, "f1": 34.0, "d": 1.2, "a": 0.6, "atk": 0.02, "dec": 1.0},
 		{"w": "noise", "d": 1.15, "a": 0.3, "atk": 0.05, "dec": 1.1, "lp": 0.25, "lp1": 0.05, "trem": 0.5, "thz": 6.0},
 		{"w": "metal", "f0": 1200.0, "f1": 160.0, "d": 0.9, "a": 0.16, "dec": 2.0, "trem": 0.5, "thz": 10.0},
+	]},
+	# ------------------------------------------------------------ 神罚
+	# 上帝之手：圣咏和声铺底 → 金光上升 → 从天而降的破空 → 最后一记重锤（长混响空间）
+	"ev_god_hand": {"vol": 0.89, "rev": 0.55, "rev_size": 1.5, "rev_damp": 0.45, "predelay": 0.05, "tail": 0.7, "layers": [
+		{"w": "sine", "f0": 130.81, "d": 3.2, "a": 0.15, "atk": 0.5, "dec": 0.45, "vib": 0.004, "vhz": 4.5},
+		{"w": "sine", "f0": 196.0, "d": 3.1, "a": 0.13, "atk": 0.55, "dec": 0.45, "vib": 0.004, "vhz": 5.2},
+		{"w": "sine", "f0": 261.63, "d": 3.0, "a": 0.11, "atk": 0.6, "dec": 0.45, "vib": 0.003, "vhz": 6.0},
+		{"w": "sine", "f0": 329.63, "d": 3.0, "a": 0.09, "atk": 0.7, "dec": 0.5, "vib": 0.003, "vhz": 6.6},
+		{"w": "sine", "f0": 392.0, "d": 2.9, "a": 0.08, "atk": 0.8, "dec": 0.55, "vib": 0.002, "vhz": 7.0},
+		{"w": "sine", "f0": 523.25, "d": 2.6, "a": 0.05, "atk": 0.9, "dec": 0.7},
+		{"w": "noise", "nzc": "pink", "d": 2.8, "a": 0.08, "atk": 0.7, "dec": 0.5, "lp": 0.55},
+		{"w": "metal", "arp": [392.0, 523.25, 659.25, 783.99, 1046.5], "t": 0.25, "d": 2.4, "a": 0.17, "atk": 0.25, "dec": 0.7, "lp": 0.9},
+		{"w": "sine", "f0": 300.0, "f1": 1800.0, "t": 0.2, "d": 1.7, "a": 0.15, "atk": 0.2, "dec": 1.0},
+		{"w": "noise", "nzc": "white", "d": 1.3, "a": 0.26, "atk": 0.35, "dec": 0.8, "res": 0.8, "rf": 1400.0, "rf1": 180.0, "rq": 2.6},
+		{"w": "sine", "f0": 92.0, "f1": 24.0, "t": 0.55, "d": 1.5, "a": 0.95, "atk": 0.001, "dec": 1.3},
+		{"w": "noise", "nzc": "white", "t": 0.55, "d": 0.6, "a": 0.65, "atk": 0.001, "dec": 2.4, "lp": 0.5, "lp1": 0.15},
+		{"w": "metal", "f0": 880.0, "f1": 620.0, "t": 0.55, "d": 1.1, "a": 0.24, "atk": 0.001, "dec": 2.1, "lp": 0.9},
+	]},
+	# 如来神掌：低沉梵钟起 → 掌风压下的空气 → 落地闷雷
+	"ev_buddha_palm": {"vol": 0.88, "rev": 0.48, "rev_size": 1.35, "rev_damp": 0.55, "tail": 0.6, "layers": [
+		{"w": "sine", "f0": 110.0, "d": 3.2, "a": 0.42, "atk": 0.004, "dec": 1.2},
+		{"w": "sine", "f0": 165.0, "d": 3.0, "a": 0.24, "atk": 0.006, "dec": 1.6},
+		{"w": "sine", "f0": 220.0, "d": 2.8, "a": 0.16, "atk": 0.008, "dec": 1.8},
+		{"w": "metal", "f0": 330.0, "d": 2.6, "a": 0.12, "atk": 0.006, "dec": 2.2, "lp": 0.9},
+		{"w": "noise", "nzc": "white", "d": 0.08, "a": 0.3, "atk": 0.001, "dec": 4.0, "lp": 0.8},
+		{"w": "noise", "nzc": "white", "t": 0.2, "d": 1.7, "a": 0.34, "atk": 0.25, "dec": 0.7, "res": 0.8, "rf": 820.0, "rf1": 120.0, "rq": 2.8},
+		{"w": "sine", "f0": 210.0, "f1": 72.0, "t": 0.2, "d": 1.5, "a": 0.18, "atk": 0.2, "dec": 0.9},
+		{"w": "sine", "f0": 74.0, "f1": 24.0, "t": 0.68, "d": 1.5, "a": 0.85, "atk": 0.001, "dec": 1.4},
+		{"w": "noise", "nzc": "pink", "t": 0.68, "d": 0.8, "a": 0.45, "atk": 0.002, "dec": 2.0, "lp": 0.24, "lp1": 0.08},
+	]},
+	# 万佛朝宗：众声诵经和声堆叠 + 金色涟漪 + 低沉法磬
+	"ev_wanfo_chao": {"vol": 0.88, "rev": 0.55, "rev_size": 1.5, "rev_damp": 0.5, "predelay": 0.04, "tail": 0.6, "layers": [
+		{"w": "sine", "f0": 146.83, "d": 3.4, "a": 0.11, "atk": 0.45, "dec": 0.4, "vib": 0.006, "vhz": 3.6},
+		{"w": "sine", "f0": 196.0, "t": 0.1, "d": 3.3, "a": 0.1, "atk": 0.5, "dec": 0.4, "vib": 0.006, "vhz": 4.1},
+		{"w": "sine", "f0": 220.0, "t": 0.2, "d": 3.2, "a": 0.09, "atk": 0.5, "dec": 0.4, "vib": 0.005, "vhz": 4.6},
+		{"w": "sine", "f0": 293.66, "t": 0.3, "d": 3.1, "a": 0.08, "atk": 0.55, "dec": 0.45, "vib": 0.005, "vhz": 5.0},
+		{"w": "sine", "f0": 349.23, "t": 0.4, "d": 3.0, "a": 0.07, "atk": 0.6, "dec": 0.45, "vib": 0.004, "vhz": 5.4},
+		{"w": "sine", "f0": 440.0, "t": 0.5, "d": 2.8, "a": 0.06, "atk": 0.65, "dec": 0.5, "vib": 0.004, "vhz": 5.8},
+		{"w": "metal", "arp": [523.25, 659.25, 783.99, 1046.5, 1318.5], "t": 0.35, "d": 2.9, "a": 0.14, "atk": 0.3, "dec": 0.7, "lp": 0.92},
+		{"w": "metal", "f0": 1568.0, "t": 0.6, "d": 2.4, "a": 0.08, "atk": 0.2, "dec": 2.0, "lp": 0.95, "trem": 0.4, "thz": 13.0},
+		{"w": "sine", "f0": 55.0, "f1": 40.0, "t": 0.55, "d": 2.8, "a": 0.22, "atk": 0.01, "dec": 1.1},
+		{"w": "noise", "nzc": "pink", "d": 3.0, "a": 0.1, "atk": 0.6, "dec": 0.5, "lp": 0.7},
+	]},
+	# 降龙有悔：龙吟 → 掌风破空 → 金石交击
+	"ev_xianglong_youhui": {"vol": 0.89, "rev": 0.42, "rev_size": 1.15, "rev_damp": 0.5, "tail": 0.55, "layers": [
+		{"w": "saw", "f0": 160.0, "f1": 42.0, "d": 1.4, "a": 0.5, "atk": 0.02, "dec": 1.1, "lp": 0.5, "vib": 0.05, "vhz": 5.0},
+		{"w": "sine", "f0": 82.0, "f1": 26.0, "d": 1.6, "a": 0.75, "atk": 0.01, "dec": 1.0},
+		{"w": "noise", "nzc": "pink", "d": 1.3, "a": 0.28, "atk": 0.03, "dec": 1.2, "lp": 0.28, "trem": 0.4, "thz": 7.0},
+		{"w": "noise", "nzc": "white", "t": 0.45, "d": 0.85, "a": 0.55, "atk": 0.02, "dec": 1.2, "res": 0.85, "rf": 2400.0, "rf1": 300.0, "rq": 2.2},
+		{"w": "metal", "f0": 2400.0, "f1": 1100.0, "t": 0.7, "d": 0.9, "a": 0.5, "atk": 0.001, "dec": 2.4, "lp": 0.95},
+		{"w": "metal", "f0": 1180.0, "f1": 760.0, "t": 0.72, "d": 1.0, "a": 0.34, "atk": 0.001, "dec": 2.6, "lp": 0.9},
+		{"w": "sine", "f0": 120.0, "f1": 34.0, "t": 0.7, "d": 1.2, "a": 0.7, "atk": 0.001, "dec": 1.6},
+		{"w": "scatter", "t": 0.75, "d": 1.0, "count": 6, "sfreq": 2600.0, "sdec": 0.05, "samp": 0.2, "hp": 0.5},
+	]},
+	# 六款新场景的专属事件：id 均不与天灾重名
+	"ev_lotus_drift": {"vol": 0.7, "layers": [
+		{"w": "noise", "d": 1.05, "a": 0.2, "atk": 0.18, "dec": 1.0, "lp": 0.85, "lp1": 0.4, "trem": 0.18, "thz": 3.0},
+		{"w": "metal", "arp": [523.25, 659.25, 783.99], "d": 1.1, "a": 0.16, "atk": 0.04, "dec": 1.6, "lp": 0.9},
+		{"w": "sine", "f0": 392.0, "f1": 523.25, "d": 1.0, "a": 0.12, "atk": 0.1, "dec": 1.2},
+	]},
+	"ev_dragon_roar": {"vol": 0.86, "layers": [
+		{"w": "saw", "f0": 150.0, "f1": 42.0, "d": 1.1, "a": 0.55, "atk": 0.02, "dec": 1.1, "lp": 0.5},
+		{"w": "sine", "f0": 82.0, "f1": 28.0, "d": 1.2, "a": 0.8, "atk": 0.01, "dec": 1.0},
+		{"w": "metal", "arp": [196.0, 293.66, 392.0], "d": 1.2, "a": 0.2, "atk": 0.02, "dec": 1.8, "lp": 0.8},
+		{"w": "noise", "d": 0.85, "a": 0.22, "atk": 0.03, "dec": 1.4, "lp": 0.3},
+	]},
+	"ev_rain_lantern": {"vol": 0.66, "layers": [
+		{"w": "noise", "d": 1.15, "a": 0.24, "atk": 0.06, "dec": 1.0, "lp": 0.55, "lp1": 0.25},
+		{"w": "metal", "arp": [880.0, 1174.66], "d": 0.8, "a": 0.12, "atk": 0.01, "dec": 2.0, "lp": 0.95},
+		{"w": "sine", "f0": 220.0, "f1": 196.0, "d": 0.9, "a": 0.12, "atk": 0.15, "dec": 1.0},
+	]},
+	"ev_neon_surge": {"vol": 0.78, "layers": [
+		{"w": "saw", "f0": 1400.0, "f1": 160.0, "d": 0.55, "a": 0.18, "atk": 0.01, "dec": 2.2, "lp": 0.6},
+		{"w": "metal", "arp": [659.25, 987.77, 1318.5], "d": 0.8, "a": 0.14, "atk": 0.02, "dec": 1.6, "lp": 0.9},
+		{"w": "sine", "f0": 90.0, "f1": 60.0, "d": 0.7, "a": 0.5, "atk": 0.02, "dec": 1.2},
+	]},
+	"ev_tide_call": {"vol": 0.74, "layers": [
+		{"w": "noise", "d": 1.35, "a": 0.32, "atk": 0.3, "dec": 0.9, "lp": 0.7, "lp1": 0.25, "trem": 0.2, "thz": 2.0},
+		{"w": "sine", "f0": 65.0, "f1": 38.0, "d": 1.2, "a": 0.55, "atk": 0.1, "dec": 1.0},
+		{"w": "metal", "arp": [392.0, 523.25], "d": 1.0, "a": 0.1, "atk": 0.05, "dec": 1.8, "lp": 0.8},
+	]},
+	"ev_basalt_echo": {"vol": 0.84, "layers": [
+		{"w": "sine", "f0": 62.0, "f1": 20.0, "d": 1.05, "a": 0.85, "atk": 0.01, "dec": 1.0},
+		{"w": "noise", "d": 0.7, "a": 0.3, "atk": 0.02, "dec": 1.6, "lp": 0.35, "lp1": 0.12},
+		{"w": "metal", "arp": [146.83, 220.0, 293.66], "d": 0.9, "a": 0.16, "atk": 0.02, "dec": 2.2, "lp": 0.7},
+	]},
+	"ev_sakura_drift": {"vol": 0.72, "layers": [
+		{"w": "noise", "d": 1.2, "a": 0.24, "atk": 0.12, "dec": 1.0, "lp": 0.8, "lp1": 0.35, "trem": 0.2, "thz": 3.5},
+		{"w": "metal", "arp": [659.25, 783.99, 1046.5], "d": 1.15, "a": 0.14, "atk": 0.03, "dec": 1.8, "lp": 0.92},
+		{"w": "sine", "f0": 523.25, "f1": 392.0, "d": 1.0, "a": 0.1, "atk": 0.15, "dec": 1.2},
+	]},
+	"ev_firefly_guide": {"vol": 0.68, "layers": [
+		{"w": "metal", "arp": [880.0, 1108.73, 1318.5, 1760.0], "d": 1.3, "a": 0.16, "atk": 0.05, "dec": 1.6, "lp": 0.95},
+		{"w": "sine", "f0": 392.0, "f1": 523.25, "d": 1.1, "a": 0.12, "atk": 0.12, "dec": 1.1},
+		{"w": "noise", "d": 1.15, "a": 0.1, "atk": 0.3, "dec": 1.0, "lp": 0.85, "trem": 0.4, "thz": 6.0},
+	]},
+	"ev_mill_gale": {"vol": 0.8, "layers": [
+		{"w": "noise", "d": 1.25, "a": 0.3, "atk": 0.08, "dec": 1.0, "lp": 0.5, "lp1": 0.2, "trem": 0.3, "thz": 7.0},
+		{"w": "saw", "f0": 180.0, "f1": 90.0, "d": 0.6, "a": 0.12, "dec": 1.8, "lp": 0.35},
+		{"w": "sine", "f0": 73.42, "f1": 49.0, "d": 0.9, "a": 0.5, "atk": 0.02, "dec": 1.3},
 	]},
 	"ev_sigil": {"vol": 0.72, "layers": [
 		{"w": "sine", "arp": [261.6, 392.0, 523.25, 783.99], "d": 1.25, "a": 0.36, "atk": 0.05, "dec": 0.8},
@@ -335,26 +510,70 @@ const RECIPES := {
 		{"w": "sine", "f0": 180.0, "f1": 48.0, "d": 0.24, "a": 0.62, "atk": 0.001, "dec": 2.2},
 		{"w": "noise", "d": 0.1, "a": 0.34, "atk": 0.001, "dec": 3.2, "lp": 0.85, "lp1": 0.35},
 	]},
-	"w_storm": {"vol": 0.9, "layers": [
-		{"w": "noise", "d": 0.12, "a": 0.7, "dec": 3.2, "lp": 0.9},
-		{"w": "sine", "f0": 120.0, "f1": 30.0, "d": 0.8, "a": 0.7, "atk": 0.002, "dec": 1.4},
-		{"w": "saw", "f0": 900.0, "f1": 120.0, "d": 0.7, "a": 0.16, "dec": 1.6, "lp": 0.4},
+	# 天灾单体命中：短促闷响，Arena 侧同帧合并成一次播放
+	"w_hit": {"vol": 0.5, "layers": [
+		{"w": "sine", "f0": 105.0, "f1": 38.0, "d": 0.16, "a": 0.9, "atk": 0.004, "dec": 3.2},
+		{"w": "noise", "d": 0.1, "a": 0.32, "atk": 0.003, "dec": 4.0, "lp": 0.35, "lp1": 0.12},
 	]},
-	"w_tornado": {"vol": 0.75, "layers": [
-		{"w": "noise", "d": 1.5, "a": 0.34, "atk": 0.2, "dec": 0.8, "lp": 0.08, "lp1": 0.5, "trem": 0.55, "thz": 6.0},
-		{"w": "sine", "f0": 90.0, "f1": 240.0, "d": 1.4, "a": 0.22, "atk": 0.2, "dec": 0.9, "vib": 0.05, "vhz": 3.5},
+	# 雷暴：远处滚雷 + 近处炸雷 + 雨幕底噪，低频下潜
+	"w_storm": {"vol": 0.88, "rev": 0.3, "rev_size": 1.0, "rev_damp": 0.55, "tail": 0.0, "layers": [
+		{"w": "noise", "nzc": "brown", "t": 0.1, "d": 2.9, "a": 0.55, "atk": 0.15, "dec": 0.8, "lp": 0.035, "lp1": 0.1, "trem": 0.3, "thz": 0.7},
+		{"w": "noise", "nzc": "white", "t": 0.42, "d": 0.38, "a": 0.85, "atk": 0.001, "dec": 3.0, "hp": 0.45, "lp": 0.95},
+		{"w": "sine", "f0": 68.0, "f1": 26.0, "t": 0.42, "d": 1.5, "a": 0.85, "atk": 0.002, "dec": 1.3},
+		{"w": "noise", "nzc": "pink", "d": 3.95, "a": 0.3, "atk": 0.05, "dec": 0.15, "lp": 0.72, "lp1": 0.9, "trem": 0.12, "thz": 9.0},
+		{"w": "noise", "nzc": "white", "t": 0.42, "d": 0.1, "a": 0.5, "atk": 0.001, "dec": 4.0, "hp": 0.75},
 	]},
-	"w_flood": {"vol": 0.8, "layers": [
-		{"w": "noise", "d": 1.2, "a": 0.42, "atk": 0.02, "dec": 1.0, "lp": 0.45, "lp1": 0.15},
-		{"w": "sine", "f0": 180.0, "f1": 70.0, "d": 1.1, "a": 0.36, "atk": 0.01, "dec": 1.1},
+	# 龙卷风：低频风啸 + 持续呼啸 + 偶发碎片撞击
+	"w_tornado": {"vol": 0.87, "rev": 0.24, "rev_size": 0.8, "rev_damp": 0.5, "tail": 0.15, "layers": [
+		{"w": "noise", "nzc": "brown", "d": 3.1, "a": 0.5, "atk": 0.2, "dec": 0.5, "lp": 0.03, "lp1": 0.09, "trem": 0.35, "thz": 2.2},
+		{"w": "noise", "nzc": "white", "d": 3.0, "a": 0.35, "atk": 0.35, "dec": 0.5, "res": 0.85, "rf": 420.0, "rf1": 210.0, "rq": 3.5, "trem": 0.4, "thz": 3.1},
+		{"w": "noise", "nzc": "pink", "d": 2.8, "a": 0.22, "atk": 0.5, "dec": 0.6, "res": 0.7, "rf": 900.0, "rf1": 600.0, "rq": 5.0, "trem": 0.25, "thz": 5.0},
+		{"w": "scatter", "t": 0.3, "d": 2.6, "count": 10, "sfreq": 1800.0, "sdec": 0.05, "samp": 0.5, "hp": 0.5},
 	]},
-	"w_sand": {"vol": 0.7, "layers": [
-		{"w": "noise", "d": 1.2, "a": 0.44, "atk": 0.1, "dec": 0.9, "lp": 0.6, "lp1": 0.25, "trem": 0.4, "thz": 9.0},
-		{"w": "saw", "f0": 260.0, "f1": 90.0, "d": 1.0, "a": 0.1, "atk": 0.15, "dec": 1.2, "lp": 0.3},
+	# 洪水：水流轰鸣 + 两次拍击 + 退水哗声
+	"w_flood": {"vol": 0.87, "rev": 0.26, "rev_size": 0.9, "rev_damp": 0.55, "tail": 0.2, "layers": [
+		{"w": "noise", "nzc": "brown", "d": 3.0, "a": 0.55, "atk": 0.05, "dec": 0.6, "lp": 0.02, "lp1": 0.12},
+		{"w": "noise", "nzc": "pink", "d": 2.9, "a": 0.35, "atk": 0.02, "dec": 0.5, "lp": 0.35, "lp1": 0.7, "trem": 0.25, "thz": 1.4},
+		{"w": "noise", "nzc": "white", "t": 0.35, "d": 0.45, "a": 0.5, "atk": 0.002, "dec": 2.6, "hp": 0.4, "lp": 0.85},
+		{"w": "noise", "nzc": "white", "t": 1.6, "d": 0.5, "a": 0.38, "atk": 0.002, "dec": 2.4, "hp": 0.5, "lp": 0.9},
+		{"w": "noise", "nzc": "pink", "t": 2.3, "d": 1.5, "a": 0.22, "atk": 0.2, "dec": 1.2, "hp": 0.25, "lp": 0.85, "trem": 0.4, "thz": 3.0},
 	]},
-	"w_geyser": {"vol": 0.68, "layers": [
-		{"w": "sine", "f0": 420.0, "f1": 1400.0, "d": 0.36, "a": 0.3, "atk": 0.01, "dec": 1.3},
-		{"w": "noise", "d": 0.6, "a": 0.26, "atk": 0.02, "dec": 1.4, "lp": 0.7, "lp1": 0.2},
+	# 沙尘暴：风沙摩擦沙沙声 + 呼啸
+	"w_sand": {"vol": 0.86, "rev": 0.18, "rev_size": 0.7, "rev_damp": 0.6, "tail": 0.15, "layers": [
+		{"w": "noise", "nzc": "white", "d": 2.9, "a": 0.4, "atk": 0.15, "dec": 0.4, "res": 0.8, "rf": 3200.0, "rf1": 5200.0, "rq": 1.2, "trem": 0.55, "thz": 17.0},
+		{"w": "noise", "nzc": "pink", "d": 2.6, "a": 0.28, "atk": 0.3, "dec": 0.5, "res": 0.6, "rf": 800.0, "rf1": 350.0, "rq": 4.0, "trem": 0.3, "thz": 2.5},
+		{"w": "noise", "nzc": "brown", "d": 2.8, "a": 0.3, "atk": 0.2, "dec": 0.6, "lp": 0.04, "lp1": 0.08},
+		{"w": "scatter", "d": 2.6, "count": 14, "sfreq": 4200.0, "sdec": 0.03, "samp": 0.28, "hp": 0.4},
+	]},
+	# 暴风雪：寒风尖啸 + 雪粒打面
+	"ev_blizzard": {"vol": 0.86, "rev": 0.24, "rev_size": 0.9, "rev_damp": 0.5, "tail": 0.2, "layers": [
+		{"w": "noise", "nzc": "white", "d": 3.0, "a": 0.38, "atk": 0.25, "dec": 0.45, "res": 0.85, "rf": 1500.0, "rf1": 950.0, "rq": 6.0, "trem": 0.35, "thz": 4.0},
+		{"w": "noise", "nzc": "brown", "d": 2.9, "a": 0.28, "atk": 0.2, "dec": 0.5, "lp": 0.03, "lp1": 0.07},
+		{"w": "scatter", "d": 2.8, "count": 26, "sfreq": 6000.0, "sdec": 0.02, "samp": 0.22, "hp": 0.6},
+		{"w": "noise", "nzc": "pink", "d": 2.7, "a": 0.18, "atk": 0.4, "dec": 0.6, "res": 0.5, "rf": 2600.0, "rf1": 2200.0, "rq": 3.0, "trem": 0.5, "thz": 11.0},
+	]},
+	# 火山喷发：地鸣低频 + 喷发爆裂 + 落石
+	"ev_eruption": {"vol": 0.89, "rev": 0.36, "rev_size": 1.15, "rev_damp": 0.5, "tail": 0.35, "layers": [
+		{"w": "sine", "f0": 42.0, "f1": 17.0, "d": 3.0, "a": 0.6, "atk": 0.02, "dec": 0.9},
+		{"w": "noise", "nzc": "brown", "d": 2.9, "a": 0.45, "atk": 0.03, "dec": 0.7, "lp": 0.02, "lp1": 0.08, "trem": 0.3, "thz": 1.6},
+		{"w": "noise", "nzc": "white", "t": 0.18, "d": 0.7, "a": 0.8, "atk": 0.002, "dec": 2.3, "lp": 0.35, "lp1": 0.5, "hp": 0.1},
+		{"w": "sine", "f0": 100.0, "f1": 28.0, "t": 0.18, "d": 1.3, "a": 0.8, "atk": 0.001, "dec": 1.5},
+		{"w": "scatter", "t": 0.7, "d": 2.4, "count": 12, "sfreq": 140.0, "sdec": 0.12, "samp": 0.5, "lp": 0.35},
+	]},
+	# 流沙：沙砾下陷的流动声
+	"w_quicksand": {"vol": 0.85, "rev": 0.16, "rev_size": 0.7, "rev_damp": 0.6, "tail": 0.15, "layers": [
+		{"w": "noise", "nzc": "brown", "d": 3.0, "a": 0.5, "atk": 0.3, "dec": 0.4, "lp": 0.025, "lp1": 0.06, "trem": 0.3, "thz": 1.1},
+		{"w": "sine", "f0": 72.0, "f1": 38.0, "d": 2.8, "a": 0.35, "atk": 0.2, "dec": 0.6, "vib": 0.03, "vhz": 2.0},
+		{"w": "noise", "nzc": "pink", "d": 2.6, "a": 0.25, "atk": 0.4, "dec": 0.5, "res": 0.5, "rf": 420.0, "rf1": 220.0, "rq": 3.0},
+		{"w": "scatter", "d": 2.8, "count": 18, "sfreq": 3400.0, "sdec": 0.04, "samp": 0.16, "hp": 0.35},
+	]},
+	# 热泉喷涌：喷发水柱 + 蒸汽嘶声
+	"w_geyser": {"vol": 0.86, "rev": 0.2, "rev_size": 0.9, "rev_damp": 0.45, "tail": 0.25, "layers": [
+		{"w": "noise", "nzc": "white", "t": 0.05, "d": 1.8, "a": 0.6, "atk": 0.005, "dec": 1.6, "hp": 0.55, "lp": 0.95},
+		{"w": "sine", "f0": 280.0, "f1": 1250.0, "t": 0.05, "d": 0.8, "a": 0.3, "atk": 0.01, "dec": 1.4},
+		{"w": "noise", "nzc": "pink", "t": 0.25, "d": 2.2, "a": 0.3, "atk": 0.05, "dec": 1.3, "hp": 0.5, "lp": 0.9, "trem": 0.45, "thz": 14.0},
+		{"w": "noise", "nzc": "white", "t": 0.9, "d": 1.2, "a": 0.16, "atk": 0.1, "dec": 1.8, "hp": 0.85, "trem": 0.5, "thz": 22.0},
+		{"w": "noise", "nzc": "brown", "t": 1.6, "d": 1.0, "a": 0.2, "atk": 0.1, "dec": 1.5, "lp": 0.12, "lp1": 0.05},
 	]},
 	"w_clock": {"vol": 0.66, "layers": [
 		{"w": "metal", "f0": 500.0, "f1": 160.0, "d": 1.3, "a": 0.3, "atk": 0.01, "dec": 2.0, "lp": 0.8},
@@ -423,9 +642,15 @@ func _build(kind: String) -> AudioStreamWAV:
 	var r: Dictionary = RECIPES.get(kind, RECIPES["it_item"])
 	var layers: Array = r.get("layers", [])
 	var vol := float(r.get("vol", 0.6))
+	var bed: Dictionary = _bed_for(kind)
 	var dur := 0.05
 	for l in layers:
 		dur = maxf(dur, float(l.get("t", 0.0)) + float(l.get("d", 0.3)))
+	if not bed.is_empty():
+		var bd: PackedFloat32Array = bed["data"]
+		var brate := maxf(float(bed.get("rate", 1.0)), 0.01)
+		dur = maxf(dur, float(bd.size()) / float(RATE) / brate)
+	dur = minf(dur + float(r.get("tail", 0.0)), MAX_DUR)
 	var n := int(dur * float(RATE)) + 1
 	var buf := PackedFloat32Array()
 	buf.resize(n)
@@ -433,12 +658,20 @@ func _build(kind: String) -> AudioStreamWAV:
 	rng.seed = hash(kind)
 	for l in layers:
 		_mix(buf, l, rng)
-	# 峰值归一 + 首尾淡入淡出，避免电平差太大或爆音
+	if not bed.is_empty():
+		_mix_bed(buf, bed)
+	# 混响/空间：只在新配方上启用，老音效保持干声
+	var rev := float(r.get("rev", 0.0))
+	if rev > 0.0:
+		_reverb(buf, rev, float(r.get("rev_size", 0.9)), float(r.get("rev_damp", 0.5)),
+			float(r.get("predelay", 0.0)))
+	# 峰值归一（上限 -1 dBFS）+ 首尾淡入淡出，避免电平差太大或爆音
 	var peak := 0.0001
 	for i in n:
 		peak = maxf(peak, absf(buf[i]))
-	var gain := vol / peak
-	var fade := maxi(1, int(0.004 * float(RATE)))
+	var gain := minf(vol, PEAK_CEIL) / peak
+	var fade_sec := 0.004 if dur < 0.5 else 0.02
+	var fade := maxi(1, int(fade_sec * float(RATE)))
 	for i in n:
 		var v := buf[i] * gain
 		if i < fade:
@@ -455,10 +688,14 @@ func _build(kind: String) -> AudioStreamWAV:
 	wav.mix_rate = RATE
 	wav.stereo = false
 	wav.data = bytes
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
 	return wav
 
 
 func _mix(buf: PackedFloat32Array, layer: Dictionary, rng: RandomNumberGenerator) -> void:
+	if String(layer.get("w", "sine")) == "scatter":
+		_mix_scatter(buf, layer, rng)
+		return
 	var start := int(float(layer.get("t", 0.0)) * float(RATE))
 	var count := int(float(layer.get("d", 0.3)) * float(RATE))
 	if count <= 0:
@@ -471,33 +708,80 @@ func _mix(buf: PackedFloat32Array, layer: Dictionary, rng: RandomNumberGenerator
 	var dec := float(layer.get("dec", 1.4))
 	var lp0 := float(layer.get("lp", 1.0))
 	var lp1 := float(layer.get("lp1", lp0))
+	var hp0 := float(layer.get("hp", 0.0))
 	var nz := float(layer.get("nz", 0.0))
+	var nzc := String(layer.get("nzc", "white"))
 	var trem := float(layer.get("trem", 0.0))
 	var thz := float(layer.get("thz", 14.0))
 	var vib := float(layer.get("vib", 0.0))
 	var vhz := float(layer.get("vhz", 6.0))
 	var arp: Array = layer.get("arp", [])
+	var curve := String(layer.get("curve", "exp"))
+	var res := clampf(float(layer.get("res", 0.0)), 0.0, 1.0)
+	var rf0 := float(layer.get("rf", f0))
+	var rf1 := float(layer.get("rf1", rf0))
+	var rq := maxf(float(layer.get("rq", 3.0)), 0.3)
 	var phase := 0.0
 	var lpv := 0.0
+	var hpv := 0.0
+	var svf_f := 0.0
+	var svf_q := 1.0 / rq
+	var svf_low := 0.0
+	var svf_band := 0.0
+	var pink0 := 0.0
+	var pink1 := 0.0
+	var pink2 := 0.0
+	var brown := 0.0
 	for i in count:
 		var idx := start + i
 		if idx >= buf.size():
 			break
 		var tt := float(i) / float(RATE)
 		var p := float(i) / float(maxi(count - 1, 1))
-		var f := f0 * pow(maxf(f1, 1.0) / maxf(f0, 1.0), p)
+		var f := f0
 		if not arp.is_empty():
 			f = float(arp[mini(int(p * float(arp.size())), arp.size() - 1)])
+		elif f0 != f1:
+			if curve == "lin":
+				f = lerpf(f0, f1, p)
+			else:
+				f = f0 * pow(maxf(f1, 1.0) / maxf(f0, 1.0), p)
 		if vib > 0.0:
 			f *= 1.0 + sin(TAU * vhz * tt) * vib
 		phase += TAU * f / float(RATE)
-		var s := _wave(w, phase, rng)
-		if nz > 0.0:
-			s = lerpf(s, rng.randf_range(-1.0, 1.0), nz)
+		var white := rng.randf_range(-1.0, 1.0)
+		var ns := white
+		if nzc == "pink":
+			pink0 = 0.99765 * pink0 + white * 0.0990460
+			pink1 = 0.96300 * pink1 + white * 0.2965164
+			pink2 = 0.57000 * pink2 + white * 1.0526913
+			ns = (pink0 + pink1 + pink2 + white * 0.1848) * 0.16
+		elif nzc == "brown":
+			brown = (brown + 0.02 * white) / 1.02
+			ns = brown * 3.5
+		var s: float
+		if w == "noise":
+			s = ns
+		else:
+			s = _wave(w, phase, rng)
+			if nz > 0.0:
+				s = lerpf(s, ns, nz)
+		# 共振带通（SVF）：让风啸/沙砾有明确的中心频率，系数每 32 采样刷新一次
+		if res > 0.0:
+			if (i & 31) == 0:
+				var rc := lerpf(rf0, rf1, p)
+				svf_f = sin(TAU * clampf(rc, 20.0, 8000.0) / float(RATE))
+			svf_low += svf_f * svf_band
+			var high := s - svf_low - svf_q * svf_band
+			svf_band += svf_f * high
+			s = lerpf(s, svf_band * 1.6, res)
 		var lpc := lerpf(lp0, lp1, p)
 		if lpc < 0.999:
 			lpv += (s - lpv) * lpc
 			s = lpv
+		if hp0 > 0.0:
+			hpv += (s - hpv) * hp0
+			s = s - hpv
 		var env := 1.0
 		if atk > 0.0:
 			env = minf(1.0, tt / atk)
@@ -505,6 +789,135 @@ func _mix(buf: PackedFloat32Array, layer: Dictionary, rng: RandomNumberGenerator
 		if trem > 0.0:
 			env *= 1.0 - trem * 0.5 * (1.0 + sin(TAU * thz * tt))
 		buf[idx] += s * env * amp
+
+
+## 碎片/落石/雪粒：在时间窗内随机撒一串短促瞬态
+func _mix_scatter(buf: PackedFloat32Array, layer: Dictionary, rng: RandomNumberGenerator) -> void:
+	var start := int(float(layer.get("t", 0.0)) * float(RATE))
+	var span := maxi(1, int(float(layer.get("d", 1.0)) * float(RATE)))
+	var cnt := maxi(1, int(layer.get("count", 8)))
+	var amp := float(layer.get("a", 0.5)) * float(layer.get("samp", 0.4))
+	var sfreq := float(layer.get("sfreq", 1500.0))
+	var sdec := maxf(0.005, float(layer.get("sdec", 0.05)))
+	var lp0 := float(layer.get("lp", 1.0))
+	var hp0 := float(layer.get("hp", 0.0))
+	for k in cnt:
+		var at := start + int(rng.randf() * float(span))
+		var f := sfreq * rng.randf_range(0.7, 1.4)
+		var cdec := maxf(0.005, sdec * rng.randf_range(0.6, 1.4))
+		var camp := amp * rng.randf_range(0.55, 1.0)
+		var n := int(maxf(0.02, cdec * 4.0) * float(RATE))
+		var lpv := 0.0
+		var hpv := 0.0
+		for j in n:
+			var idx := at + j
+			if idx >= buf.size():
+				break
+			var tt := float(j) / float(RATE)
+			var env := exp(-tt / cdec)
+			var s := sin(TAU * f * tt) * 0.7 + rng.randf_range(-1.0, 1.0) * 0.5
+			if lp0 < 0.999:
+				lpv += (s - lpv) * lp0
+				s = lpv
+			if hp0 > 0.0:
+				hpv += (s - hpv) * hp0
+				s = s - hpv
+			buf[idx] += s * env * camp
+
+
+## CC0 素材床：归一化到 1 后按 amp 混入，支持循环、变速与一阶高低通
+func _mix_bed(buf: PackedFloat32Array, bed: Dictionary) -> void:
+	var data: PackedFloat32Array = bed["data"]
+	if data.is_empty():
+		return
+	var amp := float(bed.get("amp", 0.6))
+	var rate := maxf(float(bed.get("rate", 1.0)), 0.01)
+	var lp0 := float(bed.get("lp", 1.0))
+	var hp0 := float(bed.get("hp", 0.0))
+	var loop := bool(bed.get("loop", false))
+	var src_n := data.size()
+	var use_len := buf.size()
+	if not loop:
+		use_len = mini(buf.size(), int(float(src_n) / rate))
+	var fade := maxi(1, int(0.02 * float(RATE)))
+	var lpv := 0.0
+	var hpv := 0.0
+	for i in use_len:
+		var sp := float(i) * rate
+		if loop:
+			sp = fmod(sp, float(src_n))
+		var j := int(sp)
+		var frac := sp - float(j)
+		var j1 := j + 1
+		if j1 >= src_n:
+			j1 = 0 if loop else src_n - 1
+		var s := lerpf(data[j], data[j1], frac)
+		if lp0 < 0.999:
+			lpv += (s - lpv) * lp0
+			s = lpv
+		if hp0 > 0.0:
+			hpv += (s - hpv) * hp0
+			s = s - hpv
+		var env := 1.0
+		if i < fade:
+			env = float(i) / float(fade)
+		elif i > use_len - fade:
+			env = float(use_len - i) / float(fade)
+		buf[i] += s * amp * env
+
+
+## 简易 Schroeder 混响：4 路梳状 + 2 级全通，用于「从天而降」的空间感
+func _reverb(buf: PackedFloat32Array, wet: float, size: float, damp: float, predelay: float) -> void:
+	var n := buf.size()
+	if n <= 0:
+		return
+	var src := buf.duplicate()
+	var wetbuf := PackedFloat32Array()
+	wetbuf.resize(n)
+	var pre := int(maxf(predelay, 0.0) * float(RATE))
+	var fb := clampf(0.72 + 0.09 * size, 0.7, 0.9)
+	for ratio in [0.0297, 0.0371, 0.0411, 0.0437]:
+		var d := maxi(1, int(size * float(RATE) * float(ratio)))
+		var line := PackedFloat32Array()
+		line.resize(d)
+		var pos := 0
+		for i in n:
+			var out_s := line[pos]
+			var inp := 0.0
+			var si := i - pre
+			if si >= 0:
+				inp = src[si]
+			line[pos] = inp + out_s * fb
+			pos = (pos + 1) % d
+			wetbuf[i] += out_s * 0.22
+	var a := clampf(1.0 - damp, 0.08, 0.9)
+	var lpv := 0.0
+	for i in n:
+		lpv += (wetbuf[i] - lpv) * a
+		wetbuf[i] = lpv
+	_allpass(wetbuf, maxi(1, int(0.0050 * float(RATE))), 0.6)
+	_allpass(wetbuf, maxi(1, int(0.0017 * float(RATE))), 0.5)
+	var dry := 1.0 - wet
+	for i in n:
+		buf[i] = buf[i] * dry + wetbuf[i] * wet
+
+
+func _allpass(buf: PackedFloat32Array, d: int, g: float) -> void:
+	var xd := PackedFloat32Array()
+	xd.resize(d)
+	var yd := PackedFloat32Array()
+	yd.resize(d)
+	var pos := 0
+	for i in buf.size():
+		var x := buf[i]
+		var xdly := xd[pos]
+		var ydly := yd[pos]
+		var y := -g * x + xdly + g * ydly
+		xd[pos] = x
+		yd[pos] = y
+		buf[i] = y
+		pos = (pos + 1) % d
+
 
 
 func _wave(kind: String, phase: float, rng: RandomNumberGenerator) -> float:
@@ -521,3 +934,214 @@ func _wave(kind: String, phase: float, rng: RandomNumberGenerator) -> float:
 			return sin(phase) * 0.55 + sin(phase * 2.37) * 0.28 + sin(phase * 4.11) * 0.17
 		_:
 			return rng.randf_range(-1.0, 1.0)
+
+
+# ---------------------------------------------------------------- 对外查询 / 导出
+
+func kinds() -> Array:
+	return RECIPES.keys()
+
+
+func has_kind(kind: String) -> bool:
+	return RECIPES.has(kind)
+
+
+func ensure_stream(kind: String) -> AudioStreamWAV:
+	if not _cache.has(kind):
+		_cache[kind] = _build(kind if RECIPES.has(kind) else "it_item")
+	return _cache[kind]
+
+
+func layer_count(kind: String) -> int:
+	var r: Dictionary = RECIPES.get(kind, {})
+	return (r.get("layers", []) as Array).size()
+
+
+func is_loop(kind: String) -> bool:
+	return bool(RECIPES.get(kind, {}).get("loop", false))
+
+
+func source_of(kind: String) -> String:
+	if CC0_BEDS.has(kind):
+		var f := String(CC0_BEDS[kind].get("file", ""))
+		if f != "" and (FileAccess.file_exists(CC0_DIR + f) or load(CC0_DIR + f) is AudioStreamWAV):
+			return "CC0 素材 + 合成 (cc0/%s)" % f
+	return "合成"
+
+
+## 时长 / 峰值 / 循环 / 层数 / 来源；供 --dump-sfx 与 --selftest-audio 使用
+func stats(kind: String) -> Dictionary:
+	var wav: AudioStreamWAV = ensure_stream(kind)
+	var bytes: PackedByteArray = wav.data
+	var n := bytes.size() / 2
+	var peak := 0.0
+	for i in n:
+		peak = maxf(peak, absf(float(bytes.decode_s16(i * 2)) / 32768.0))
+	var db := -120.0
+	if peak > 0.00001:
+		db = 20.0 * log(peak) / log(10.0)
+	return {
+		"kind": kind,
+		"duration": float(n) / float(wav.mix_rate),
+		"peak_db": db,
+		"peak": peak,
+		"loop": is_loop(kind),
+		"layers": layer_count(kind),
+		"source": source_of(kind),
+	}
+
+
+func write_wav(kind: String, dir_res: String) -> String:
+	var wav: AudioStreamWAV = ensure_stream(kind)
+	var data: PackedByteArray = wav.data
+	var out := PackedByteArray()
+	out.resize(44)
+	out.encode_u32(0, 0x46464952)          # "RIFF"
+	out.encode_u32(4, 36 + data.size())
+	out.encode_u32(8, 0x45564157)          # "WAVE"
+	out.encode_u32(12, 0x20746d66)         # "fmt "
+	out.encode_u32(16, 16)
+	out.encode_u16(20, 1)                  # PCM
+	out.encode_u16(22, 1)                  # mono
+	out.encode_u32(24, wav.mix_rate)
+	out.encode_u32(28, wav.mix_rate * 2)   # byte rate
+	out.encode_u16(32, 2)                  # block align
+	out.encode_u16(34, 16)                 # bits
+	out.encode_u32(36, 0x61746164)         # "data"
+	out.encode_u32(40, data.size())
+	out.append_array(data)
+	var path := dir_res + "/" + kind + ".wav"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return ""
+	f.store_buffer(out)
+	f.close()
+	return path
+
+
+## 把所有 RECIPES 构建成 WAV 并打印统计；返回每条的统计数组
+func dump_all(dir_res := "res://build/audio_samples") -> Array:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_res))
+	var rows: Array = []
+	for k in RECIPES.keys():
+		var kind := String(k)
+		var st := stats(kind)
+		st["path"] = write_wav(kind, dir_res)
+		rows.append(st)
+		print("%-20s dur=%.2fs peak=%.2f dBFS loop=%s layers=%d src=%s" % [
+			kind, float(st["duration"]), float(st["peak_db"]),
+			"是" if bool(st["loop"]) else "否", int(st["layers"]), String(st["source"])])
+	print("DUMP_SFX OK count=%d dir=%s" % [rows.size(), dir_res])
+	return rows
+
+
+# ---------------------------------------------------------------- CC0 素材加载
+
+func _bed_for(kind: String) -> Dictionary:
+	if not CC0_BEDS.has(kind):
+		return {}
+	var cfg: Dictionary = CC0_BEDS[kind]
+	var file := String(cfg.get("file", ""))
+	if file == "":
+		return {}
+	if not _beds.has(file):
+		_beds[file] = _load_wav_mono(CC0_DIR + file)
+	var data: PackedFloat32Array = _beds[file]
+	if data.is_empty():
+		return {}
+	var out := cfg.duplicate()
+	out["data"] = data
+	return out
+
+
+## 读取 16-bit PCM WAV → 22050 单声道浮点（线性重采样并归一化到 1）
+func _load_wav_mono(path: String) -> PackedFloat32Array:
+	var empty := PackedFloat32Array()
+	# 优先走 ResourceLoader：Godot 会把 WAV 导成 .sample，导出包里原始 wav 不一定在
+	var st: Resource = load(path)
+	if st is AudioStreamWAV:
+		var aw := st as AudioStreamWAV
+		if aw.format == AudioStreamWAV.FORMAT_16_BITS:
+			var ach := 2 if aw.stereo else 1
+			var an := aw.data.size() / 2 / ach
+			if an > 0:
+				var araw := PackedFloat32Array()
+				araw.resize(an)
+				for i in an:
+					var asum := 0.0
+					for c in ach:
+						asum += float(aw.data.decode_s16((i * ach + c) * 2))
+					araw[i] = asum / float(ach) / 32768.0
+				return _finish_sample(araw, aw.mix_rate)
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return empty
+	var bytes := f.get_buffer(f.get_length())
+	f.close()
+	if bytes.size() < 44:
+		return empty
+	if bytes.slice(0, 4).get_string_from_ascii() != "RIFF":
+		return empty
+	if bytes.slice(8, 12).get_string_from_ascii() != "WAVE":
+		return empty
+	var pos := 12
+	var channels := 1
+	var rate := RATE
+	var bits := 16
+	var fmt_tag := 1
+	var data_off := -1
+	var data_len := 0
+	while pos + 8 <= bytes.size():
+		var cid := bytes.slice(pos, pos + 4).get_string_from_ascii()
+		var clen := bytes.decode_u32(pos + 4)
+		var body := pos + 8
+		if cid == "fmt " and body + 16 <= bytes.size():
+			fmt_tag = bytes.decode_u16(body)
+			channels = maxi(1, bytes.decode_u16(body + 2))
+			rate = bytes.decode_u32(body + 4)
+			bits = bytes.decode_u16(body + 14)
+		elif cid == "data":
+			data_off = body
+			data_len = mini(clen, bytes.size() - body)
+			break
+		pos = body + clen + (clen % 2)
+	if data_off < 0 or fmt_tag != 1 or bits != 16 or channels < 1:
+		return empty
+	var n := data_len / 2 / channels
+	if n <= 0:
+		return empty
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	for i in n:
+		var sum := 0.0
+		for c in channels:
+			sum += float(bytes.decode_s16(data_off + (i * channels + c) * 2))
+		raw[i] = sum / float(channels) / 32768.0
+	return _finish_sample(raw, rate)
+
+
+func _finish_sample(raw: PackedFloat32Array, rate: int) -> PackedFloat32Array:
+	var n := raw.size()
+	if n <= 0:
+		return raw
+	if rate != RATE and n > 1:
+		var m := maxi(1, int(float(n) * float(RATE) / float(rate)))
+		var rs := PackedFloat32Array()
+		rs.resize(m)
+		for i in m:
+			var sp := float(i) * float(rate) / float(RATE)
+			var j := int(sp)
+			var frac := sp - float(j)
+			var a := raw[mini(j, n - 1)]
+			var b := raw[mini(j + 1, n - 1)]
+			rs[i] = lerpf(a, b, frac)
+		raw = rs
+		n = raw.size()
+	var peak := 0.0001
+	for i in n:
+		peak = maxf(peak, absf(raw[i]))
+	var k := 1.0 / peak
+	for i in n:
+		raw[i] *= k
+	return raw
+

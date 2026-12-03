@@ -5,8 +5,10 @@ extends CanvasLayer
 ##        底部中央骰子提示 / 右下角紧凑道具栏 / 居中事件卡与道具播报
 
 signal roll_pressed
+signal skill_pressed
 signal restart_pressed
 signal home_pressed
+signal confirm_action(action: String)
 signal card_pressed(index: int)
 signal piece_pressed(index: int)
 signal start_pressed(mode: int, level: int, theme_id: String, cells: int, styles: Array)
@@ -14,6 +16,10 @@ signal theme_previewed(theme_id: String)
 signal theme_selected(theme_id: String)
 signal sound_toggled(on: bool)
 signal music_toggled(on: bool)
+signal voice_lang_changed(lang: String)
+signal piece_series_changed(series: String)
+## 画质档位：auto 自动 / hd 高清 2048 / std 标准 1024
+signal quality_changed(mode: String)
 signal prefs_changed
 signal roulette_done(index: int)
 signal roulette_tick
@@ -50,9 +56,9 @@ const TEXT := Color("e8edf7")
 const DIM := Color("98a3b8")
 
 const UpdateFeedScript := preload("res://src/Update.gd")
-const THEME_IDS := ["cozy", "dusk", "frost", "ember", "jade", "void", "dune", "clock"]
-const THEME_NAMES := ["晴日牧野", "暮色浮岛", "霜封冰湖", "熔火裂谷", "翠玉雨林", "虚空星海", "沙海神庙", "齿轮高塔"]
-const THEME_SHORT := ["晴日", "暮色", "霜封", "熔火", "翠玉", "虚空", "沙海", "齿轮"]
+const THEME_IDS := ["cozy", "dusk", "frost", "ember", "jade", "void", "dune", "clock", "suzhou", "taihe", "pingyao", "lujiazui", "venice", "iceland", "sakura", "camp", "windmill"]
+const THEME_NAMES := ["晴日牧野", "暮色浮岛", "霜封冰湖", "熔火裂谷", "翠玉雨林", "虚空星海", "沙海神庙", "齿轮高塔", "拙政园·曲廊", "太和殿·金砖广场", "平遥古城·雨街", "陆家嘴·滨江夜色", "威尼斯·晨运河", "冰岛·黑沙滩", "樱花小镇", "星辉营地", "风车麦田"]
+const THEME_SHORT := ["晴日", "暮色", "霜封", "熔火", "翠玉", "虚空", "沙海", "齿轮", "园林", "金殿", "雨街", "滨江", "水城", "黑沙", "樱花", "营地", "麦田"]
 
 const ITEM_INFO := {
 	"boost": ["加速", "+2 点数", Color("ff9a3c")],
@@ -74,7 +80,8 @@ const ITEM_INFO := {
 	"voidstep": ["虚空牵引", "随机放逐一枚敌子", Color("c8b8ff")],
 }
 
-const CHAR_NAMES := ["骑士", "法师", "弓手", "国王", "刺客", "守卫", "女武神", "机械兵"]
+## 角色选择按系列分页：每页 12 个，名字统一从 Arena 的 24 角色表取
+const CHAR_TABS := [["guofeng", "国风十二侠"], ["clay", "黏土十二职业"]]
 const BOARD_SIZES := [40, 52, 64]
 ## 玩法说明：与 Main.gd 的场景规则、道具、事件保持一致
 const HELP_THEME_RULES := [
@@ -86,6 +93,15 @@ const HELP_THEME_RULES := [
 	"虚空裂隙：每次停稳有 20% 概率再前进 1 格。",
 	"流沙陷足：每次掷骰点数 -1（最低 1 点，掷 6 算 5，但仍可出基地）。",
 	"齿轮咬合：停在第 4、8、12… 格（4 的倍数）会再前进 1 格。",
+	"曲廊回环：停稳在第 3、6、9… 格（3 的倍数）会再前进 1 格。",
+	"殿前御道：停稳在第 5、10、15… 格（5 的倍数）会再前进 1 格。",
+	"雨街湿滑：停稳在第 6、12、18… 格（6 的倍数）会再滑 1 格。",
+	"滨江夜色：停稳在第 5、10、15… 格（5 的倍数）会再前进 2 格。",
+	"晨运河：停稳在第 2、4、6… 格（2 的倍数）会再前进 1 格。",
+	"黑沙滩：停稳在第 7、14、21… 格（7 的倍数）会被退回 1 格。",
+	"樱花小镇：停稳在第 8、16、24… 格（8 的倍数）会再前进 2 格。",
+	"星辉营地：停稳在第 6、12、18… 格（6 的倍数）会获得一层护盾。",
+	"风车麦田：棋子从基地出发时直接落在第 3 格。",
 ]
 const HELP_ITEM_DESC := {
 	"boost": "直接使用；本回合下一次掷骰点数 +2，每回合限用一次。与双倍同时使用会先 +2、再 ×2，最后结算地图的掷骰修正。",
@@ -125,6 +141,17 @@ const HELP_EVENTS := [
 	["虚 空 裂 隙", "【虚空星海独占】全场在场棋子各随机移动 -3～+4 格；己方只取非负位移，对手可前可后。最多移动到终点前，不会直接完成棋子。"],
 	["上 帝 之 手", "天罚：随机击毙一枚已出基地的棋子并送回基地。触发事件的队伍被选中概率 50%（其余队伍平分 50%）；命中本队时，触发棋子独占 60% 概率。无视护盾，不触发吃棋对决。"],
 	["如 来 神 掌", "天罚：与「上帝之手」同一套概率规则，随机击毙一枚已出基地的棋子回基地，无视护盾。"],
+	["万 佛 朝 宗", "天罚：与「如来神掌」同一套判定（随机击毙一枚已出基地的棋子回基地，无视护盾，不触发吃棋对决）；演出复用如来神掌。"],
+	["降 龙 有 悔", "天罚：与「上帝之手」同一套判定（随机击毙一枚已出基地的棋子回基地，无视护盾，不触发吃棋对决）；演出复用上帝之手。"],
+	["荷 风 送 香", "【拙政园·曲廊独占】己方所有在场棋子各前进 1 格；到达终点边界的棋子会完成。"],
+	["龙 吟 九 霄", "【太和殿·金砖广场独占】所有对手在场棋子后退 1 格；第 1 格棋子不受影响。"],
+	["雨 打 灯 笼", "【平遥古城·雨街独占】随机 2 枚对手在场棋子后退 2 格；第 1 格棋子不受影响。"],
+	["霓 虹 脉 冲", "【陆家嘴·滨江台独占】随机 1 枚己方在场棋子前进 2 格；到达终点边界会完成。"],
+	["潮 汐 召 唤", "【威尼斯·晨运河独占】全场所有在场棋子后退 1 格；第 1 格棋子不受影响。"],
+	["玄 武 回 响", "【冰岛黑沙滩·玄武岩独占】随机 2 枚对手在场棋子后退 2 格；第 1 格棋子不受影响。"],
+	["樱 吹 雪", "【樱花小镇独占】所有对手在场棋子后退 1 格；己方最领先的一枚在场棋子前进 1 格，到达终点边界会完成。"],
+	["萤 火 引 路", "【星辉营地独占】己方最领先的一枚在场棋子前进 3 格；到达终点边界会完成，没有可引路棋子时无效果。"],
+	["风 车 疾 风", "【风车麦田独占】随机 2 枚己方在场棋子各前进 2 格；到达终点边界会完成。"],
 ]
 const BOARD_SIZE_NAMES := ["标准 · 40 格", "大型 · 52 格", "巨型 · 64 格"]
 const TEAMS_ROW_H := 60.0
@@ -158,10 +185,28 @@ var _rule_hint: PanelContainer
 var _rule_label: Label
 var _rule_text := ""
 var _game_visible := false
+var _skill_panel: PanelContainer
+var _skill_btn: Button
+var _skill_sub: Label
+var _skill_handle: Button
+var _skill_tween: Tween
+var _skill_open := true
+var _skill_used_shown := false
+const SKILL_W := 260.0
+const SKILL_LEFT := 26.0
+const SKILL_BOTTOM := -216.0   # 走子列表顶边 -206，再高 10 像素
+const SKILL_H := 66.0
 var _sound_on := true
 var _sound_button: Button
 var _music_on := true
 var _music_button: Button
+## 战斗语音语言：zh 普通话 / yue 粤语
+var _voice_lang := "zh"
+var _voice_button: Button
+## 棋子外观系列：guofeng 国风 / clay 黏土 Q 版
+var _piece_series := "guofeng"
+## 画质档位（角色贴图边长）：auto / hd / std
+var _piece_quality := "auto"
 var _applying_prefs := false
 var _theme_row: GridContainer
 var _theme_btns: Array = []
@@ -206,6 +251,17 @@ var _char_styles: Array = [0, 1, 2, 3]
 var _char_buttons: Array = []
 var _char_team_buttons: Array = []
 var _char_team := 0
+## 当前角色页：guofeng / clay
+var _char_series := "guofeng"
+var _char_series_buttons: Array = []
+var _char_grid: GridContainer
+var _char_sel_label: Label
+## 右侧角色预览（SubViewport 实时渲染）
+var _preview_viewport: SubViewport
+var _preview_stage: Node3D
+var _preview_model: Node3D
+var _preview_name: Label
+var _preview_drag := false
 var _start_overlay: Control
 var _win_overlay: Control
 var _win_title: Label
@@ -259,6 +315,10 @@ var _help_overlay: Control
 var _help_scroll: ScrollContainer
 var _s_sound_button: Button
 var _s_music_button: Button
+var _s_voice_button: Button
+var _s_series_button: Button
+var _s_quality_button: Button
+var _s_quality_tip: Label
 var _s_pick_button: Button
 var _s_items_button: Button
 var _lan_overlay: Control
@@ -325,6 +385,11 @@ var _update_download_btn: Button = null
 var _update_browser_btn: Button = null
 var _update_retry_btn: Button = null
 
+var _confirm_overlay: Control
+var _confirm_title: Label
+var _confirm_desc: Label
+var _confirm_action_id := ""
+
 
 func _ready() -> void:
 	layer = 10
@@ -345,6 +410,7 @@ func _ready() -> void:
 	_build_roulette()
 	_build_toast()
 	_build_cast_bar()
+	_build_skill()
 	_build_event()
 	_build_gesture()
 	_build_start()
@@ -357,6 +423,7 @@ func _ready() -> void:
 	_build_help()
 	_build_lan()
 	_build_update_dialog()
+	_build_confirm()
 
 
 # ---------------------------------------------------------------- 基础样式
@@ -561,6 +628,8 @@ func _build_menu() -> void:
 	_menu_panel.position = Vector2(24.0 + _safe.x, 86.0 + _safe.y)
 	_menu_panel.custom_minimum_size = Vector2(246, 0)
 	_menu_panel.visible = false
+	# 控制台置顶：避免被走子列表 / 技能条 / 状态条等后建面板遮挡
+	_menu_panel.z_index = 60
 	_root.add_child(_menu_panel)
 	_game_nodes.append(_menu_panel)
 
@@ -582,13 +651,13 @@ func _build_menu() -> void:
 	var restart := _btn("重新开始", Vector2(0, 36), 14)
 	restart.pressed.connect(func():
 		_toggle_menu()
-		restart_pressed.emit())
+		show_confirm("重新开始？", "当前对局进度会丢失，确定重新开始吗？", "restart"))
 	vb.add_child(restart)
 
 	var home := _btn("返回主菜单", Vector2(0, 36), 14)
 	home.pressed.connect(func():
 		_toggle_menu()
-		home_pressed.emit())
+		show_confirm("返回主菜单？", "当前对局进度会丢失，确定退出吗？", "home"))
 	vb.add_child(home)
 
 	_sound_button = _btn("音效：开", Vector2(0, 36), 14)
@@ -598,6 +667,10 @@ func _build_menu() -> void:
 	_music_button = _btn("主题音乐：开", Vector2(0, 36), 14)
 	_music_button.pressed.connect(_toggle_music)
 	vb.add_child(_music_button)
+
+	_voice_button = _btn("语音：普通话", Vector2(0, 36), 14)
+	_voice_button.pressed.connect(_toggle_voice_lang)
+	vb.add_child(_voice_button)
 
 	_pick_toggle = _btn("走子列表：开", Vector2(0, 36), 14)
 	_pick_toggle.pressed.connect(_toggle_pick_visible)
@@ -655,6 +728,28 @@ func _toggle_sound() -> void:
 func _toggle_music() -> void:
 	set_music(not _music_on)
 	music_toggled.emit(_music_on)
+	if not _applying_prefs:
+		prefs_changed.emit()
+
+
+func _toggle_voice_lang() -> void:
+	set_voice_lang("yue" if _voice_lang == "zh" else "zh")
+	voice_lang_changed.emit(_voice_lang)
+	if not _applying_prefs:
+		prefs_changed.emit()
+
+
+func _toggle_piece_series() -> void:
+	set_piece_series("clay" if _piece_series == "guofeng" else "guofeng")
+	piece_series_changed.emit(_piece_series)
+	if not _applying_prefs:
+		prefs_changed.emit()
+
+
+func _toggle_quality() -> void:
+	var idx := Arena.QUALITY_MODES.find(_piece_quality)
+	set_quality(String(Arena.QUALITY_MODES[(idx + 1) % Arena.QUALITY_MODES.size()]))
+	quality_changed.emit(_piece_quality)
 	if not _applying_prefs:
 		prefs_changed.emit()
 
@@ -1274,17 +1369,101 @@ func _build_toast() -> void:
 	_toast.add_theme_stylebox_override("panel", _flat(Color(0.04, 0.055, 0.095, 0.94), 20, GOLD, 3))
 	_toast.custom_minimum_size = Vector2(420, 0)
 	_toast.modulate.a = 0.0
+	# 播报只是装饰层：透明时也不能拦截点击，否则顶部居中的 420×~84 矩形会吃掉骰子点击
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(_toast)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 2)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast.add_child(vb)
 	_toast_title = _label("道具", 30, GOLD)
 	_toast_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_toast_title)
 	_toast_desc = _label("", 14, Color(0.9, 0.94, 1.0, 0.85))
 	_toast_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_toast_desc)
+
+
+## 退出/重开二次确认框：Esc、安卓返回与菜单按钮都走到这里
+func _build_confirm() -> void:
+	_confirm_overlay = Control.new()
+	_confirm_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_confirm_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirm_overlay.visible = false
+	_root.add_child(_confirm_overlay)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.015, 0.03, 0.66)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirm_overlay.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_confirm_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _flat(Color(0.035, 0.05, 0.085, 0.97), 20, GOLD, 2))
+	card.custom_minimum_size = Vector2(440, 0)
+	center.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	card.add_child(vb)
+
+	_confirm_title = _label("确认", 20, GOLD)
+	_confirm_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_confirm_title)
+
+	var desc_h := CenterContainer.new()
+	desc_h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(desc_h)
+	_confirm_desc = _label("", 13, Color(0.9, 0.94, 1.0, 0.82))
+	_confirm_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_confirm_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm_desc.custom_minimum_size = Vector2(380, 0)
+	_confirm_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc_h.add_child(_confirm_desc)
+
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 14)
+	vb.add_child(hb)
+
+	var cancel := _btn("继续对局", Vector2(160, 42), 15)
+	cancel.pressed.connect(hide_confirm)
+	hb.add_child(cancel)
+
+	var ok := _btn("确认", Vector2(160, 42), 15)
+	ok.add_theme_stylebox_override("normal", _btn_style(Color(0.34, 0.10, 0.10, 0.94), Color(1, 1, 1, 0.18)))
+	ok.add_theme_stylebox_override("hover", _btn_style(Color(0.46, 0.14, 0.14, 0.98), GOLD))
+	ok.pressed.connect(func():
+		var act := _confirm_action_id
+		hide_confirm()
+		confirm_action.emit(act))
+	hb.add_child(ok)
+
+
+func show_confirm(title: String, desc: String, action: String) -> void:
+	if _confirm_overlay == null:
+		return
+	_confirm_action_id = action
+	_confirm_title.text = title
+	_confirm_desc.text = desc
+	_confirm_overlay.visible = true
+
+
+func hide_confirm() -> void:
+	if _confirm_overlay != null:
+		_confirm_overlay.visible = false
+
+
+func is_confirm_open() -> bool:
+	return _confirm_overlay != null and _confirm_overlay.visible
 
 
 ## 道具施放条：顶部居中、队伍状态栏下方，左侧队伍色块 + 施法者，右侧目标，第二行结果
@@ -1336,6 +1515,129 @@ func _build_cast_bar() -> void:
 	_cast_effect = _label("", 13, GOLD)
 	_cast_effect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_cast_effect)
+
+
+## 左下职业技能条：职业 · 主动技能 + 被动说明，客机同样可见可点（只发 intent）
+## 抽屉式：默认展开，可点左侧把手收起；收起后整体滑出屏幕，不挡棋盘
+func _build_skill() -> void:
+	_skill_panel = PanelContainer.new()
+	_skill_panel.anchor_top = 1.0
+	_skill_panel.anchor_bottom = 1.0
+	_skill_panel.offset_left = SKILL_LEFT + _safe.x
+	_skill_panel.offset_right = SKILL_LEFT + SKILL_W + _safe.x
+	_skill_panel.offset_top = SKILL_BOTTOM - SKILL_H
+	_skill_panel.offset_bottom = SKILL_BOTTOM
+	# 只圆右侧两角：左侧贴屏幕边，像从边上拉出来的抽屉
+	var ps := _flat(Color(0.035, 0.05, 0.085, 0.86), 14, GOLD, 1)
+	ps.corner_radius_top_left = 4
+	ps.corner_radius_bottom_left = 4
+	_skill_panel.add_theme_stylebox_override("panel", ps)
+	_root.add_child(_skill_panel)
+	_game_nodes.append(_skill_panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	_skill_panel.add_child(vb)
+
+	_skill_btn = Button.new()
+	_skill_btn.flat = true
+	_skill_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_skill_btn.add_theme_font_size_override("font_size", 16)
+	_skill_btn.add_theme_color_override("font_color", GOLD)
+	_skill_btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	_skill_btn.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))
+	_skill_btn.add_theme_stylebox_override("normal", _flat(Color(0, 0, 0, 0), 10))
+	_skill_btn.add_theme_stylebox_override("hover", _flat(Color(1, 1, 1, 0.08), 10))
+	_skill_btn.add_theme_stylebox_override("pressed", _flat(Color(1, 1, 1, 0.16), 10))
+	_skill_btn.add_theme_stylebox_override("disabled", _flat(Color(0, 0, 0, 0), 10))
+	_skill_btn.pressed.connect(func(): skill_pressed.emit())
+	vb.add_child(_skill_btn)
+
+	_skill_sub = _label("", 11, Color(1, 1, 1, 0.55))
+	_skill_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(_skill_sub)
+
+	# 抽屉把手：始终贴在左边缘，收起后靠它拉出来
+	_skill_handle = Button.new()
+	_skill_handle.anchor_top = 1.0
+	_skill_handle.anchor_bottom = 1.0
+	_skill_handle.offset_left = 0.0 + _safe.x
+	_skill_handle.offset_right = 30.0 + _safe.x
+	_skill_handle.offset_top = SKILL_BOTTOM - SKILL_H + 5.0
+	_skill_handle.offset_bottom = SKILL_BOTTOM - 5.0
+	_skill_handle.focus_mode = Control.FOCUS_NONE
+	_skill_handle.add_theme_font_size_override("font_size", 12)
+	var hs := _btn_style(Color(0.05, 0.072, 0.115, 0.92), Color(GOLD.r, GOLD.g, GOLD.b, 0.55), 9)
+	hs.corner_radius_top_left = 0
+	hs.corner_radius_bottom_left = 0
+	hs.content_margin_left = 2
+	hs.content_margin_right = 2
+	_skill_handle.add_theme_stylebox_override("normal", hs)
+	_skill_handle.add_theme_stylebox_override("hover", _btn_style(Color(0.1, 0.085, 0.05, 0.95), GOLD, 9))
+	_skill_handle.add_theme_stylebox_override("pressed", _btn_style(Color(0.14, 0.11, 0.06, 0.98), GOLD, 9))
+	_skill_handle.add_theme_color_override("font_color", Color("ffe6b8"))
+	_skill_handle.pressed.connect(_toggle_skill_drawer)
+	_root.add_child(_skill_handle)
+	_game_nodes.append(_skill_handle)
+
+	_apply_skill_position(false)
+
+
+func _skill_open_offsets() -> Vector2:
+	return Vector2(SKILL_LEFT + _safe.x, SKILL_LEFT + SKILL_W + _safe.x)
+
+
+func _apply_skill_position(animate: bool) -> void:
+	if _skill_panel == null:
+		return
+	var o := _skill_open_offsets()
+	var target_left := o.x
+	var target_right := o.y
+	if not _skill_open:
+		# 收起：整体推到屏幕左侧外面，只在左边留一个把手
+		target_left = -SKILL_W - 8.0 + _safe.x
+		target_right = -8.0 + _safe.x
+	if _skill_tween and _skill_tween.is_valid():
+		_skill_tween.kill()
+	if animate:
+		_skill_tween = create_tween()
+		_skill_tween.set_parallel(true)
+		_skill_tween.tween_property(_skill_panel, "offset_left", target_left, 0.26) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_skill_tween.tween_property(_skill_panel, "offset_right", target_right, 0.26) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	else:
+		_skill_panel.offset_left = target_left
+		_skill_panel.offset_right = target_right
+	if _skill_handle:
+		_skill_handle.text = ("◀\n技" if _skill_open else "▶\n技")
+
+
+func _toggle_skill_drawer() -> void:
+	set_skill_open(not _skill_open)
+
+
+func set_skill_open(open: bool, animate := true) -> void:
+	_skill_open = open
+	_apply_skill_position(animate)
+
+
+func set_skill(role: String, name: String, color: Color, enabled: bool, used: bool,
+		desc: String, passive: String, passive_desc: String) -> void:
+	if _skill_btn == null:
+		return
+	var state := "已发动" if used else ("可用" if enabled else "待机")
+	_skill_btn.text = "【%s】%s · %s" % [role, name, state]
+	_skill_btn.disabled = not enabled
+	_skill_btn.add_theme_color_override("font_color", color if enabled else Color(1, 1, 1, 0.42))
+	_skill_sub.text = "%s：%s" % [passive, passive_desc]
+	_skill_sub.tooltip_text = "%s\n被动 · %s：%s" % [desc, passive, passive_desc]
+	# 技能发动后自动收起抽屉；下一回合重置后自动展开
+	if used and not _skill_used_shown:
+		set_skill_open(false)
+	elif not used and _skill_used_shown:
+		set_skill_open(true)
+	_skill_used_shown = used
 
 
 func _build_event() -> void:
@@ -1770,7 +2072,7 @@ func _build_start() -> void:
 		_board_buttons.append(bs)
 
 	var scene: VBoxContainer = _start_tab_panels[1]
-	scene.add_child(_label("棋盘场景（8 个独立场景 · 地形与光照各不相同）", 13, DIM))
+	scene.add_child(_label("棋盘场景（14 个独立场景 · 地形与光照各不相同）", 13, DIM))
 	var theme_row := GridContainer.new()
 	theme_row.columns = 4
 	theme_row.add_theme_constant_override("h_separation", 8)
@@ -1785,7 +2087,7 @@ func _build_start() -> void:
 		_start_theme_buttons.append(b3)
 
 	var chars: VBoxContainer = _start_tab_panels[2]
-	chars.add_child(_label("棋子角色（先选队伍，再点角色）", 13, DIM))
+	chars.add_child(_label("棋子角色（先选队伍，再选系列与角色；右侧拖动可旋转预览）", 13, DIM))
 	var team_row := HBoxContainer.new()
 	team_row.add_theme_constant_override("separation", 8)
 	chars.add_child(team_row)
@@ -1797,18 +2099,72 @@ func _build_start() -> void:
 		team_row.add_child(tb)
 		_char_team_buttons.append(tb)
 
-	var char_grid := GridContainer.new()
-	char_grid.columns = 4
-	char_grid.add_theme_constant_override("h_separation", 8)
-	char_grid.add_theme_constant_override("v_separation", 6)
-	chars.add_child(char_grid)
-	for i in 8:
-		var cb := _btn(CHAR_NAMES[i], Vector2(0, 42), 14)
-		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var ci := i
-		cb.pressed.connect(func(): _select_char(ci))
-		char_grid.add_child(cb)
-		_char_buttons.append(cb)
+	# 系列页签：国风十二侠 / 黏土十二职业，一页十二个
+	var series_row := HBoxContainer.new()
+	series_row.add_theme_constant_override("separation", 8)
+	chars.add_child(series_row)
+	_char_series_buttons.clear()
+	for pair in CHAR_TABS:
+		var sb := _btn(String(pair[1]), Vector2(0, 36), 14)
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sid := String(pair[0])
+		sb.pressed.connect(func(): select_char_series(sid))
+		series_row.add_child(sb)
+		_char_series_buttons.append(sb)
+
+	var char_body := HBoxContainer.new()
+	char_body.add_theme_constant_override("separation", 12)
+	chars.add_child(char_body)
+	var char_left := VBoxContainer.new()
+	char_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	char_left.add_theme_constant_override("separation", 6)
+	char_body.add_child(char_left)
+
+	_char_grid = GridContainer.new()
+	_char_grid.columns = 4
+	_char_grid.add_theme_constant_override("h_separation", 8)
+	_char_grid.add_theme_constant_override("v_separation", 5)
+	char_left.add_child(_char_grid)
+	_char_sel_label = _label("", 11, Color(1, 1, 1, 0.55))
+	_char_sel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	char_left.add_child(_char_sel_label)
+
+	# 右侧常驻预览：实时 3D，支持拖动旋转
+	var preview := PanelContainer.new()
+	preview.custom_minimum_size = Vector2(236, 288)
+	preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	preview.add_theme_stylebox_override("panel",
+		_flat(Color(0.02, 0.03, 0.055, 0.8), 14, Color(1, 1, 1, 0.1)))
+	char_body.add_child(preview)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 4)
+	preview.add_child(pv)
+	# 用 TextureRect 显示 SubViewport：容器不拦截输入，拖动旋转一定生效
+	_preview_viewport = SubViewport.new()
+	# 2 倍超采样再缩回卡片尺寸：黑金袍的金线、道袍衣纹在 212px 卡片上才不糊
+	_preview_viewport.size = Vector2i(424, 412)
+	_preview_viewport.own_world_3d = true
+	# 只在角色页可见时渲染，避免对局中持续占用 GPU
+	_preview_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	pv.add_child(_preview_viewport)
+	var shot := TextureRect.new()
+	shot.custom_minimum_size = Vector2(212, 206)
+	shot.texture = _preview_viewport.get_texture()
+	shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shot.stretch_mode = TextureRect.STRETCH_SCALE
+	shot.mouse_filter = Control.MOUSE_FILTER_PASS
+	shot.gui_input.connect(_on_preview_gui_input)
+	pv.add_child(shot)
+	_build_preview_stage()
+	_preview_name = _label("", 14, GOLD)
+	_preview_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(_preview_name)
+	var ph := _label("拖动旋转查看正面", 10, Color(1, 1, 1, 0.4))
+	ph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(ph)
+
+	_fill_char_buttons()
+	_show_preview(int(_char_styles[0]))
 
 	vb.add_child(_spacer(4))
 	var go := _btn("开 始 对 局", Vector2(0, 58), 24)
@@ -2054,6 +2410,9 @@ func _build_settings() -> void:
 	_s_music_button = _btn("主题音乐：开", Vector2(0, 48), 16)
 	_s_music_button.pressed.connect(_toggle_music)
 	play.add_child(_s_music_button)
+	_s_voice_button = _btn("语音：普通话", Vector2(0, 48), 16)
+	_s_voice_button.pressed.connect(_toggle_voice_lang)
+	play.add_child(_s_voice_button)
 	_s_pick_button = _btn("走子列表：开", Vector2(0, 48), 16)
 	_s_pick_button.pressed.connect(_toggle_pick_visible)
 	play.add_child(_s_pick_button)
@@ -2089,6 +2448,16 @@ func _build_settings() -> void:
 	rule.add_child(help_tip)
 
 	var look: VBoxContainer = bodies[2]
+	_s_series_button = _btn("棋子系列：国风", Vector2(0, 48), 16)
+	_s_series_button.pressed.connect(_toggle_piece_series)
+	look.add_child(_s_series_button)
+	_s_quality_button = _btn("画质：自动", Vector2(0, 48), 16)
+	_s_quality_button.pressed.connect(_toggle_quality)
+	look.add_child(_s_quality_button)
+	_s_quality_tip = _label("", 11, Color(1, 1, 1, 0.4))
+	_s_quality_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	look.add_child(_s_quality_tip)
+	look.add_child(_spacer(4))
 	look.add_child(_label("默认棋盘主题", 13, DIM))
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -2160,6 +2529,17 @@ func _select_start_tab(idx: int) -> void:
 		b.add_theme_color_override("font_hover_color", GOLD if on else Color.WHITE)
 	for i in _start_tab_panels.size():
 		(_start_tab_panels[i] as Control).visible = i == idx
+	_sync_preview_active()
+
+
+## 角色预览只在「开始页可见 + 角色页」时渲染
+func _sync_preview_active() -> void:
+	if _preview_viewport == null:
+		return
+	var on := _start_overlay != null and _start_overlay.visible \
+		and _start_tab_panels.size() > 2 and (_start_tab_panels[2] as Control).visible
+	_preview_viewport.render_target_update_mode = \
+		SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 
 
 func _build_lan() -> void:
@@ -2343,15 +2723,58 @@ func _select_board_size(i: int) -> void:
 func _select_char_team(t: int) -> void:
 	_char_team = clampi(t, 0, 3)
 	_paint_char_ui()
+	_show_preview(int(_char_styles[_char_team]))
+
+
+## 切换系列页签：一页十二个，默认国风
+func select_char_series(series: String) -> void:
+	_char_series = "clay" if series == "clay" else "guofeng"
+	_fill_char_buttons()
+	_show_preview(int(_char_styles[_char_team]))
+	_paint_char_ui()
+
+
+## 截图调试入口：直接选中第 style 个角色（0-23）；不写本地设定
+func select_char_style(style: int) -> void:
+	var keep := _applying_prefs
+	_applying_prefs = true
+	_select_char(clampi(style, 0, Arena.PIECE_STYLE_COUNT - 1))
+	_applying_prefs = keep
+
+
+func _fill_char_buttons() -> void:
+	if _char_grid == null:
+		return
+	for ch in _char_grid.get_children():
+		_char_grid.remove_child(ch)
+		ch.queue_free()
+	_char_buttons.clear()
+	var base := 12 if _char_series == "clay" else 0
+	for i in 12:
+		var ci := base + i
+		var cb := _btn(Arena.style_name(ci), Vector2(0, 42), 14)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# 按下即预览：点按与长按都走同一入口
+		cb.button_down.connect(func(): _select_char(ci))
+		_char_grid.add_child(cb)
+		_char_buttons.append(cb)
+	_paint_char_ui()
 
 
 func _select_char(style: int) -> void:
-	_char_styles[_char_team] = clampi(style, 0, CHAR_NAMES.size() - 1)
-	var b: Button = _char_buttons[style]
-	b.pivot_offset = b.size * 0.5
-	b.scale = Vector2(1.18, 1.18)
-	var tw := create_tween()
-	tw.tween_property(b, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var idx := clampi(style, 0, Arena.PIECE_STYLE_COUNT - 1)
+	_char_styles[_char_team] = idx
+	if Arena.style_series(idx) != _char_series:
+		_char_series = Arena.style_series(idx)
+		_fill_char_buttons()
+	var local := Arena.style_class(idx)
+	if local < _char_buttons.size():
+		var b: Button = _char_buttons[local]
+		b.pivot_offset = b.size * 0.5
+		b.scale = Vector2(1.18, 1.18)
+		var tw := create_tween()
+		tw.tween_property(b, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_show_preview(idx)
 	_paint_char_ui()
 	if not _applying_prefs:
 		prefs_changed.emit()
@@ -2366,15 +2789,150 @@ func _paint_char_ui() -> void:
 		else:
 			tb.add_theme_stylebox_override("normal", _btn_style(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.1)))
 			tb.add_theme_color_override("font_color", TEXT)
-	var active: int = _char_styles[_char_team]
+	# 系列页签高亮
+	for i in _char_series_buttons.size():
+		var sb: Button = _char_series_buttons[i]
+		var on := (i == 1) == (_char_series == "clay")
+		sb.add_theme_stylebox_override("normal",
+			_btn_style(Color(0.94, 0.8, 0.54, 0.22) if on else Color(1, 1, 1, 0.06),
+				GOLD if on else Color(1, 1, 1, 0.1)))
+		sb.add_theme_color_override("font_color", GOLD if on else TEXT)
+	# 角色卡片高亮（只在当前页匹配）
+	var active: int = int(_char_styles[_char_team])
+	var local_active := Arena.style_class(active)
+	var same_tab := Arena.style_series(active) == _char_series
 	for i in _char_buttons.size():
 		var b: Button = _char_buttons[i]
-		if i == active:
+		if same_tab and i == local_active:
 			b.add_theme_stylebox_override("normal", _btn_style(Color(0.55, 0.42, 0.22, 0.75), Color("ffe0a0")))
 			b.add_theme_color_override("font_color", Color("fff2d0"))
 		else:
 			b.add_theme_stylebox_override("normal", _btn_style(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.09)))
 			b.add_theme_color_override("font_color", Color(0.85, 0.89, 0.96, 0.85))
+	# 四队当前选择摘要（跨页也能看清谁选了哪件）
+	if _char_sel_label != null:
+		var parts: Array = []
+		for t in mini(_char_styles.size(), 4):
+			parts.append("%s：%s" % [["红", "蓝", "绿", "黄"][t], Arena.style_name(int(_char_styles[t]))])
+		_char_sel_label.text = "　".join(parts)
+
+
+# ---------------------------------------------------------------- 角色预览
+
+func _build_preview_stage() -> void:
+	_preview_stage = Node3D.new()
+	_preview_viewport.add_child(_preview_stage)
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("10141c")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("dfe6f2")
+	env.ambient_light_energy = 0.85
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	# 预览曝光：与出图管线的 soft 平光同档，避免深色件（帝王）在卡片里发黑
+	env.tonemap_exposure = 1.0
+	we.environment = env
+	_preview_stage.add_child(we)
+	var key := DirectionalLight3D.new()
+	# 光从相机侧打（+Z 方向）：模型正面朝 +Z，正脸才不会落进阴影
+	key.rotation_degrees = Vector3(-34, 8, 0)
+	key.light_color = Color("fffaf0")
+	key.light_energy = 1.15
+	key.shadow_enabled = false
+	_preview_stage.add_child(key)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-1.4, 1.6, 2.6)
+	fill.light_color = Color("cfe0ff")
+	fill.light_energy = 0.40
+	fill.omni_range = 9.0
+	_preview_stage.add_child(fill)
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	cam.near = 0.05
+	_preview_stage.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 0.78, 2.45), Vector3(0, 0.6, 0), Vector3.UP)
+
+
+func _show_preview(style: int) -> void:
+	if _preview_stage == null:
+		return
+	if _preview_model != null and is_instance_valid(_preview_model):
+		_preview_model.queue_free()
+	_preview_model = null
+	_preview_stage.rotation.y = 0.0
+	var slug := Arena.slug_of_style(style)
+	var path := Arena.default_piece_asset_path(slug)
+	var ps: PackedScene = load(path) as PackedScene if path != "" else null
+	if ps != null:
+		var model: Node3D = ps.instantiate()
+		_preview_stage.add_child(model)
+		var box := _preview_aabb(model)
+		var h := maxf(box.size.y, 0.001)
+		# 个子矮的国风棋子按 85% 画面高放大，保证正脸和配色看得清
+		var s := 0.85 / h
+		var c := box.get_center()
+		model.scale = Vector3(s, s, s)
+		model.position = Vector3(-c.x * s, -box.position.y * s, -c.z * s)
+		_apply_preview_material(model, slug)
+		_preview_model = model
+	if _preview_name != null:
+		# 标题已带系列前缀，名字里的系列后缀只用于列表区分，这里去掉避免重复
+		var nm := Arena.style_name(style).replace("（国风）", "").replace("（黏土）", "")
+		_preview_name.text = "%s · %s" % [
+			"黏土" if Arena.style_series(style) == "clay" else "国风", nm]
+
+
+func _preview_aabb(root: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			var mi := n as MeshInstance3D
+			var box: AABB = mi.global_transform * mi.mesh.get_aabb()
+			box = root.global_transform.affine_inverse() * box
+			out = box if first else out.merge(box)
+			first = false
+	return out
+
+
+## 与对局内一致的受光 PBR：albedo 贴图 + 浅色职业同一档压暗
+func _apply_preview_material(root: Node3D, slug: String) -> void:
+	var albedo: Texture2D = Arena.piece_albedo_texture(slug)
+	if albedo == null:
+		return
+	var gain := Arena.piece_gain(slug)
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			var mat := StandardMaterial3D.new()
+			mat.albedo_texture = albedo
+			mat.albedo_color = Color(gain, gain, gain)
+			mat.metallic = 0.0
+			mat.roughness = 0.87
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mi.material_override = mat
+
+
+func _on_preview_gui_input(event: InputEvent) -> void:
+	if _preview_stage == null:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_preview_drag = event.pressed
+	elif event is InputEventMouseMotion and _preview_drag:
+		_preview_stage.rotation.y -= event.relative.x * 0.012
+	elif event is InputEventScreenTouch:
+		_preview_drag = event.pressed
+	elif event is InputEventScreenDrag:
+		_preview_stage.rotation.y -= event.relative.x * 0.012
 
 
 func _paint_choice(buttons: Array, active: int) -> void:
@@ -2397,6 +2955,7 @@ func _start_clicked() -> void:
 
 func _hide_pages() -> void:
 	_start_overlay.visible = false
+	_sync_preview_active()
 	_home_overlay.visible = false
 	_load_overlay.visible = false
 	_save_overlay.visible = false
@@ -2449,6 +3008,8 @@ func show_start() -> void:
 	hide_win()
 	hide_pick()
 	hide_roulette()
+	# 重新进入创建页时恢复预览渲染（在角色页时）
+	_sync_preview_active()
 
 
 func show_load(records: Array) -> void:
@@ -2694,12 +3255,12 @@ func _build_help() -> void:
 		"固定地形 · 补给宝箱：常驻 2 个，踩中直接开箱抽一张道具；卡槽已满则空手而归。",
 		"固定地形 · 尖刺陷阱：常驻 2 个，踩中后退 2 格并被破盾（最多退到第 1 格）。",
 		"主题天灾：踩中「未知事件」空投点后由事件轮盘抽出（雷暴、龙卷风、洪水、沙尘暴、流星雨、极光等），与场景冲突的天灾不会进入该主题的轮盘。",
-		"天罚：事件轮盘里的「上帝之手」「如来神掌」会随机击毙一枚已出基地的棋子回基地；触发事件的队伍被选中概率为 50%，命中本队时触发棋子独占 60%。天罚无视护盾，不触发吃棋对决。",
-		"场景规则可以在「设置 → 场景规则」整体关闭；关闭后 8 套地图只保留外观。",
+		"天罚：事件轮盘里的「上帝之手」「如来神掌」「万佛朝宗」「降龙有悔」会随机击毙一枚已出基地的棋子回基地；触发事件的队伍被选中概率为 50%，命中本队时触发棋子独占 60%。天罚无视护盾，不触发吃棋对决。",
+		"场景规则可以在「设置 → 场景规则」整体关闭；关闭后各套地图只保留外观。",
 	]:
 		_help_line(box, line)
 
-	_help_section(box, "八张地图的特殊规则")
+	_help_section(box, "各张地图的特殊规则")
 	for i in THEME_NAMES.size():
 		_help_line(box, "%s：%s" % [THEME_NAMES[i], HELP_THEME_RULES[i]])
 
@@ -2718,7 +3279,7 @@ func _build_help() -> void:
 		var info: Array = ITEM_INFO[id]
 		_help_line(box, "%s：%s" % [info[0], HELP_ITEM_DESC.get(id, info[1])])
 
-	_help_section(box, "命运事件 · 16 种")
+	_help_section(box, "命运事件 · 29 种")
 	_help_line(box, "踩中命运格后，由当前回合玩家转动由 8 个选项组成的轮盘，结果不能跳过；联机由房主抽取结果并同步两端演出。")
 	for e in HELP_EVENTS:
 		_help_line(box, "%s：%s" % [e[0], e[1]])
@@ -3039,6 +3600,43 @@ func set_music(on: bool) -> void:
 		_s_music_button.text = _music_button.text
 
 
+func set_voice_lang(lang: String) -> void:
+	_voice_lang = "yue" if lang == "yue" else "zh"
+	var text := "语音：粤语" if _voice_lang == "yue" else "语音：普通话"
+	if _voice_button != null:
+		_voice_button.text = text
+	if _s_voice_button != null:
+		_s_voice_button.text = text
+
+
+func set_piece_series(series: String) -> void:
+	_piece_series = "clay" if series == "clay" else "guofeng"
+	var text := "棋子系列：黏土Q版" if _piece_series == "clay" else "棋子系列：国风"
+	if _s_series_button != null:
+		_s_series_button.text = text
+
+
+## 画质档位：auto 自动 / hd 高清 2048 / std 标准 1024
+func set_quality(mode: String) -> void:
+	_piece_quality = mode if Arena.QUALITY_MODES.has(mode) else Arena.QUALITY_AUTO
+	var text := "画质：自动"
+	if _piece_quality == Arena.QUALITY_HD:
+		text = "画质：高清 2048"
+	elif _piece_quality == Arena.QUALITY_STD:
+		text = "画质：标准 1024"
+	if _s_quality_button != null:
+		_s_quality_button.text = text
+	if _s_quality_tip != null:
+		_s_quality_tip.text = "角色贴图按档位在运行时缩放，当前上限 %d；自动档按设备可用内存选择" \
+			% Arena.resolve_quality(_piece_quality)
+
+
+## 外部改完画质后重贴选择界面预览
+func refresh_preview() -> void:
+	if _preview_stage != null:
+		_show_preview(int(_char_styles[_char_team]))
+
+
 ## 当前所有可持久化的设定
 func prefs() -> Dictionary:
 	return {
@@ -3047,8 +3645,13 @@ func prefs() -> Dictionary:
 		"theme": _theme_id,
 		"cells": _board_cells,
 		"styles": _char_styles.duplicate(),
+		# 标记本存档已按 24 角色写入，读取时不做旧版系列迁移
+		"char_layout": 24,
 		"sound": _sound_on,
 		"music": _music_on,
+		"voice_lang": _voice_lang,
+		"piece_series": _piece_series,
+		"quality": _piece_quality,
 		"pick_visible": _pick_visible,
 		"items_open": _items_open,
 		"duel": _duel_on,
@@ -3073,15 +3676,31 @@ func apply_prefs(p: Dictionary) -> void:
 		_select_board_size(BOARD_SIZES.find(int(p["cells"])) if BOARD_SIZES.has(int(p["cells"])) else 0)
 	if p.has("styles"):
 		var st: Array = p["styles"]
+		# 旧存档只有 0-11 的职业下标，系列另存在 piece_series；新存档写入 char_layout 后不再迁移
+		var legacy_clay := int(p.get("char_layout", 0)) < 24 \
+			and String(p.get("piece_series", "guofeng")) == "clay"
 		for t in mini(st.size(), 4):
-			_char_styles[t] = clampi(int(st[t]), 0, CHAR_NAMES.size() - 1)
+			var v := clampi(int(st[t]), 0, Arena.PIECE_STYLE_COUNT - 1)
+			if legacy_clay and v < 12:
+				v += 12
+			_char_styles[t] = v
 		_paint_char_ui()
+		_show_preview(int(_char_styles[_char_team]))
 	if p.has("sound"):
 		set_sound(bool(p["sound"]))
 		sound_toggled.emit(_sound_on)
 	if p.has("music"):
 		set_music(bool(p["music"]))
 		music_toggled.emit(_music_on)
+	if p.has("voice_lang"):
+		set_voice_lang(String(p["voice_lang"]))
+		voice_lang_changed.emit(_voice_lang)
+	if p.has("piece_series"):
+		set_piece_series(String(p["piece_series"]))
+		piece_series_changed.emit(_piece_series)
+	if p.has("quality"):
+		set_quality(String(p["quality"]))
+		quality_changed.emit(_piece_quality)
 	if p.has("pick_visible"):
 		_pick_visible = bool(p["pick_visible"])
 		_pick_toggle.text = "走子列表：开" if _pick_visible else "走子列表：关"
@@ -3358,6 +3977,7 @@ class VictoryRays extends Control:
 
 func set_start_visible(v: bool) -> void:
 	_start_overlay.visible = v
+	_sync_preview_active()
 
 
 ## 轮盘绘制：八等分扇区 + 中心轴 + 金色外环（不依赖任何贴图）

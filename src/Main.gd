@@ -41,7 +41,7 @@ const ITEM_COLORS := {
 ## 共同道具池 + 每个主题的独占道具
 const ITEM_POOL := [
 	"boost", "shield", "warp", "snipe", "swap", "freeze", "double", "teleport",
-	"vortex", "steal", "bomb", "gale",
+	"vortex", "steal", "bomb",
 ]
 const THEME_ITEM := {
 	"dusk": "moonstep", "frost": "frostlock", "ember": "inferno",
@@ -55,6 +55,14 @@ const EVENT_TITLES := {
 	"ambush": "伏 击", "goldrain": "金 雨", "earthquake": "地 震", "curse": "诅 咒",
 	"jadeserpent": "翠 蛇 缠 绕", "voidrift": "虚 空 裂 隙",
 	"god_hand": "上 帝 之 手", "buddha_palm": "如 来 神 掌",
+	"wanfo_chao": "万 佛 朝 宗", "xianglong_youhui": "降 龙 有 悔",
+	"lotus_drift": "荷 风 送 香", "dragon_roar": "龙 吟 九 霄",
+	"rain_lantern": "雨 打 灯 笼", "neon_surge": "霓 虹 脉 冲",
+	"tide_call": "潮 汐 召 唤", "basalt_echo": "玄 武 回 响",
+	"sakura_drift": "樱 吹 雪", "firefly_guide": "萤 火 引 路", "mill_gale": "风 车 疾 风",
+	"turn_about": "斗 转 星 移", "horse_back": "回 马 枪",
+	"magnet_spin": "磁 极 倒 转", "time_reverse": "时 光 倒 流",
+	"vine_bind": "盘 根 定 身", "chrono_lock": "时 之 枷 锁",
 }
 const EVENT_COLORS := {
 	"treasure": Color("ffd166"), "meteor": Color("ff6a3c"), "tailwind": Color("7cf0a8"),
@@ -64,6 +72,14 @@ const EVENT_COLORS := {
 	"ambush": Color("ff7a92"), "goldrain": Color("ffd166"), "earthquake": Color("c9a06a"),
 	"curse": Color("b98cff"), "jadeserpent": Color("8ff0c0"), "voidrift": Color("c8b8ff"),
 	"god_hand": Color("f0ecff"), "buddha_palm": Color("ffd166"),
+	"wanfo_chao": Color("ffcf6b"), "xianglong_youhui": Color("ff9a4a"),
+	"lotus_drift": Color("9fe0b8"), "dragon_roar": Color("ffd166"),
+	"rain_lantern": Color("ffb066"), "neon_surge": Color("66e0ff"),
+	"tide_call": Color("7fd8d0"), "basalt_echo": Color("b8c8d8"),
+	"sakura_drift": Color("ff9ec4"), "firefly_guide": Color("bff0a0"), "mill_gale": Color("ffe066"),
+	"turn_about": Color("ffe07a"), "horse_back": Color("ff9a6a"),
+	"magnet_spin": Color("8fd0ff"), "time_reverse": Color("c9b8ff"),
+	"vine_bind": Color("7fe0a8"), "chrono_lock": Color("a8c8ff"),
 }
 const EVENT_SYMBOLS := {
 	"treasure": "宝", "meteor": "陨", "tailwind": "风", "trap": "陷",
@@ -72,20 +88,45 @@ const EVENT_SYMBOLS := {
 	"ambush": "伏", "goldrain": "金", "earthquake": "震", "curse": "咒",
 	"jadeserpent": "蛇", "voidrift": "裂",
 	"god_hand": "神", "buddha_palm": "佛",
+	"wanfo_chao": "梵", "xianglong_youhui": "龙",
+	"lotus_drift": "荷", "dragon_roar": "龙", "rain_lantern": "灯",
+	"neon_surge": "霓", "tide_call": "潮", "basalt_echo": "玄",
+	"sakura_drift": "樱", "firefly_guide": "萤", "mill_gale": "风",
+	"turn_about": "转", "horse_back": "回",
+	"magnet_spin": "磁", "time_reverse": "溯",
+	"vine_bind": "缚", "chrono_lock": "锁",
 }
 const EVENT_POOL := [
 	"treasure", "meteor", "tailwind", "trap", "portal", "chaos", "bless",
-	"ambush", "goldrain", "earthquake", "curse",
+	"ambush", "earthquake", "curse",
+	# 转向类：触发方靠转身/倒退扭转局势
+	"turn_about", "horse_back", "magnet_spin", "time_reverse",
+	# 定身类：中式盘根 / 西式时之枷锁
+	"vine_bind", "chrono_lock",
 ]
 ## 每个主题额外加入的独占事件
 const THEME_EVENT := {
 	"dusk": "starlight", "frost": "blizzard", "ember": "eruption",
 	"jade": "jadeserpent", "void": "voidrift", "cozy": "goldrain",
+	"suzhou": "lotus_drift", "taihe": "dragon_roar", "pingyao": "rain_lantern",
+	"lujiazui": "neon_surge", "venice": "tide_call", "iceland": "basalt_echo",
+	"sakura": "sakura_drift", "camp": "firefly_guide", "windmill": "mill_gale",
 }
+## 天罚事件：全局进入事件轮盘，不属于任何主题独占（因此不写进 THEME_EVENT）
+const SMITE_EVENTS := ["god_hand", "buddha_palm", "wanfo_chao", "xianglong_youhui"]
 const THEME_LABELS := {
 	"dusk": "暮色浮岛", "frost": "霜封冰湖", "ember": "熔火裂谷",
 	"jade": "翠玉雨林", "void": "虚空星海", "cozy": "晴日牧野",
 	"dune": "沙海神庙", "clock": "齿轮高塔",
+	"suzhou": "拙政园·曲廊",
+	"taihe": "太和殿·金砖广场",
+	"pingyao": "平遥古城·雨街",
+	"lujiazui": "陆家嘴·滨江夜色",
+	"venice": "威尼斯·晨运河",
+	"iceland": "冰岛·黑沙滩",
+	"sakura": "樱花小镇",
+	"camp": "星辉营地",
+	"windmill": "风车麦田",
 }
 
 ## 空投类型：道具 / 未知事件 / 弹簧陷阱
@@ -124,6 +165,21 @@ const THEME_WEATHER := {
 	"void": ["voidstorm", "meteor", "starlight", "aurora", "tornado", "storm"],
 	"dune": ["sandstorm", "quicksand", "storm", "meteor", "tornado", "starlight"],
 	"clock": ["clockwork", "storm", "tornado", "geyser", "meteor"],
+	"suzhou": ["storm", "tornado", "flood", "geyser", "aurora", "starlight", "meteor"],
+	"taihe": ["storm", "sandstorm", "meteor", "tornado", "starlight", "aurora"],
+	"pingyao": ["storm", "tornado", "flood", "geyser", "aurora", "starlight"],
+	# 滨江夜色：江面狂风、暴雨、流星与城市霓虹共存，不出现沙尘/熔岩
+	"lujiazui": ["storm", "tornado", "flood", "meteor", "starlight", "aurora"],
+	# 晨运河：水城多雾多潮，洪水/热泉/风暴都合理
+	"venice": ["flood", "storm", "geyser", "aurora", "starlight", "tornado", "meteor"],
+	# 黑沙滩：风暴海岸，暴风雪/狂风/极光/地热并存
+	"iceland": ["blizzard", "storm", "tornado", "aurora", "starlight", "meteor", "geyser"],
+	# 樱花小镇：春日晴空，狂风/雷雨/极光/流星与落樱共舞
+	"sakura": ["storm", "tornado", "aurora", "starlight", "meteor", "goldwind"],
+	# 星辉营地：夜空下的林地，星辉/极光/流星/雷雨/热泉
+	"camp": ["starlight", "aurora", "meteor", "storm", "tornado", "geyser"],
+	# 风车麦田：开阔田野，狂风/金风/雷雨/极光/流星
+	"windmill": ["storm", "tornado", "goldwind", "aurora", "starlight", "meteor"],
 }
 
 ## 吃棋小游戏：数据驱动，房主唯一判定
@@ -188,11 +244,23 @@ var winner := -1
 var auto_mode := false
 var shot_path := ""
 var _shot_delay := 0.0
+## 动作关键帧演示：--animdemo=<目录>，配合 --shot=<占位> 进入截图流程
+var _anim_demo_dir := ""
+## 动态动作片：--animclip=1|2|3，配合 --write-movie 录固定帧率视频
+var _anim_clip := 0
+## 朝向探针：--yawprobe=<目录>，24 个资产 × 4 个方向各出一张
+var _yaw_probe_dir := ""
 ## 截图调试：--camzoom=距离:俯角 / --camlook=x:y:z 覆盖默认取景（只影响截图，不改玩法）
 var _shot_cam_custom := false
 var _shot_cam_dist := 0.0
 var _shot_cam_pitch := 0.0
 var _shot_cam_look := Vector3.ZERO
+var _shot_cam_yaw := 0.0
+var _shot_cam_yaw_set := false
+## 真实拖拽验证：--drag-shot=目录，注入右键按下/移动/抬起事件，走玩家 _unhandled_input 路径
+var _drag_shot_dir := ""
+var _drag_yaws: Array = [0.0, 90.0, 180.0, 270.0]
+var _drag_dist := 0.0
 ## 演出镜头：吃棋特写 / 换场景重铸时临时接管取景，结束后回到原来的取景
 var _cine_active := false
 var _cine_t := 0.0
@@ -212,6 +280,15 @@ const THEME_ACCENT := {
 	"cozy": Color("a7d97a"), "dusk": Color("ffb26b"), "frost": Color("a8e6ff"),
 	"ember": Color("ff7a3c"), "jade": Color("8ff0c0"), "void": Color("c8b8ff"),
 	"dune": Color("ffd166"), "clock": Color("e8c070"),
+	"suzhou": Color("9fe0b8"),
+	"taihe": Color("ffd36a"),
+	"pingyao": Color("e8a070"),
+	"lujiazui": Color("66e0ff"),
+	"venice": Color("f0d0a0"),
+	"iceland": Color("b8c8d8"),
+	"sakura": Color("ffa8c8"),
+	"camp": Color("bff0a0"),
+	"windmill": Color("ffe066"),
 }
 ## 场景规则：每套场景一条独有、对双方一致的规则（M 批）
 const THEME_RULE_TEXT := {
@@ -223,6 +300,15 @@ const THEME_RULE_TEXT := {
 	"void": "虚空裂隙：20% 概率再前进 1 格",
 	"dune": "流沙陷足：掷骰点数 -1",
 	"clock": "齿轮咬合：停在 4 的倍数格再前进 1 格",
+	"suzhou": "曲廊回环：停稳在 3 的倍数格再前进 1 格",
+	"taihe": "殿前御道：停稳在 5 的倍数格再前进 1 格",
+	"pingyao": "雨街湿滑：停稳在 6 的倍数格再滑 1 格",
+	"lujiazui": "江潮推送：停稳在 5 的倍数格再前进 2 格",
+	"venice": "运河顺流：停稳在 2 的倍数格再前进 1 格",
+	"iceland": "玄武岩脊：停稳在 7 的倍数格后退 1 格",
+	"sakura": "落樱小径：停稳在 8 的倍数格再前进 2 格",
+	"camp": "篝火庇护：停稳在 6 的倍数格获得护盾",
+	"windmill": "顺风起步：出基地直接落在第 3 格",
 }
 var showcase := false
 var menu_mode := false
@@ -242,6 +328,33 @@ var boost_pending := -1
 var double_team := -1
 var last_dice := 0
 var pending_total := 0
+# ---------------------------------------------------------------- 职业技能状态
+# 只新增「每队整数」字段，全部进存档与局域网快照：
+#   skill_used   每队主动技能已用次数（每局 1 次）
+#   skill_boost  每队下一次掷骰的额外步数（青锋 +2 / 红缨 +3 / 龙吟 +3）
+#   skill_flag   每队位标记：1=跳过落点（龙吟） 4=额外掷骰（天子诏令）
+#   skill_locked 每队本回合禁止移动的棋子下标（九转还魂）
+#   passive_state 每队位标记：1=本轮一次被动已用 2=每局一次被动已用
+var skill_used := [0, 0, 0, 0]
+var skill_boost := [0, 0, 0, 0]
+var skill_flag := [0, 0, 0, 0]
+var skill_locked := [-1, -1, -1, -1]
+var passive_state := [0, 0, 0, 0]
+## 0=掷骰前 1=掷骰后移动前 2=移动后技能窗口
+var turn_stage := 0
+var _skill_window := false
+var _skill_casting := false
+var _selftest_skills := false
+var _skill_shot_dir := ""
+var _mugshot_dir := ""
+var _orient_shot_dir := ""
+var _piece24_dir := ""
+var _audit_dir := ""
+var _calib_dir := ""
+var _calib_theme := ""
+var _cli_glb_swordsman := ""
+const PB_TURN := 1
+const PB_GAME := 2
 var card_mode := ""
 var card_slot := -1
 var card_stage := 0
@@ -264,6 +377,8 @@ var cam_target := Vector3(0, -60, 0)
 var camera: Camera3D
 var dragging := false
 var _touches: Dictionary = {}
+## 触摸与鼠标模拟事件会对同一次点击各派发一次，骰子点击做短节流去重
+var _last_roll_tap_ms := 0
 var _pinch_dist := 0.0
 var _pinch_mid := Vector2.ZERO
 var _using_touch := false
@@ -283,15 +398,28 @@ const SfxScript := preload("res://src/Sfx.gd")
 const SaveStoreScript := preload("res://src/SaveStore.gd")
 const LanScript := preload("res://src/Lan.gd")
 const UpdateFeedScript := preload("res://src/Update.gd")
+const SkillKitScript := preload("res://src/SkillKit.gd")
 var sfx: Node = null
 var _sfx_on := true
 var _music_on := true
+## 战斗语音语言：zh 普通话 / yue 粤语（随设置持久化）
+var voice_lang := "zh"
+## 棋子外观系列：guofeng 国风 / clay 黏土 Q 版
+var piece_series := "guofeng"
+## 画质档位：auto 自动 / hd 高清 2048 / std 标准 1024（随设置持久化）
+var piece_quality := "auto"
 ## 场景规则（M 批）总开关：关闭后所有场景回到纯掷骰走格
 var rules_enabled := true
 ## 玩家名：局域网大厅与房主房间名共用，随设置一起持久化
 var player_name := "骑士"
 var _cli_theme := false
 var _cli_cells := false
+var _cli_series := false
+var _cli_quality := false
+## 截图调试：把所有队伍强制成同一职业样式（-1 表示不覆盖）
+var _cli_style := -1
+## 截图调试：优先从 _staging/pieces 加载督办线候选资产
+var _cli_staging := false
 var _saved_prefs: Dictionary = {}
 var saves: RefCounted = SaveStoreScript.new()
 var net_role := ""          # "" 单机 / "host" 房主 / "guest" 客机
@@ -300,6 +428,14 @@ var _restoring := false
 var _debug_page := ""       # 截图调试：--page=start|load|settings|lan
 var _debug_settings_tab := -1
 var _debug_start_tab := -1
+var _debug_char_tab := ""    # 截图调试：--char-tab=guofeng|clay
+var _debug_char_style := -1  # 截图调试：--char-style=0..23
+## 发布体检：统计事件 / 天灾 / 场景规则的触发次数，用于自动对局摘要
+var _qa_events := 0
+var _qa_weather := 0
+var _qa_rules := 0
+var _auto_quit := false
+var _qa_fast := false
 var _selftest_save := false
 var _selftest_swap := false
 var _selftest_save_slots := false
@@ -332,6 +468,9 @@ var _selftest_stack := false
 var _selftest_lanfix := false
 var _selftest_events := false
 var _selftest_lan_duel := false
+var _dump_sfx := false
+var _selftest_audio := false
+var _test_divine := ""
 var _lan_duel_prompts: Array = []
 var _lan_duel_done := false
 var _plugin_wired := false
@@ -381,14 +520,50 @@ func _ready() -> void:
 	for a in all_args:
 		if a.begins_with("--shot="):
 			shot_path = a.substr(7)
+		elif a.begins_with("--animdemo="):
+			_anim_demo_dir = a.substr(11)
+			if shot_path == "":
+				shot_path = _anim_demo_dir + "/_anim_demo.png"
+		elif a.begins_with("--animclip="):
+			_anim_clip = int(a.substr(11))
+			if shot_path == "":
+				shot_path = "screenshots/clips/_anim_clip.png"
+		elif a.begins_with("--yawprobe="):
+			_yaw_probe_dir = a.substr(11)
+			if shot_path == "":
+				shot_path = _yaw_probe_dir + "/_probe.png"
 		elif a.begins_with("--shot-delay="):
 			_shot_delay = float(a.substr(13))
+		elif a.begins_with("--drag-shot="):
+			_drag_shot_dir = a.substr(12)
+		elif a.begins_with("--drag-yaws="):
+			_drag_yaws.clear()
+			for s in a.substr(12).split(","):
+				_drag_yaws.append(float(s))
+		elif a.begins_with("--drag-dist="):
+			_drag_dist = float(a.substr(12))
 		elif a.begins_with("--theme="):
 			theme_id = a.substr(8)
 			_cli_theme = true
 		elif a.begins_with("--cells="):
-			board_cells = clampi(int(a.substr(8)), 20, 60)
+			board_cells = clampi(int(a.substr(8)), 20, 64)
 			_cli_cells = true
+		elif a.begins_with("--series="):
+			piece_series = "clay" if String(a).substr(9) == "clay" else "guofeng"
+			_cli_series = true
+		elif a.begins_with("--quality="):
+			var q := String(a).substr(10).strip_edges()
+			if q in ["2048", "hd", "high"]:
+				piece_quality = "hd"
+			elif q in ["1024", "std", "low"]:
+				piece_quality = "std"
+			else:
+				piece_quality = "auto"
+			_cli_quality = true
+		elif a.begins_with("--style="):
+			_cli_style = clampi(int(a.substr(8)), 0, Arena.PIECE_STYLE_COUNT - 1)
+		elif a == "--staging":
+			_cli_staging = true
 		elif a.begins_with("--camzoom="):
 			var zs: PackedStringArray = String(a).substr(10).split(":")
 			_shot_cam_dist = float(zs[0])
@@ -397,8 +572,15 @@ func _ready() -> void:
 		elif a.begins_with("--camlook="):
 			var ls: PackedStringArray = String(a).substr(10).split(":")
 			_shot_cam_look = Vector3(float(ls[0]), float(ls[1]), float(ls[2]))
+		elif a.begins_with("--yaw="):
+			_shot_cam_yaw = deg_to_rad(float(a.substr(6)))
+			_shot_cam_yaw_set = true
 		elif a == "--auto":
 			auto_mode = true
+		elif a == "--auto-quit":
+			_auto_quit = true
+		elif a == "--fast":
+			_qa_fast = true
 		elif a == "--showcase":
 			showcase = true
 		elif a == "--menu":
@@ -429,6 +611,42 @@ func _ready() -> void:
 			_selftest_lanfix = true
 		elif a == "--selftest-events":
 			_selftest_events = true
+		elif a == "--selftest-skills":
+			_selftest_skills = true
+		elif a.begins_with("--skillshot="):
+			_skill_shot_dir = a.substr(12)
+		elif a.begins_with("--mugshot="):
+			_mugshot_dir = a.substr(10)
+		elif a.begins_with("--orientshot="):
+			_orient_shot_dir = a.substr(13)
+			if shot_path == "":
+				shot_path = _orient_shot_dir + "/_orient.png"
+		elif a.begins_with("--pieceshot="):
+			_piece24_dir = a.substr(12)
+			if shot_path == "":
+				shot_path = _piece24_dir + "/_pieces.png"
+		elif a.begins_with("--orientaudit="):
+			_audit_dir = a.substr(14)
+			if shot_path == "":
+				shot_path = _audit_dir + "/_audit.png"
+		elif a.begins_with("--calib="):
+			_calib_dir = a.substr(8)
+		elif a.begins_with("--calib-theme="):
+			_calib_theme = a.substr(14)
+		elif a.begins_with("--gain="):
+			# 调色试验：--gain=swordsman:0.9,clay_king:1.0（不写 settings.cfg）
+			for pair in a.substr(7).split(","):
+				var kv := String(pair).split(":")
+				if kv.size() == 2:
+					Arena.debug_gain[String(kv[0]).strip_edges()] = float(kv[1])
+		elif a.begins_with("--glb-swordsman="):
+			_cli_glb_swordsman = a.substr(16)
+		elif a == "--dump-sfx":
+			_dump_sfx = true
+		elif a == "--selftest-audio":
+			_selftest_audio = true
+		elif a.begins_with("--test-divine="):
+			_test_divine = a.substr(14)
 		elif a == "--selftest-lan-duel":
 			_selftest_lan_duel = true
 		elif a.begins_with("--update-demo="):
@@ -437,6 +655,10 @@ func _ready() -> void:
 			_debug_settings_tab = int(a.substr(15))
 		elif a.begins_with("--start-tab="):
 			_debug_start_tab = int(a.substr(12))
+		elif a.begins_with("--char-tab="):
+			_debug_char_tab = a.substr(11).strip_edges()
+		elif a.begins_with("--char-style="):
+			_debug_char_style = int(a.substr(13))
 		elif a.begins_with("--load="):
 			_debug_load = int(a.substr(7))
 		elif a == "--lan-host":
@@ -456,12 +678,13 @@ func _ready() -> void:
 
 	# 先读本地设定，主题/棋盘/角色要在建场之前生效
 	_saved_prefs = _load_prefs()
+	if _cli_style >= 0:
+		char_styles = [_cli_style, _cli_style, _cli_style, _cli_style]
 	_load_data()
 	_apply_board_size(FIELDS)
 	_setup_world()
 	_setup_camera()
 	_setup_audio()
-	_spawn_pieces()
 	lan = LanScript.new()
 	lan.name = "Lan"
 	add_child(lan)
@@ -474,7 +697,7 @@ func _ready() -> void:
 
 	if _debug_load >= 0:
 		_load_slot(_debug_load)
-	elif (auto_mode or shot_path != "") and not menu_mode and _debug_page == "" \
+	elif (auto_mode or shot_path != "" or _drag_shot_dir != "" or _skill_shot_dir != "") and not menu_mode and _debug_page == "" \
 			and not _cli_lan_host and _cli_lan_join == "":
 		_start_match(0, 1, theme_id, board_cells, char_styles)
 		hud.hide_start()
@@ -487,6 +710,10 @@ func _ready() -> void:
 				hud.show_start()
 				if _debug_start_tab >= 0:
 					hud.select_start_tab(_debug_start_tab)
+				if _debug_char_tab != "":
+					hud.select_char_series(_debug_char_tab)
+				if _debug_char_style >= 0:
+					hud.select_char_style(_debug_char_style)
 			"load":
 				hud.show_load(_save_records())
 			"settings":
@@ -501,6 +728,23 @@ func _ready() -> void:
 				hud.show_help()
 			"lan":
 				hud.show_lan()
+
+	if _drag_shot_dir != "":
+		_run_drag_test()
+		return
+
+	if _dump_sfx:
+		sfx.dump_all()
+		get_tree().quit()
+		return
+
+	if _selftest_audio:
+		_run_audio_selftest()
+		return
+
+	if _test_divine != "":
+		_run_divine_test()
+		return
 
 	if _selftest_save:
 		_run_save_selftest()
@@ -543,6 +787,27 @@ func _ready() -> void:
 	if _selftest_events:
 		_run_events_selftest()
 		return
+	if _selftest_skills:
+		_run_skills_selftest()
+		return
+	if _mugshot_dir != "":
+		_run_mugshots()
+		return
+	if _orient_shot_dir != "":
+		_run_orient_shots()
+		return
+	if _piece24_dir != "":
+		_run_piece24_shot()
+		return
+	if _calib_dir != "":
+		_run_calibration()
+		return
+	if _audit_dir != "":
+		_run_orient_audit()
+		return
+	if _skill_shot_dir != "":
+		_run_skill_shots()
+		return
 
 	if _cli_lan_host:
 		hud.show_lan()
@@ -559,6 +824,10 @@ func _ready() -> void:
 		_auto_play()
 	if shot_path != "":
 		# 截图调试：--menuopen 展开左上角控制台
+		if all_args.has("--printpieces"):
+			for p in pieces:
+				print("PIECE_POS ", p["node"].name, " ", p["node"].position,
+					" yaw=", rad_to_deg(p["node"].rotation.y))
 		if all_args.has("--menuopen"):
 			hud._toggle_menu()
 		if all_args.has("--logopen"):
@@ -596,8 +865,7 @@ func _ready() -> void:
 					break
 			ba["node"].position = _piece_cell_pos(ba)
 			bd["node"].position = _piece_cell_pos(bd)
-			ba["node"].rotation.y = atan2(bd["node"].position.x - ba["node"].position.x,
-				bd["node"].position.z - ba["node"].position.z)
+			ba["node"].rotation.y = arena.piece_face_yaw(bd["node"].position - ba["node"].position)
 			_advance(ba, 4)
 			await _fx_frame_burst(shot_path, 10, 0.20)
 			return
@@ -713,6 +981,15 @@ func _ready() -> void:
 			await get_tree().create_timer(0.45).timeout
 			await _take_screenshot()
 			return
+		if _anim_clip > 0:
+			await _run_anim_clip(_anim_clip)
+			return
+		if _yaw_probe_dir != "":
+			await _run_yaw_probe(_yaw_probe_dir)
+			return
+		if _anim_demo_dir != "":
+			await _run_anim_demo(_anim_demo_dir)
+			return
 		if _shot_delay > 0.0:
 			await get_tree().create_timer(_shot_delay).timeout
 		await _take_screenshot()
@@ -790,24 +1067,33 @@ func _board_scale() -> float:
 
 
 func _setup_world() -> void:
-	arena = Arena.new()
-	arena.name = "Arena"
-	add_child(arena)
-	arena.build(pts, paths[0], TEAM_COLORS, theme_id, 100.0, _board_scale())
+	_make_arena()
 
 
 func _rebuild_arena() -> void:
+	_make_arena()
+
+
+## 统一建场：首次进入、换棋盘、换场景都只走这里。
+## 建场需要的外部依赖（音频、当前队、棋子）在此一次接好，避免某条路径漏接。
+func _make_arena() -> void:
+	if is_instance_valid(arena):
+		remove_child(arena)
+		arena.queue_free()
 	for p in pieces:
 		if is_instance_valid(p["node"]):
 			p["node"].queue_free()
 	pieces = []
-	if is_instance_valid(arena):
-		remove_child(arena)
-		arena.queue_free()
 	arena = Arena.new()
 	arena.name = "Arena"
 	add_child(arena)
+	# build 内部会按 theme_id 建环境并套好材质主题
 	arena.build(pts, paths[0], TEAM_COLORS, theme_id, 100.0, _board_scale())
+	arena.use_staging = _cli_staging
+	arena.sfx = sfx
+	arena.set_voice_lang(voice_lang)
+	arena.set_piece_series(piece_series)
+	arena.set_quality(piece_quality)
 	arena.set_active_team(current_team)
 	_spawn_pieces(char_styles)
 
@@ -834,6 +1120,15 @@ func _setup_camera() -> void:
 const THEME_PITCH := {
 	"cozy": 44.0, "dusk": 46.0, "frost": 43.0, "ember": 45.0,
 	"jade": 42.0, "void": 47.0, "dune": 41.0, "clock": 44.0,
+	"suzhou": 15.0,
+	"taihe": 18.0,
+	"pingyao": 19.5,
+	"lujiazui": 12.0,
+	"venice": 18.0,
+	"iceland": 11.0,
+	"sakura": 22.0,
+	"camp": 27.0,
+	"windmill": 24.0,
 }
 
 
@@ -842,28 +1137,156 @@ func _fit_camera() -> void:
 	_cam_home.clear()
 	cam_yaw = deg_to_rad(34.0)
 	cam_pitch = deg_to_rad(float(THEME_PITCH.get(theme_id, 50.0)))
+	if camera:
+		camera.fov = 34.0
+		camera.far = 14000.0
 	var grow := float(FIELDS) / float(BASE_FIELDS)
 	# 取景公式：可见竖向世界高度 = 2*d*tan(fov/2)；棋盘投影竖向高度 ≈ 2*R*sin(pitch)。
 	# R≈1250（环道 940 + 基地外沿），fov 34° 时留约 8% 安全边，d 取 3040 起随格数放大。
 	cam_dist = 3040.0 * (1.0 + 0.55 * (grow - 1.0))
 	# 目标点向相机侧平移，整体画面上移，避开底部道具栏与骰子提示
 	cam_target = Vector3(0, 40.0, 0) + Vector3(sin(cam_yaw), 0.0, cos(cam_yaw)) * 85.0
+	# 拙政园：抬一点取景中心，让棋盘压在画面下半部，上半部留给白墙/月洞门/树冠
+	if theme_id == "suzhou":
+		# 25° 俯角 + 拉远：整圈环道与四角座位完整可见，骰子不压中心
+		cam_dist = 2700.0 * grow
+		cam_pitch = deg_to_rad(25.0)
+		cam_target.y = 60.0
+	if theme_id == "taihe":
+		# 太和殿：16.5° 低俯角 + 拉远，环道完整且金瓦重檐不被上缘裁掉
+		cam_dist = 3050.0 * grow + 2000.0 * maxf(0.0, 1.3 - grow)
+		cam_pitch = deg_to_rad(15.5)
+		cam_target.y = 90.0
+	if theme_id == "pingyao":
+		# 平遥雨街：机位略偏 6°，让街轴线从骰子侧边露出来；压低视角保住天空
+		cam_dist = 3000.0 * grow
+		cam_pitch = deg_to_rad(15.5)
+		cam_target.y = 55.0
+		cam_yaw = deg_to_rad(40.0)
+	if theme_id == "lujiazui":
+		# 滨江夜景：略广的镜头 + 低俯角，让江对岸灯带、江面与陆家嘴塔楼同框
+		if camera:
+			camera.fov = 44.0
+			camera.far = 90000.0
+		cam_dist = 3300.0 * grow
+		cam_pitch = deg_to_rad(12.0)
+		cam_target.y = 120.0
+		cam_yaw = 0.0
+	if theme_id == "venice":
+		# 晨运河：广一点的镜头 + 低俯角，棋盘、运河、对岸立面同框
+		if camera:
+			camera.fov = 40.0
+			camera.far = 80000.0
+		cam_dist = 3400.0 * grow
+		cam_pitch = deg_to_rad(18.0)
+		cam_target.y = 70.0
+		cam_yaw = 0.0
+	if theme_id == "iceland":
+		# 黑沙滩：广镜头 + 低俯角，棋盘压在下半部，上半部留给风暴云与海天雾
+		if camera:
+			camera.fov = 42.0
+			camera.far = 90000.0
+		cam_dist = 3500.0 * grow
+		cam_pitch = deg_to_rad(11.0)
+		cam_target.y = 110.0
+		cam_yaw = 0.0
+	if theme_id == "sakura":
+		# 樱花小镇：低俯角越过环道看町屋与鸟居，上半部留天空与樱冠
+		if camera:
+			camera.fov = 40.0
+			camera.far = 60000.0
+		cam_dist = 3400.0 * grow
+		cam_pitch = deg_to_rad(22.0)
+		cam_target.y = 70.0
+	if theme_id == "camp":
+		# 星辉营地：略高一点看全帐篷与篝火，同时把星空留在画面上缘
+		if camera:
+			camera.fov = 40.0
+			camera.far = 60000.0
+		cam_dist = 3400.0 * grow
+		cam_pitch = deg_to_rad(27.0)
+		cam_target.y = 100.0
+	if theme_id == "windmill":
+		# 风车麦田：低俯角让风车塔与麦浪同框，棋盘仍占画面主体
+		if camera:
+			camera.fov = 40.0
+			camera.far = 60000.0
+		cam_dist = 3400.0 * grow
+		cam_pitch = deg_to_rad(24.0)
+		cam_target.y = 80.0
 	if _shot_cam_custom:
 		cam_dist = _shot_cam_dist
 		cam_pitch = _shot_cam_pitch
 		if _shot_cam_look != Vector3.ZERO:
 			cam_target = _shot_cam_look
+	if _shot_cam_yaw_set:
+		cam_yaw = _shot_cam_yaw
+	# 侧向抬角不在取景函数里直接改 cam_pitch，统一由 _lifted_cam() 在 _update_camera() 里算，
+	# 保证玩家拖拽与自动取景走同一条公式（此前只在 _fit_camera 里抬角，拖拽到 90° 会穿模）。
+	# 写实场景给相机挂一层克制的景深：远处园林轻虚化，棋盘主体保持实焦
+	if camera:
+		if theme_id == "suzhou":
+			var attrs := CameraAttributesPractical.new()
+			attrs.dof_blur_far_enabled = true
+			attrs.dof_blur_far_distance = 4200.0
+			attrs.dof_blur_far_transition = 2000.0
+			attrs.dof_blur_amount = 0.02
+			camera.attributes = attrs
+		elif theme_id == "taihe":
+			var attrs2 := CameraAttributesPractical.new()
+			attrs2.dof_blur_far_enabled = true
+			attrs2.dof_blur_far_distance = 6800.0
+			attrs2.dof_blur_far_transition = 2600.0
+			attrs2.dof_blur_amount = 0.015
+			camera.attributes = attrs2
+		elif theme_id == "pingyao":
+			# 雨雾里的街尾轻虚化，棋盘与近处湿石保持实焦
+			var attrs3 := CameraAttributesPractical.new()
+			attrs3.dof_blur_far_enabled = true
+			attrs3.dof_blur_far_distance = 5200.0
+			attrs3.dof_blur_far_transition = 2400.0
+			attrs3.dof_blur_amount = 0.012
+			camera.attributes = attrs3
+		else:
+			camera.attributes = null
 	_update_camera()
 
 
+## 侧向抬角：玩家拖拽与自动取景共用同一套公式。
+## 方位越接近 90°/270°，俯角至少抬到该主题的下限（太和殿 26°、平遥 24°），
+## 避免东西配殿金瓦 / 近侧商铺檐口压住棋盘；用户自己抬得更高时不往下拉。
+## 手动 --camzoom 的取证机位不再叠加抬角，否则 45° 牌坊特写会被抬成俯视。
+func _lifted_cam() -> Array:
+	var p := cam_pitch
+	var d := cam_dist
+	if _shot_cam_custom:
+		return [p, d]
+	var side := pow(absf(sin(cam_yaw)), 6.0)
+	if theme_id == "taihe":
+		p = lerpf(p, maxf(p, deg_to_rad(26.0)), side)
+		d *= 1.0 + 0.06 * side
+	elif theme_id == "pingyao":
+		p = lerpf(p, maxf(p, deg_to_rad(24.0)), side)
+	return [p, d]
+
+
 func _update_camera() -> void:
+	var lp := _lifted_cam()
+	var p: float = lp[0]
+	var d: float = lp[1]
 	var offset := Vector3(
-		cos(cam_pitch) * sin(cam_yaw),
-		sin(cam_pitch),
-		cos(cam_pitch) * cos(cam_yaw)
-	) * cam_dist
+		cos(p) * sin(cam_yaw),
+		sin(p),
+		cos(p) * cos(cam_yaw)
+	) * d
 	camera.position = cam_target + offset
 	camera.look_at(cam_target, Vector3.UP)
+	# 冰岛：补光跟着相机朝向，柱子正面永远有受光面（0° 背光时也不成黑纸板）
+	if (theme_id == "iceland" or theme_id == "lujiazui") and arena != null and arena._cam_fill != null:
+		var fb := camera.global_transform.basis
+		fb = fb.rotated(Vector3.UP, deg_to_rad(-34.0 if theme_id == "iceland" else -18.0))
+		fb = fb.rotated(fb.x, deg_to_rad(-12.0 if theme_id == "iceland" else -7.0))
+		arena._cam_fill.global_transform.basis = fb
 
 
 # ---------------------------------------------------------------- 演出镜头
@@ -925,6 +1348,8 @@ func _on_theme_previewed(id: String) -> void:
 	theme_id = id
 	arena.set_theme(id)
 	_refresh_rule_hint()
+	# 开始页切换预览主题时同步换环境音乐，避免试听场景与背景色/规则脱节
+	_apply_theme_audio()
 
 
 ## 对局菜单里换场景：客机只读，房主切换后随快照同步
@@ -993,6 +1418,15 @@ func _setup_audio() -> void:
 		"void": load("res://assets/sounds/amb_void.wav"),
 		"dune": load("res://assets/sounds/amb_dune.wav"),
 		"clock": load("res://assets/sounds/amb_clock.wav"),
+		"suzhou": load("res://assets/sounds/amb_suzhou.wav"),
+		"taihe": load("res://assets/sounds/amb_taihe.wav"),
+		"pingyao": load("res://assets/sounds/amb_pingyao.wav"),
+		"lujiazui": load("res://assets/sounds/amb_lujiazui.wav"),
+		"venice": load("res://assets/sounds/amb_venice.wav"),
+		"iceland": load("res://assets/sounds/amb_iceland.wav"),
+		"sakura": load("res://assets/sounds/amb_sakura.wav"),
+		"camp": load("res://assets/sounds/amb_camp.wav"),
+		"windmill": load("res://assets/sounds/amb_windmill.wav"),
 	}
 	for k in _amb_streams.keys():
 		_prepare_loop(_amb_streams[k])
@@ -1045,9 +1479,12 @@ func _spawn_pieces(styles: Array = []) -> void:
 	for t in 4:
 		var style := t
 		if t < styles.size():
-			style = clampi(int(styles[t]), 0, 7)
+			style = clampi(int(styles[t]), 0, Arena.PIECE_STYLE_COUNT - 1)
+		# 24 下标拆成「系列 + 系列内职业」，每队可各自选国风或黏土
+		var series := Arena.style_series(style)
+		var class_i := Arena.style_class(style)
 		for i in PIECES_PER_TEAM:
-			var node := arena.make_piece(t, style)
+			var node := arena.make_piece(t, class_i, series)
 			node.name = "P%d_%d" % [t + 1, i + 1]
 			arena.add_child(node)
 			node.position = _pt_pos("HM%d_%d" % [t + 1, i + 1])
@@ -1058,14 +1495,19 @@ func _spawn_pieces(styles: Array = []) -> void:
 				# 捕兽夹禁锢：>0 表示本方接下来这么多回合不能选中这枚棋子
 				"jail": 0,
 			})
+	# 基地棋子统一面朝棋盘圆心
+	for p in pieces:
+		_face_piece_default(p)
 
 
 func _setup_hud() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.roll_pressed.connect(_on_roll_pressed)
-	hud.restart_pressed.connect(func(): get_tree().reload_current_scene())
-	hud.home_pressed.connect(func(): get_tree().reload_current_scene())
+	hud.skill_pressed.connect(_on_skill_pressed)
+	hud.restart_pressed.connect(func(): hud.show_confirm("重新开始？", "当前对局进度会丢失，确定重新开始吗？", "restart"))
+	hud.home_pressed.connect(func(): hud.show_confirm("返回主菜单？", "当前对局进度会丢失，确定退出吗？", "home"))
+	hud.confirm_action.connect(_on_confirm_action)
 	hud.card_pressed.connect(_on_card_pressed)
 	hud.piece_pressed.connect(_on_piece_pressed)
 	hud.start_pressed.connect(_start_match)
@@ -1080,6 +1522,24 @@ func _setup_hud() -> void:
 	hud.music_toggled.connect(func(on: bool):
 		_music_on = on
 		_apply_theme_audio())
+	hud.voice_lang_changed.connect(func(lang: String):
+		voice_lang = lang
+		if is_instance_valid(arena):
+			arena.set_voice_lang(lang))
+	hud.piece_series_changed.connect(func(series: String):
+		# 命令行 --series 优先：HUD 启动时回填存档会覆盖它，导致截图两套系列同帧
+		if not _cli_series:
+			piece_series = series
+		if is_instance_valid(arena):
+			arena.set_piece_series(piece_series))
+	hud.quality_changed.connect(func(mode: String):
+		if not _cli_quality:
+			piece_quality = mode
+		if is_instance_valid(arena):
+			arena.set_quality(piece_quality)
+		hud.refresh_preview()
+		if not _cli_quality:
+			_save_prefs())
 	hud.prefs_changed.connect(_save_prefs)
 	# 启动画面 → 四个入口
 	hud.home_create.connect(func(): hud.show_start())
@@ -1139,6 +1599,11 @@ func _setup_hud() -> void:
 			p.erase("theme")
 		if _cli_cells:
 			p.erase("cells")
+		if _cli_series:
+			p.erase("piece_series")
+		if _cli_quality:
+			# 命令行画质只影响本次运行，不覆盖用户已保存的档位
+			p["quality"] = piece_quality
 		hud.apply_prefs(p)
 
 
@@ -1157,8 +1622,12 @@ func _load_prefs() -> Dictionary:
 		"theme": cf.get_value("game", "theme", theme_id),
 		"cells": cf.get_value("game", "cells", board_cells),
 		"styles": cf.get_value("game", "styles", char_styles),
+		"char_layout": cf.get_value("game", "char_layout", 0),
 		"sound": cf.get_value("game", "sound", true),
 		"music": cf.get_value("game", "music", true),
+		"voice_lang": cf.get_value("game", "voice_lang", "zh"),
+		"piece_series": cf.get_value("game", "piece_series", "guofeng"),
+		"quality": cf.get_value("game", "quality", "auto"),
 		"pick_visible": cf.get_value("game", "pick_visible", true),
 		"items_open": cf.get_value("game", "items_open", true),
 		"duel": cf.get_value("game", "duel", false),
@@ -1172,12 +1641,23 @@ func _load_prefs() -> Dictionary:
 	if not _cli_cells:
 		board_cells = clampi(int(p["cells"]), 40, 64)
 	if p["styles"] is Array and p["styles"].size() == 4:
+		# 旧存档：styles 只有 0-11，系列另存在 piece_series；新存档带 char_layout 标记
+		var legacy_clay := int(p.get("char_layout", 0)) < 24 \
+			and String(p.get("piece_series", "guofeng")) == "clay"
 		var st: Array = []
 		for s in p["styles"]:
-			st.append(clampi(int(s), 0, 7))
+			var v := clampi(int(s), 0, Arena.PIECE_STYLE_COUNT - 1)
+			if legacy_clay and v < 12:
+				v += 12
+			st.append(v)
 		char_styles = st
 	_sfx_on = bool(p["sound"])
 	_music_on = bool(p["music"])
+	voice_lang = "yue" if String(p["voice_lang"]) == "yue" else "zh"
+	if not _cli_series:
+		piece_series = "clay" if String(p["piece_series"]) == "clay" else "guofeng"
+	if not _cli_quality:
+		piece_quality = String(p["quality"]) if Arena.QUALITY_MODES.has(String(p["quality"])) else "auto"
 	duel_enabled = bool(p["duel"])
 	rules_enabled = bool(p["rules"])
 	update_enabled = bool(p["update"])
@@ -1197,8 +1677,12 @@ func _save_prefs() -> void:
 	cf.set_value("game", "theme", p["theme"])
 	cf.set_value("game", "cells", p["cells"])
 	cf.set_value("game", "styles", p["styles"])
+	cf.set_value("game", "char_layout", int(p.get("char_layout", 24)))
 	cf.set_value("game", "sound", p["sound"])
 	cf.set_value("game", "music", p["music"])
+	cf.set_value("game", "voice_lang", p.get("voice_lang", voice_lang))
+	cf.set_value("game", "piece_series", p.get("piece_series", piece_series))
+	cf.set_value("game", "quality", piece_quality)
 	cf.set_value("game", "pick_visible", p["pick_visible"])
 	cf.set_value("game", "items_open", p["items_open"])
 	cf.set_value("game", "duel", p["duel"])
@@ -1434,6 +1918,9 @@ func _capture_state() -> Dictionary:
 				"cards": cards.duplicate(true), "captures": captures.duplicate(),
 				"rolls": rolls.duplicate(), "frozen": frozen.duplicate(),
 				"boost_pending": boost_pending, "double_team": double_team,
+				"skill_used": skill_used.duplicate(), "skill_boost": skill_boost.duplicate(),
+				"skill_flag": skill_flag.duplicate(), "skill_locked": skill_locked.duplicate(),
+				"passive_state": passive_state.duplicate(), "turn_stage": turn_stage,
 			},
 			"pieces": piece_rows,
 			"board": {"drops": drop_rows, "events": event_rows,
@@ -1586,6 +2073,12 @@ func _apply_sections(sec: Dictionary) -> void:
 	frozen = _int_array(teams.get("frozen", []), 4, 0)
 	boost_pending = int(teams.get("boost_pending", -1))
 	double_team = int(teams.get("double_team", -1))
+	skill_used = _int_array(teams.get("skill_used", []), 4, 0)
+	skill_boost = _int_array(teams.get("skill_boost", []), 4, 0)
+	skill_flag = _int_array(teams.get("skill_flag", []), 4, 0)
+	skill_locked = _int_array(teams.get("skill_locked", []), 4, -1)
+	passive_state = _int_array(teams.get("passive_state", []), 4, 0)
+	turn_stage = clampi(int(teams.get("turn_stage", 0)), 0, 2)
 
 	# 回合状态
 	current_team = clampi(int(turn.get("current_team", 0)), 0, 3)
@@ -1674,6 +2167,8 @@ func _apply_sections(sec: Dictionary) -> void:
 			node.position = _piece_cell_pos(p)
 		else:
 			node.position = _pt_pos("HM%d_%d" % [p["team"] + 1, p["idx"] + 1])
+		# 读档 / 快照恢复后按规范重置朝向：基地内朝圆心，场上朝前进方向
+		_face_piece_default(p)
 
 	busy = false
 	awaiting_pick = false
@@ -1869,8 +2364,12 @@ func _lan_testplay_loop() -> void:
 			acts += 1
 			continue
 		if card_mode == "" and _is_local_actor(current_team) and not busy:
-			_on_roll_pressed()
-			acts += 1
+			# 联机对拍也要覆盖技能：先发主动技能，再掷骰
+			if _skill_available(current_team):
+				await _use_skill(current_team)
+			if not busy and _is_local_actor(current_team):
+				_on_roll_pressed()
+				acts += 1
 	if _cli_lan_autoquit:
 		await get_tree().create_timer(1.0).timeout
 		print("LAN_TEST_DONE ", net_role)
@@ -1961,6 +2460,10 @@ func _on_lan_intent(p: Dictionary) -> void:
 		# 客机轮盘：只有当前回合玩家能发；具体点数由房主抽取
 		if roulette_open and not _roulette_spin_pending:
 			_roulette_spin_pending = true
+	elif a == "skill":
+		# 客机只发意图，房主校验时机/次数后权威结算
+		if card_mode == "":
+			_use_skill(actor)
 
 
 func _on_lan_link_lost(final: bool) -> void:
@@ -1997,7 +2500,9 @@ func _net_payload() -> Dictionary:
 	st["net"] = {
 		"team": current_team, "awaiting": awaiting_pick, "card_mode": card_mode,
 		"pick": pick, "hint": _net_pick_hint, "dice": last_dice, "busy": busy,
-		"guest_team": net_guest_team,
+		"guest_team": net_guest_team, "stage": turn_stage,
+		"skill_window": _skill_window,
+		"skill_ready": _skill_available(current_team),
 		"duel": {
 			"active": _duel_active, "team": _duel_team,
 			"target_team": _duel_target_team, "target_idx": _duel_target_idx,
@@ -2050,6 +2555,8 @@ func _apply_net(st: Dictionary) -> void:
 	awaiting_pick = bool(net.get("awaiting", false))
 	card_mode = String(net.get("card_mode", ""))
 	_net_pick_hint = String(net.get("hint", ""))
+	turn_stage = clampi(int(net.get("stage", turn_stage)), 0, 2)
+	_skill_window = bool(net.get("skill_window", false))
 	_pick_pool = []
 	_pick_options = []
 	var opts: Array = []
@@ -2212,9 +2719,24 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 			var node: Node3D = p["node"]
 			# 客机侧也补一记脚步，和房主的逐格起落对得上
 			arena.fx_sound("step", -4.0)
+			# 先朝移动方向（后退事件即为背身），落定后再回默认朝向
+			arena.piece_face_dir(node, to - node.position)
 			var tw := create_tween()
 			tw.set_trans(Tween.TRANS_SINE)
 			tw.tween_property(node, "position", to, 0.18)
+			tw.tween_callback(_face_piece_default.bind(p))
+		"skill":
+			var st := int(d.get("style", 0))
+			var tn := int(d.get("team", 0))
+			var sli := _lead_piece(tn)
+			if sli >= 0:
+				var sp: Dictionary = pieces[sli]
+				arena.piece_skill(sp["node"], st % 2)
+				arena.skill_burst(sp["node"].position, st)
+				arena.play_voice(st, "skill", -3.0)
+			arena.fx_sound(String(SkillKitScript.for_style(st).get("sfx", "it_boost")))
+			hud.show_item_toast(String(d.get("name", "技能")), String(d.get("desc", "")),
+				SkillKitScript.color(st))
 		"toast":
 			hud.show_item_toast(String(d.get("title", "")), String(d.get("desc", "")),
 				Color.from_string(String(d.get("color", "")), Color.WHITE))
@@ -2300,6 +2822,8 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 			if si >= 0 and si < pieces.size():
 				var sp: Dictionary = pieces[si]
 				var spos: Vector3 = sp["node"].position
+				# 客机不跑 _trigger_event，这里补播该套天罚的完整音效，再走视觉
+				arena.fx_sound("ev_" + skind)
 				arena.smite_fx(skind, spos, _event_color(skind))
 				await get_tree().create_timer(0.62).timeout
 				arena.piece_soul(spos, _pt_pos("HM%d_%d" % [int(sp["team"]) + 1, int(sp["idx"]) + 1]),
@@ -2416,6 +2940,62 @@ func _run_swap_selftest() -> void:
 	var r7 := _swap_plan(a7, b7)
 	var ok7: bool = String(r7["mode"]) == "none"
 	all_ok = _report_swap_case("both_in_lanes", ok7) and all_ok
+	# 8. 真实结算：换位把我方棋子送到终点入口格（cell=FIELDS-1），
+	#    必须判定进入终点通道并触发胜利，不能停在入口格导致后续无法走棋。
+	var goal_i := -1
+	var goal_j := -1
+	for j in range(0, FIELDS):
+		var sb := {"team": 1, "idx": 0, "cell": j, "lane": -1, "lslot": 0}
+		for i in range(0, FIELDS - 1):
+			var sa := {"team": 0, "idx": 0, "cell": i, "lane": -1, "lslot": 0}
+			var rp := _swap_plan(sa, sb)
+			if String(rp["mode"]) == "full" and int(rp["a"]["lane"]) < 0 \
+					and int(rp["a"]["cell"]) == FIELDS - 1:
+				goal_i = i
+				goal_j = j
+				break
+		if goal_i >= 0:
+			break
+	var ok8 := false
+	if goal_i >= 0 and goal_j >= 0:
+		game_over = false
+		winner = -1
+		human_teams = [0, 1, 2, 3]
+		current_team = 0
+		turn_stage = 0
+		busy = false
+		awaiting_pick = false
+		card_mode = ""
+		var mine: Dictionary = pieces[0]
+		var foe: Dictionary = pieces[4]
+		mine["cell"] = goal_i
+		mine["lane"] = -1
+		mine["lslot"] = 0
+		mine["finished"] = false
+		foe["cell"] = goal_j
+		foe["lane"] = -1
+		foe["lslot"] = 0
+		foe["finished"] = false
+		for k in range(1, PIECES_PER_TEAM):
+			var q: Dictionary = pieces[k]
+			q["lane"] = 0
+			q["lslot"] = k
+			q["cell"] = FIELDS - 1
+			q["finished"] = true
+			q["node"].position = _piece_cell_pos(q)
+		mine["node"].position = _piece_cell_pos(mine)
+		foe["node"].position = _piece_cell_pos(foe)
+		cards[0] = ["swap"]
+		card_slot = 0
+		card_mode = "swap"
+		card_stage = 1
+		card_self = 0
+		await _apply_card(4)
+		ok8 = game_over and winner == 0 and int(mine["lane"]) == 0 and bool(mine["finished"])
+		print("SWAP_GOAL_FINISH from=", goal_i, " swap_with=", goal_j,
+			" cell=", int(mine["cell"]), " lane=", int(mine["lane"]),
+			" finished=", bool(mine["finished"]), " game_over=", game_over, " winner=", winner)
+	all_ok = _report_swap_case("goalfinish", ok8) and all_ok
 	if not all_ok:
 		push_error("SWAP_SELFTEST FAIL")
 	print("SWAP_SELFTEST ", "OK" if all_ok else "FAIL")
@@ -2613,9 +3193,12 @@ func _run_input_selftest() -> void:
 	var ok_tap: bool = not awaiting_pick and _pick_pool.is_empty() and _piece_press.is_empty()
 	# 让真实移动与回合结算完成再退出，避免自测自身留下协程或节点泄漏
 	var wait_until := Time.get_ticks_msec() + 8000
+	var t_move := Time.get_ticks_msec()
 	while busy and Time.get_ticks_msec() < wait_until:
 		await get_tree().process_frame
-	var ok_move_done := not busy and current_team == 1 and int(p0["cell"]) == 11
+	var move_ms := Time.get_ticks_msec() - t_move
+	# 落点可能被固定地形（弹簧/加速带）继续带远，因此只断言“至少走完 pending_total”
+	var ok_move_done := not busy and current_team == 1 and int(p0["cell"]) >= 11
 
 	# 道具目标不被走棋长按截获：世界单击冰冻绿队，再指定黄队窃取唯一卡牌
 	current_team = 0
@@ -2660,13 +3243,47 @@ func _run_input_selftest() -> void:
 		while not cards[3].is_empty() and Time.get_ticks_msec() < steal_deadline:
 			await get_tree().process_frame
 	var ok_steal: bool = ok_steal_options and cards[3].is_empty() and cards[0] == ["warp"]
+	# 骰子自动投掷：单机 AI 回合内误触骰子不得替 AI 掷骰（否则玩家没点就进走棋阶段）
+	game_mode = 0
+	net_role = ""
+	human_teams = [0]
+	current_team = 1
+	turn_stage = 0
+	busy = false
+	awaiting_pick = false
+	card_mode = ""
+	var ai_before: int = rolls[1]
+	_on_roll_pressed()
+	var ok_ai_tap: bool = rolls[1] == ai_before and not busy
+	# 同一回合重复派发只允许一次掷骰（触摸 + 鼠标模拟事件）
+	var ok_dup := false
+	if ok_ai_tap:
+		game_mode = 1
+		human_teams = [0, 1, 2, 3]
+		current_team = 0
+		turn_stage = 0
+		busy = false
+		awaiting_pick = false
+		card_mode = ""
+		var human_before: int = rolls[0]
+		_on_roll_pressed()
+		_on_roll_pressed()
+		ok_dup = rolls[0] == human_before + 1
+		var roll_deadline := Time.get_ticks_msec() + 6000
+		while busy and not awaiting_pick and Time.get_ticks_msec() < roll_deadline:
+			await get_tree().process_frame
+		await get_tree().process_frame
 	var ok: bool = ok_setup and ok_press_wait and ok_mouse_preview and ok_preview_release \
-		and ok_touch_drag and ok_touch_preview and ok_tap and ok_move_done and ok_freeze and ok_steal
+		and ok_touch_drag and ok_touch_preview and ok_tap and ok_move_done and ok_freeze and ok_steal \
+		and ok_ai_tap and ok_dup
 	print("SELFTEST_INPUT ", "OK" if ok else "FAIL", " setup=", ok_setup,
 		" press_wait=", ok_press_wait, " mouse_long=", ok_mouse_preview and ok_preview_release,
 		" touch_drag=", ok_touch_drag, " touch_long=", ok_touch_preview,
 		" tap=", ok_tap, " move_done=", ok_move_done,
-		" freeze_target=", ok_freeze, " steal_target=", ok_steal)
+		" freeze_target=", ok_freeze, " steal_target=", ok_steal,
+		" ai_tap=", ok_ai_tap, " dup_roll=", ok_dup,
+		" detail=[busy=", busy, " team=", current_team, " cell=", int(p0["cell"]),
+		" pending=", pending_total, "]")
 	get_tree().quit()
 
 
@@ -2683,7 +3300,8 @@ func _watch_points(node: Node3D, pts: Array, seen: Dictionary) -> void:
 
 ## 跳杀自测：落点压着敌子时不逐格走，直接从起跳点跃过去完成吃子
 func _run_pounce_selftest() -> void:
-	_start_match(0, 1, "cozy", board_cells, char_styles)
+	# 固定中性职业，避免女将「军威」等职业技能改变移动格数
+	_start_match(0, 1, "cozy", board_cells, [0, 1, 2, 3])
 	var atk: Dictionary = pieces[0]
 	var def: Dictionary = pieces[4]
 	var a_cell := -1
@@ -2707,6 +3325,7 @@ func _run_pounce_selftest() -> void:
 	var ok_cell := false
 	var ok_captured := false
 	var ok_skip := false
+	var ok_node := false
 	if ok_setup:
 		atk["cell"] = a_cell
 		def["cell"] = d_cell
@@ -2727,6 +3346,10 @@ func _run_pounce_selftest() -> void:
 		ok_cell = int(atk["cell"]) == a_cell + 4
 		ok_captured = int(def["cell"]) == -1 and captures[0] == 1
 		ok_skip = touched.is_empty()
+		# 视觉落点：击杀后本体必须补到落点，而不是留在起跳格（GLB 骨骼路径不会自动移动根节点）
+		var node_gap: float = atk["node"].position.distance_to(_piece_cell_pos(atk))
+		ok_node = node_gap < 8.0
+		print("POUNCE_NODE from=", a_cell, " to=", int(atk["cell"]), " node_gap=", node_gap)
 	# 冰面滑行场景：跳杀的那一格不再触发停稳位移，否则会被滑开、永远吃不到
 	var ok_frost := false
 	if ok_captured:
@@ -2737,17 +3360,17 @@ func _run_pounce_selftest() -> void:
 		def["node"].position = _piece_cell_pos(def)
 		await _advance(atk, 4)
 		ok_frost = int(def["cell"]) == -1 and int(atk["cell"]) == a_cell + 4
-	var ok: bool = ok_setup and ok_has and ok_walk and ok_cell and ok_captured and ok_skip and ok_frost
+	var ok: bool = ok_setup and ok_has and ok_walk and ok_cell and ok_captured and ok_skip and ok_frost and ok_node
 	print("SELFTEST_POUNCE ", "OK" if ok else "FAIL", " setup=", ok_setup, " has=", ok_has,
 		" walk=", ok_walk, " cell=", ok_cell, " cap=", ok_captured, " skip=", ok_skip,
-		" frost=", ok_frost)
+		" frost=", ok_frost, " node=", ok_node)
 	get_tree().quit()
 
 
 ## 同格自测：同一物理格叠着两枚敌子（其中一枚带护盾）被踩中
 ## 期望：只结算一次 —— 带盾的那枚只破盾留在原地，另一枚被吃，captures 只 +1
 func _run_stack_selftest() -> void:
-	_start_match(0, 1, "cozy", board_cells, char_styles)
+	_start_match(0, 1, "cozy", board_cells, [0, 1, 2, 3])
 	var atk: Dictionary = pieces[0]
 	var d1: Dictionary = pieces[4]
 	var d2: Dictionary = pieces[8]
@@ -2909,6 +3532,962 @@ func _run_lanfix_selftest() -> void:
 
 
 ## 随机事件层自测：主题天灾约束、空投批次、弹簧范围、小游戏判定、棋盘快照兼容
+## 职业技能自检：走真实 intent→房主校验→结算路径，覆盖 12 主动 + 12 被动落点
+func _run_skills_selftest() -> void:
+	print("SELFTEST_SKILLS START")
+	auto_mode = true
+	_start_match(0, 1, theme_id, board_cells, [0, 1, 2, 3])
+	auto_mode = true
+	net_role = "host"
+	var all_ok := true
+	var placed := [[0, 0, 12], [0, 1, 6], [1, 0, 10], [1, 1, 9], [2, 0, 20]]
+	for style in 12:
+		char_styles[0] = style
+		frozen = [0, 0, 0, 0]
+		skill_used = [0, 0, 0, 0]
+		skill_boost = [0, 0, 0, 0]
+		skill_flag = [0, 0, 0, 0]
+		skill_locked = [-1, -1, -1, -1]
+		passive_state = [0, 0, 0, 0]
+		_skill_casting = false
+		for p in pieces:
+			p["cell"] = -1
+			p["lane"] = -1
+			p["lslot"] = 0
+			p["finished"] = false
+			p["shield"] = false
+			p["jail"] = 0
+			p["node"].position = _pt_pos("HM%d_%d" % [int(p["team"]) + 1, int(p["idx"]) + 1])
+		for row in placed:
+			var pp: Dictionary = pieces[int(row[0]) * PIECES_PER_TEAM + int(row[1])]
+			pp["cell"] = int(row[2])
+			pp["node"].position = _pt_pos(_path_point(int(pp["team"]), int(pp["cell"])))
+		pieces[5]["shield"] = true
+		if style == 8:
+			pieces[1]["cell"] = -1
+			pieces[1]["node"].position = _pt_pos("HM1_2")
+		current_team = 0
+		busy = false
+		awaiting_pick = false
+		game_over = false
+		last_dice = 4
+		pending_total = 4
+		turn_stage = 0 if String(SkillKitScript.for_style(style)["timing"]) == "pre" else 1
+		_on_lan_intent({"a": "skill", "seat": 0})
+		var guard := 0
+		while _skill_casting and guard < 400:
+			await get_tree().process_frame
+			guard += 1
+		await get_tree().process_frame
+		var used_ok: bool = int(skill_used[0]) == 1
+		var ok_style := false
+		match style:
+			0: ok_style = pending_total == 6
+			1: ok_style = int(frozen[1]) > 0
+			2: ok_style = int(pieces[4]["cell"]) == 8
+			3: ok_style = (int(skill_flag[0]) & 4) != 0
+			4: ok_style = int(pieces[0]["cell"]) == 20 and int(pieces[8]["cell"]) == 12
+			5: ok_style = bool(pieces[0]["shield"]) and bool(pieces[1]["shield"])
+			6: ok_style = pending_total == 7
+			7: ok_style = pending_total == 3
+			8: ok_style = int(pieces[1]["cell"]) == 0 and int(skill_locked[0]) == 1
+			9: ok_style = int(pieces[4]["cell"]) == 9 and int(pieces[5]["cell"]) == 8 and not bool(pieces[5]["shield"])
+			10: ok_style = int(pieces[4]["cell"]) == 9 and int(pieces[5]["cell"]) == 8 and not bool(pieces[5]["shield"])
+			11: ok_style = pending_total == 7 and (int(skill_flag[0]) & 1) != 0
+		ok_style = ok_style and used_ok
+		all_ok = all_ok and ok_style
+		print("SELFTEST_SKILLS CASE ", style, " ", String(SkillKitScript.for_style(style)["name"]),
+			" used=", int(skill_used[0]), " ok=", ok_style)
+	# 天子诏令：额外掷骰不换队
+	char_styles[0] = 3
+	current_team = 0
+	skill_flag[0] = 4
+	turn_stage = 1
+	_finish_turn(false)
+	var extra_ok: bool = current_team == 0 and (int(skill_flag[0]) & 4) == 0
+	all_ok = all_ok and extra_ok
+	print("SELFTEST_SKILLS EXTRA_ROLL team=", current_team, " ok=", extra_ok)
+	# 存档 / 局域网快照：新状态不丢
+	skill_used = [1, 0, 1, 0]
+	skill_flag = [5, 0, 0, 0]
+	skill_locked = [-1, 2, -1, -1]
+	passive_state = [3, 2, 0, 0]
+	turn_stage = 1
+	var snap: Dictionary = _capture_state()
+	skill_used = [0, 0, 0, 0]
+	skill_flag = [0, 0, 0, 0]
+	skill_locked = [-1, -1, -1, -1]
+	passive_state = [0, 0, 0, 0]
+	_apply_sections(snap["sections"])
+	var save_ok: bool = skill_used[0] == 1 and skill_flag[0] == 5 \
+		and skill_locked[1] == 2 and passive_state[0] == 3
+	# 真落盘：SaveStore 写入 / 读回 / 应用
+	var slot: int = saves.next_manual_slot()
+	var disk_written: bool = saves.write_slot(slot, _capture_state())
+	skill_used = [0, 0, 0, 0]
+	skill_flag = [0, 0, 0, 0]
+	skill_locked = [-1, -1, -1, -1]
+	passive_state = [0, 0, 0, 0]
+	var disk_rec: Dictionary = saves.read_slot(slot)
+	_apply_save(disk_rec)
+	var disk_ok: bool = disk_written and skill_used[0] == 1 and skill_flag[0] == 5 \
+		and skill_locked[1] == 2 and passive_state[0] == 3
+	saves.delete_slot(slot)
+	all_ok = all_ok and save_ok and disk_ok
+	print("SELFTEST_SKILLS DISK ok=", disk_ok)
+	skill_used = [1, 0, 1, 0]
+	skill_flag = [5, 0, 0, 0]
+	skill_locked = [-1, 2, -1, -1]
+	passive_state = [3, 2, 0, 0]
+	turn_stage = 1
+	var net: Dictionary = _net_payload()
+	var tsec: Dictionary = net["sections"]["teams"]
+	var nnet: Dictionary = net["net"]
+	# 模拟客机：清空后按房主快照恢复
+	skill_used = [0, 0, 0, 0]
+	skill_flag = [0, 0, 0, 0]
+	skill_locked = [-1, -1, -1, -1]
+	passive_state = [0, 0, 0, 0]
+	_apply_net(net)
+	var net_restore_ok: bool = skill_used[0] == 1 and skill_flag[0] == 5 \
+		and skill_locked[1] == 2 and passive_state[0] == 3 and turn_stage == 1
+	var net_ok: bool = tsec.has("skill_used") and tsec.has("skill_flag") \
+		and tsec.has("passive_state") and tsec.has("skill_locked") \
+		and int(nnet.get("stage", -1)) == 1 and nnet.has("skill_ready") and net_restore_ok
+	all_ok = all_ok and net_ok
+	print("SELFTEST_SKILLS SAVE ok=", save_ok, " NET ok=", net_ok,
+		" stage=", int(nnet.get("stage", -1)))
+	print("SELFTEST_SKILLS ", "OK" if all_ok else "FAIL")
+	get_tree().quit()
+
+
+## 棋子近景取证：正面 / 背面各一张，用于核对五官与背面白片
+func _run_mugshots() -> void:
+	DirAccess.make_dir_recursive_absolute(_mugshot_dir)
+	auto_mode = true
+	if _cli_glb_swordsman != "":
+		arena.debug_glb_override["swordsman"] = _cli_glb_swordsman
+		arena._piece_scene_cache.clear()
+		arena._piece_path_cache.clear()
+	_start_match(0, 1, theme_id, board_cells, [0, 1, 2, 3])
+	auto_mode = true
+	hud.hide_start()
+	hud.visible = false
+	for p in pieces:
+		p["cell"] = -1
+		p["node"].visible = false
+	var sp: Dictionary = pieces[0]
+	sp["node"].visible = true
+	sp["cell"] = 10
+	sp["lane"] = -1
+	sp["node"].position = _piece_cell_pos(sp)
+	sp["node"].rotation.y = 0.0
+	await get_tree().process_frame
+	print("MUGSHOT_LOADED ", String(arena._piece_path_cache.get("swordsman", "?")))
+	print("MUGSHOT_POS ", sp["node"].position)
+	_shot_cam_custom = true
+	_shot_cam_yaw_set = true
+	_shot_cam_look = sp["node"].position + Vector3(0, 122, 0)
+	_shot_cam_dist = 235.0
+	_shot_cam_pitch = deg_to_rad(2.0)
+	_shot_cam_yaw = 0.0
+	_fit_camera()
+	await get_tree().create_timer(0.6).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_mugshot_dir + "/front.png")
+	print("MUGSHOT front saved")
+	_shot_cam_yaw = PI
+	_fit_camera()
+	await get_tree().create_timer(0.4).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_mugshot_dir + "/back.png")
+	print("MUGSHOT back saved")
+	get_tree().quit()
+
+
+## 截图：三批职业（0-3 / 4-7 / 8-11），每个职业抓技能动作与攻击动作
+func _run_skill_shots() -> void:
+	var dir := _skill_shot_dir
+	DirAccess.make_dir_recursive_absolute(dir)
+	auto_mode = true
+	_start_match(0, 1, theme_id, board_cells, [0, 1, 2, 3])
+	auto_mode = true
+	net_role = ""
+	var batches := [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]]
+	for batch in batches:
+		char_styles = batch
+		_rebuild_pieces()
+		_setup_showcase()
+		_fit_camera()
+		for t in 4:
+			var style := int(batch[t])
+			var info := SkillKitScript.for_style(style)
+			current_team = t
+			skill_used = [0, 0, 0, 0]
+			skill_flag = [0, 0, 0, 0]
+			skill_boost = [0, 0, 0, 0]
+			passive_state = [0, 0, 0, 0]
+			frozen = [0, 0, 0, 0]
+			busy = false
+			_skill_casting = false
+			turn_stage = 0 if String(info["timing"]) == "pre" else 1
+			last_dice = 4
+			pending_total = 4
+			_update_all()
+			# 镜头贴近当前队伍最前棋子
+			var li := _lead_piece(t)
+			if li >= 0:
+				_shot_cam_custom = true
+				_shot_cam_dist = 1550.0
+				_shot_cam_pitch = deg_to_rad(34.0)
+				_shot_cam_look = pieces[li]["node"].position + Vector3(0, 70, 0)
+				cam_dist = 1550.0
+				cam_pitch = deg_to_rad(34.0)
+				cam_target = pieces[li]["node"].position + Vector3(0, 70, 0)
+				_update_camera()
+			await _use_skill(t)
+			if int(skill_used[t]) == 0:
+				print("skill shot skipped: ", String(info["id"]))
+				continue
+			await get_tree().create_timer(0.30).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/skill_%s.png" % [dir, String(info["id"])])
+			print("skill shot: ", String(info["id"]))
+			# 攻击动作：同职业 attack 曲线，抓中段
+			if li >= 0:
+				arena._rig_action(pieces[li]["node"], "attack", 0.8)
+				await get_tree().create_timer(0.34).timeout
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/attack_%s.png" % [dir, String(info["id"])])
+				print("attack shot: ", String(info["id"]))
+				await get_tree().create_timer(0.6).timeout
+	print("SKILL_SHOTS DONE ", dir)
+	get_tree().quit()
+
+
+## 朝向验收截图：基地内 / 出基地行进 / 受转身效果 三态 + 新转向、定身效果实拍
+## 同时校验三个状态的朝向点积，任一不符则退出码非 0。
+func _run_orient_shots() -> void:
+	var dir := _orient_shot_dir
+	DirAccess.make_dir_recursive_absolute(dir)
+	Engine.time_scale = 1.0
+	auto_mode = true
+	net_role = ""
+	if not match_started:
+		_start_match(0, 1, theme_id, board_cells, char_styles)
+	auto_mode = true
+	# 朝向验收统一用同一职业，避免各队底色不同影响判断
+	char_styles = [0, 0, 0, 0]
+	_rebuild_pieces()
+	_setup_showcase()
+	if hud:
+		hud.hide_pick()
+		hud.hide_roulette()
+		hud.hide_duel()
+		hud.visible = false
+	_cine_active = false
+	_cam_home.clear()
+	arena.clear_movable()
+	arena.clear_marks()
+	arena.clear_selection()
+	arena.clear_random_marks()
+	if arena._dice != null:
+		arena._dice.visible = false
+	# 隐藏场景里的 3D 招牌文字，避免挡住棋子
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if nd is Label3D:
+			(nd as Label3D).visible = false
+	var ok := true
+	# ---------- ① 基地内：四枚棋子面朝棋盘圆心 ----------
+	for i in 4:
+		var p: Dictionary = pieces[i]
+		p["cell"] = -1
+		p["lane"] = -1
+		p["finished"] = false
+		p["node"].visible = true
+		p["node"].position = _pt_pos("HM1_%d" % (i + 1))
+		arena.reset_piece_visual(p["node"])
+		_face_piece_default(p)
+		_anim_unshaded(p["node"])
+		ok = ok and _orient_check(p, "base", Vector3(-p["node"].position.x, 0.0, -p["node"].position.z))
+	for i in range(4, pieces.size()):
+		pieces[i]["node"].visible = false
+	var bc := Vector3.ZERO
+	for i in 4:
+		bc += _pt_pos("HM1_%d" % (i + 1))
+	bc /= 4.0
+	var outward := Vector3(bc.x, 0.0, bc.z).normalized()
+	_cam_at(bc + outward * 560.0 + Vector3(0, 460, 0),
+		bc.lerp(Vector3.ZERO, 0.20) + Vector3(0, 92, 0))
+	await _orient_snap(dir + "/01_base_face_center.png")
+	# ---------- ② 出基地行进：面朝前进方向 ----------
+	var rp: Dictionary = pieces[0]
+	for q in pieces:
+		q["node"].visible = q == rp
+	rp["cell"] = 8
+	rp["lane"] = -1
+	rp["finished"] = false
+	rp["node"].visible = true
+	rp["node"].position = _pt_pos(_path_point(0, 8))
+	_face_piece_default(rp)
+	ok = ok and _orient_check(rp, "advance", _piece_default_dir(rp))
+	var fwd := _piece_default_dir(rp).normalized()
+	var right := Vector3(-fwd.z, 0.0, fwd.x)
+	var look2: Vector3 = rp["node"].position + Vector3(0, 96, 0)
+	var eye2: Vector3 = rp["node"].position + fwd * 430.0 + right * 240.0 + Vector3(0, 250, 0)
+	_cam_at(eye2, look2)
+	await _orient_snap(dir + "/02_advance_face_forward.png")
+	# ---------- ③ 受转身效果：同一机位下转到背对前进方向 ----------
+	await _turn_piece_around(rp, EVENT_COLORS["turn_about"])
+	ok = ok and _orient_check(rp, "turned", _piece_back_dir(rp), 0.9)
+	camera.v_offset = 0.0
+	camera.h_offset = 0.0
+	await _orient_snap(dir + "/03_turn_face_back.png")
+	# ---------- ④ 转向类事件实拍：斗转星移 ----------
+	_orient_stage_cells([[0, 20], [4, 22], [8, 24], [12, 26]])
+	var ep: Dictionary = pieces[4]
+	_cam_at(ep["node"].position + Vector3(330, 300, 330),
+		ep["node"].position + Vector3(0, 88, 0))
+	await _orient_run_event(dir + "/04_event_turn_about.png", "turn_about", ep, 0.22)
+	# ---------- ⑤ 中式定身：盘根定身 ----------
+	_orient_stage_cells([[0, 20], [4, 22], [8, 24], [12, 26]])
+	var vy: Dictionary = pieces[12]
+	_cam_at(vy["node"].position + Vector3(320, 250, 320),
+		vy["node"].position + Vector3(0, 76, 0))
+	await _orient_run_event(dir + "/05_event_vine_bind.png", "vine_bind", pieces[0], 0.10)
+	# ---------- ⑥ 西式定身：时之枷锁 ----------
+	_orient_stage_cells([[0, 20], [4, 22], [8, 24], [12, 26]])
+	var ly: Dictionary = pieces[12]
+	_cam_at(ly["node"].position + Vector3(300, 230, 300),
+		ly["node"].position + Vector3(0, 80, 0))
+	await _orient_run_event(dir + "/06_event_chrono_lock.png", "chrono_lock", pieces[0], 0.30)
+	print("ORIENT_SHOTS ", "OK" if ok else "FAIL", " dir=", dir)
+	get_tree().quit(0 if ok else 1)
+
+
+## 24 件资产整盘图：12 国风 + 12 黏土同屏，无光照 albedo 直出，平涂件一眼可见
+## 同时逐件校验 GLB 与贴图路径，任一不是最终资产则退出码非 0。
+func _run_piece24_shot() -> void:
+	var dir := _piece24_dir
+	print("PIECE24_TEX quality=%s max=%d master=%d" % [
+		piece_quality, Arena.texture_max, Arena.build_master_max()])
+	DirAccess.make_dir_recursive_absolute(dir)
+	Engine.time_scale = 1.0
+	auto_mode = true
+	net_role = ""
+	if not match_started:
+		_start_match(0, 1, theme_id, board_cells, char_styles)
+	_setup_showcase()
+	if hud:
+		hud.hide_pick()
+		hud.hide_roulette()
+		hud.hide_duel()
+		hud.visible = false
+	_cine_active = false
+	_cam_home.clear()
+	arena.clear_movable()
+	arena.clear_marks()
+	arena.clear_selection()
+	arena.clear_random_marks()
+	if arena._dice != null:
+		arena._dice.visible = false
+	for p in pieces:
+		p["node"].visible = false
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if nd is Label3D:
+			(nd as Label3D).visible = false
+	var ok := true
+	var made := 0
+	var holders: Array = []
+	for series in ["guofeng", "clay"]:
+		arena._piece_series = series
+		for si in 12:
+			var slug: String = arena.piece_slug(si)
+			var asset: String = arena.piece_asset_path(slug)
+			var albedo_path := Arena.piece_albedo_path(slug, asset)
+			var albedo_ok := asset != "" and ResourceLoader.exists(albedo_path)
+			print("PIECE24 %02d %s %s <- %s albedo=%s(%s)" % [
+				made + 1, series, slug, asset, albedo_ok, albedo_path.get_file()])
+			ok = ok and albedo_ok
+			var rig: Dictionary = arena._build_glb_rig(si)
+			if rig.is_empty():
+				ok = false
+				continue
+			var holder := Node3D.new()
+			holder.scale = Vector3(1.12, 1.12, 1.12)
+			# 沿整圈环道均匀铺开，和真实对局同一块地面、同一套光照
+			var cell24 := int(round(float(made) * float(FIELDS) / 24.0)) % FIELDS
+			var p24 := _pt_pos(_path_point(0, cell24))
+			var p24n := _pt_pos(_path_point(0, mini(cell24 + 1, FIELDS - 1)))
+			holder.position = Vector3(p24.x, 2.0, p24.z)
+			holder.rotation.y = arena.piece_face_yaw(p24n - p24)
+			holder.add_child(rig["root"])
+			add_child(holder)
+			holders.append(holder)
+			var box := arena._glb_aabb(holder)
+			print("PIECE24_SIZE %02d %s h=%.1f w=%.1f d=%.1f" % [
+				made + 1, slug, box.size.y, box.size.x, box.size.z])
+			var lab := Label3D.new()
+			lab.text = "%02d" % (made + 1)
+			lab.font_size = 64
+			lab.pixel_size = 0.34
+			lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			lab.no_depth_test = true
+			lab.modulate = Color(0.14, 0.11, 0.08)
+			lab.outline_size = 14
+			lab.outline_modulate = Color(1.0, 0.99, 0.94)
+			lab.position = holder.position + Vector3(0, 4, 92)
+			add_child(lab)
+			made += 1
+	print("PIECE24_COUNT ", made, " OK=", ok)
+	# 与 board_guofeng 同机位：走主题默认取景（suzhou: yaw 34°/pitch 25°/dist 2700）
+	_fit_camera()
+	await get_tree().create_timer(0.6).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir + "/24_pieces_theme.png")
+	# 近景补一张，便于核对细节与尺寸协调
+	var look24 := _pt_pos(_path_point(0, 22))
+	_cam_at(look24 + Vector3(430, 470, 560), look24 + Vector3(0, 80, 0))
+	await get_tree().create_timer(0.2).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir + "/24_pieces_theme_close.png")
+	# 另一侧近景：覆盖黏土系列
+	var look24b := _pt_pos(_path_point(0, 36))
+	_cam_at(look24b + Vector3(430, 470, 560), look24b + Vector3(0, 80, 0))
+	await get_tree().create_timer(0.2).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir + "/24_pieces_theme_close2.png")
+	# 正面近景：从朝向一侧看浅色职业，确认不是“糊成一团”
+	var vpos := _pt_pos(_path_point(0, 30))
+	var vfwd := _pt_pos(_path_point(0, 31)) - vpos
+	_cam_at(vpos + vfwd.normalized() * 520.0 + Vector3(0, 330, 0), vpos + Vector3(0, 90, 0))
+	await get_tree().create_timer(0.2).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir + "/24_pieces_theme_front.png")
+	print("PIECE24_SHOT ", dir + "/24_pieces_theme.png")
+	get_tree().quit(0 if ok and made == 24 else 1)
+
+
+## 调色/曝光量化入口：24 件在「棋盘标准光照」和「选择页预览台」各拍一张，
+## 外加两张无棋子底板图，交给 tools/piecepipe/color_audit.py 出数值与对照表。
+## 用法：--calib=shots/calib [--calib-theme=suzhou] [--gain=swordsman:0.9,...]
+## 调色校准用：某节点的世界包围盒（只算 MeshInstance3D）
+func _calib_aabb(root: Node) -> AABB:
+	var out := AABB()
+	var first := true
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			var box: AABB = (n as MeshInstance3D).global_transform * (n as MeshInstance3D).mesh.get_aabb()
+			out = box if first else out.merge(box)
+			first = false
+	return out
+
+
+## 调色校准用：把包围盒投影到屏幕，返回像素矩形（外扩 6px）
+func _calib_screen_rect(root: Node) -> Rect2i:
+	var b := _calib_aabb(root)
+	if b.size == Vector3.ZERO:
+		return Rect2i()
+	var mn := Vector2(INF, INF)
+	var mx := Vector2(-INF, -INF)
+	for i in 8:
+		var c := b.position + Vector3(
+			b.size.x * float(i & 1), b.size.y * float((i >> 1) & 1), b.size.z * float((i >> 2) & 1))
+		var sp := camera.unproject_position(c)
+		mn = Vector2(minf(mn.x, sp.x), minf(mn.y, sp.y))
+		mx = Vector2(maxf(mx.x, sp.x), maxf(mx.y, sp.y))
+	mn -= Vector2(6, 6)
+	mx += Vector2(6, 6)
+	return Rect2i(Vector2i(mn.floor()), Vector2i((mx - mn).ceil()))
+
+
+## 调色校准用：等预览模型材质真正挂上 albedo（首次冷读盘偶发白模）
+func _calib_wait_preview(style: int) -> bool:
+	for i in 20:
+		var m: Node3D = hud._preview_model
+		if m != null and is_instance_valid(m):
+			var ready := true
+			var stack: Array[Node] = [m]
+			while not stack.is_empty():
+				var n: Node = stack.pop_back()
+				for ch in n.get_children():
+					stack.append(ch)
+				var mi := n as MeshInstance3D
+				if mi != null and mi.mesh != null:
+					var mat := mi.material_override as StandardMaterial3D
+					if mat == null or mat.albedo_texture == null:
+						ready = false
+			if ready:
+				return true
+		hud._show_preview(style)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	return false
+
+
+func _run_calibration() -> void:
+	var dir := _calib_dir
+	var use_theme := _calib_theme if _calib_theme != "" else theme_id
+	DirAccess.make_dir_recursive_absolute(dir + "/board")
+	DirAccess.make_dir_recursive_absolute(dir + "/preview")
+	Engine.time_scale = 1.0
+	auto_mode = true
+	net_role = ""
+	_start_match(0, 1, use_theme, board_cells, [0, 0, 0, 0])
+	hud.hide_pick()
+	hud.hide_roulette()
+	hud.hide_duel()
+	hud.visible = false
+	_cine_active = false
+	_cam_home.clear()
+	arena.clear_movable()
+	arena.clear_marks()
+	arena.clear_selection()
+	arena.clear_random_marks()
+	if arena._dice != null:
+		arena._dice.visible = false
+	for p in pieces:
+		p["cell"] = -1
+		p["node"].visible = false
+	# 隐藏场景里的 3D 招牌/格子文字，否则近景会把它们拍进来污染测量
+	var label_stack: Array[Node] = [self]
+	while not label_stack.is_empty():
+		var nd: Node = label_stack.pop_back()
+		for ch in nd.get_children():
+			label_stack.append(ch)
+		if nd is Label3D:
+			(nd as Label3D).visible = false
+	# 棋盘机位：正脸全身（固定机位，前后对比必须同机位；保留完整场景，
+	# 让建筑投影/环境光与真实对局一致）
+	var anchor := _pt_pos(_path_point(0, 10))
+	_shot_cam_custom = true
+	_shot_cam_yaw_set = true
+	_shot_cam_look = anchor + Vector3(0, 92, 0)
+	_shot_cam_dist = 330.0
+	_shot_cam_pitch = deg_to_rad(2.0)
+	_shot_cam_yaw = 0.0
+	_fit_camera()
+	var vp := get_viewport()
+	var vp_size := vp.get_visible_rect().size
+	var roi := Rect2i(Vector2i(int(vp_size.x * 0.22), int(vp_size.y * 0.02)),
+		Vector2i(int(vp_size.x * 0.56), int(vp_size.y * 0.96)))
+	await get_tree().create_timer(0.5).timeout
+	# _start_match 里可能有延迟的 HUD 显示，拍底板前再压一次
+	hud.visible = false
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var plate_full := vp.get_texture().get_image()
+	plate_full.save_png(dir + "/board/_plate.png")
+	plate_full.get_region(roi).save_png(dir + "/board/_plate_roi.png")
+	print("CALIB_PLATE ", vp_size, " roi=", roi)
+	# 预览台：与选择页同一 SubViewport、同一套预览灯
+	hud._preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	hud._preview_viewport.size = Vector2i(424, 412)
+	if hud._preview_model != null and is_instance_valid(hud._preview_model):
+		hud._preview_model.visible = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+	hud._preview_viewport.get_texture().get_image().save_png(dir + "/preview/_plate.png")
+	var calib_rows: Array = []
+	for series in ["guofeng", "clay"]:
+		arena._piece_series = series
+		for si in 12:
+			var slug: String = arena.piece_slug(si)
+			var rig: Dictionary = arena._build_glb_rig(si)
+			if rig.is_empty():
+				continue
+			var holder := Node3D.new()
+			holder.position = anchor
+			holder.add_child(rig["root"])
+			add_child(holder)
+			await get_tree().process_frame
+			hud.visible = false
+			await RenderingServer.frame_post_draw
+			var img := vp.get_texture().get_image()
+			img.save_png("%s/board/%s.png" % [dir, slug])
+			img.get_region(roi).save_png("%s/board/%s_roi.png" % [dir, slug])
+			# 按模型包围盒在屏幕上的投影裁一张贴紧的图，省得 python 猜包围盒
+			var prect := _calib_screen_rect(holder)
+			if prect.size.x > 8 and prect.size.y > 8:
+				prect = prect.intersection(Rect2i(Vector2i.ZERO, Vector2i(img.get_size())))
+				if prect.size.x > 8 and prect.size.y > 8:
+					img.get_region(prect).save_png("%s/board/%s_crop.png" % [dir, slug])
+					plate_full.get_region(prect).save_png("%s/board/%s_crop_plate.png" % [dir, slug])
+			holder.queue_free()
+			await get_tree().process_frame
+			# 预览台：直接抓 SubViewport（含预览灯光与预览增益）
+			var gstyle := int(series == "clay") * 12 + si
+			hud._show_preview(gstyle)
+			var prev_ok := await _calib_wait_preview(gstyle)
+			if not prev_ok:
+				print("CALIB_WARN preview material not ready: ", slug)
+			await RenderingServer.frame_post_draw
+			hud._preview_viewport.get_texture().get_image().save_png(
+				"%s/preview/%s.png" % [dir, slug])
+			calib_rows.append({
+				"slug": slug, "series": series, "style": gstyle,
+				"gain": Arena.piece_gain(slug),
+			})
+			print("CALIB_PIECE ", slug, " series=", series, " gain=%.2f" % Arena.piece_gain(slug))
+	# 清单交给 python 侧做数值与对照表
+	var man := FileAccess.open(dir + "/manifest.json", FileAccess.WRITE)
+	if man != null:
+		man.store_string(JSON.stringify({
+			"theme": use_theme,
+			"quality": piece_quality,
+			"tex_max": Arena.texture_max,
+			"master": Arena.build_master_max(),
+			"screen": [vp_size.x, vp_size.y],
+			"roi": [roi.position.x, roi.position.y, roi.size.x, roi.size.y],
+			"viewports": [vp_size.x, vp_size.y],
+			"pieces": calib_rows,
+		}, "  "))
+		man.close()
+	print("CALIB_DONE ", calib_rows.size(), " -> ", dir)
+	get_tree().quit(0)
+
+
+## 朝向审计：开局 / 回基地 / 读档 / 联机快照 / 道具落定 / hop 落定 / 效果中
+## 逐项计算正面向量点积，违规项打印 FAIL，并出一张带方向箭头的整盘图。
+func _run_orient_audit() -> void:
+	var dir := _audit_dir
+	DirAccess.make_dir_recursive_absolute(dir)
+	Engine.time_scale = 1.0
+	auto_mode = true
+	net_role = ""
+	if not match_started:
+		_start_match(0, 1, theme_id, board_cells, char_styles)
+	_setup_showcase()
+	if hud:
+		hud.hide_pick()
+		hud.hide_roulette()
+		hud.hide_duel()
+		hud.visible = false
+	_cine_active = false
+	arena.clear_movable()
+	arena.clear_marks()
+	arena.clear_selection()
+	arena.clear_random_marks()
+	if arena._dice != null:
+		arena._dice.visible = false
+	var fails := [0]
+	# ① 开局：16 枚全部在基地
+	for p in pieces:
+		p["cell"] = -1
+		p["lane"] = -1
+		p["finished"] = false
+		p["node"].visible = true
+		p["node"].position = _pt_pos("HM%d_%d" % [int(p["team"]) + 1, int(p["idx"]) + 1])
+		_face_piece_default(p)
+	for p in pieces:
+		_audit_check(p, "开局·基地", "base", fails)
+	# ② 场上行进：8 个不同格位
+	for k in 8:
+		var p: Dictionary = pieces[k * 2 % pieces.size()]
+		p["cell"] = 2 + k * 4
+		p["lane"] = -1
+		p["finished"] = false
+		p["node"].position = _pt_pos(_path_point(int(p["team"]), int(p["cell"])))
+		_face_piece_default(p)
+		_audit_check(p, "场上行进·cell%d" % int(p["cell"]), "forward", fails)
+	# ③ 回基地：先把朝向弄脏，再走真实落点流程
+	var q3: Dictionary = pieces[5]
+	arena.piece_face_dir(q3["node"], Vector3(1, 0, 0))
+	_home_piece_visual(q3)
+	_audit_check(q3, "回基地", "base", fails)
+	# ④ 读档 / 联机快照：同一恢复路径
+	var st := _capture_state()
+	var rows: Array = st["sections"]["pieces"]
+	rows[6] = {"t": 1, "i": 2, "c": -1, "f": false, "s": false, "l": -1, "ls": 0, "j": 0}
+	rows[7] = {"t": 1, "i": 3, "c": 14, "f": false, "s": false, "l": -1, "ls": 0, "j": 0}
+	_apply_sections(st["sections"])
+	_audit_check(pieces[6], "读档·基地", "base", fails)
+	_audit_check(pieces[7], "联机快照·场上", "forward", fails)
+	# ⑤ 道具落定：直接走 _snap_piece
+	var p5: Dictionary = pieces[9]
+	p5["cell"] = 18
+	p5["lane"] = -1
+	p5["node"].position = _piece_cell_pos(p5)
+	_snap_piece(p5)
+	_audit_check(p5, "道具落定", "forward", fails)
+	# ⑥ hop 落定：逐格前进 + 被推后退
+	var p6: Dictionary = pieces[10]
+	p6["cell"] = 20
+	p6["lane"] = -1
+	p6["finished"] = false
+	p6["node"].position = _piece_cell_pos(p6)
+	await _hop_to(p6, _item_pos(p6, 21), false, "step")
+	p6["cell"] = 21
+	_audit_check(p6, "hop落定·前进", "forward", fails)
+	p6["cell"] = 20
+	await _hop_to(p6, _item_pos(p6, 20), false, "pushed")
+	_audit_check(p6, "hop落定·后退回正", "forward", fails)
+	# ⑦ 效果中：转身后背对前进方向，回正后朝前
+	var p7: Dictionary = pieces[11]
+	p7["cell"] = 22
+	p7["lane"] = -1
+	p7["finished"] = false
+	p7["node"].position = _piece_cell_pos(p7)
+	_face_piece_default(p7)
+	await _turn_piece_around(p7, EVENT_COLORS["turn_about"])
+	_audit_check(p7, "效果中·背身", "turned", fails)
+	p7["cell"] = 21
+	await _hop_to(p7, _item_pos(p7, 21), false, "pushed")
+	_audit_check(p7, "效果落定·回正", "forward", fails)
+	# ⑧ 道具施法者：狙击临时转向目标，落定必须回到前进方向
+	var c8: Dictionary = pieces[12]
+	var t8: Dictionary = pieces[13]
+	c8["cell"] = 8
+	c8["lane"] = -1
+	c8["finished"] = false
+	c8["node"].position = _piece_cell_pos(c8)
+	_face_piece_default(c8)
+	t8["cell"] = 20
+	t8["lane"] = -1
+	t8["finished"] = false
+	t8["node"].position = _piece_cell_pos(t8)
+	await _play_item_fx(c8, "snipe", t8, {"team": int(c8["team"]), "back": 1,
+		"target_text": "审计", "effect": "审计"})
+	_audit_check(c8, "道具落定·狙击施法者", "forward", fails)
+	# ---- 箭头整盘图 ----
+	for p in pieces:
+		p["node"].visible = false
+		_anim_unshaded(p["node"])
+	for t in 4:
+		var b: Dictionary = pieces[t * 4]
+		b["cell"] = -1
+		b["lane"] = -1
+		b["finished"] = false
+		b["node"].visible = true
+		b["node"].position = _pt_pos("HM%d_%d" % [t + 1, 1])
+		_face_piece_default(b)
+		_audit_arrow(b)
+		var f: Dictionary = pieces[t * 4 + 1]
+		f["cell"] = 6 + t * 9
+		f["lane"] = -1
+		f["finished"] = false
+		f["node"].visible = true
+		f["node"].position = _pt_pos(_path_point(t, int(f["cell"])))
+		_face_piece_default(f)
+		_audit_arrow(f)
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if nd is Label3D:
+			(nd as Label3D).visible = false
+	_cam_at(Vector3(0, 2050, 1250), Vector3(0, 40, 0))
+	await _orient_snap(dir + "/orient_arrows.png")
+	# 基地近景：四枚同队棋子，箭头全部指向圆心
+	for old_arrow in get_tree().get_nodes_in_group("audit_arrow"):
+		old_arrow.queue_free()
+	for p in pieces:
+		p["node"].visible = false
+	var bc := Vector3.ZERO
+	for i in 4:
+		var b2: Dictionary = pieces[i]
+		b2["cell"] = -1
+		b2["lane"] = -1
+		b2["finished"] = false
+		b2["node"].visible = true
+		b2["node"].position = _pt_pos("HM1_%d" % [i + 1])
+		_face_piece_default(b2)
+		_audit_arrow(b2)
+		bc += b2["node"].position
+	bc /= 4.0
+	var outward := Vector3(bc.x, 0.0, bc.z).normalized()
+	_cam_at(bc + outward * 560.0 + Vector3(0, 470, 0),
+		bc.lerp(Vector3.ZERO, 0.18) + Vector3(0, 92, 0))
+	await _orient_snap(dir + "/orient_base_arrows.png")
+	print("AUDIT_RESULT fails=", fails[0])
+	get_tree().quit(0 if fails[0] == 0 else 1)
+
+
+func _audit_forward_dir(p: Dictionary) -> Vector3:
+	var node: Node3D = p["node"]
+	if int(p.get("cell", -1)) < 0 or int(p.get("lane", -1)) >= 0:
+		return Vector3(-node.position.x, 0.0, -node.position.z)
+	var c := int(p["cell"])
+	var d := _item_pos(p, mini(c + 1, FIELDS - 1)) - node.position
+	d.y = 0.0
+	if d.length() < 1.0 and c > 0:
+		d = node.position - _item_pos(p, c - 1)
+		d.y = 0.0
+	return d
+
+
+func _audit_check(p: Dictionary, tag: String, mode: String, fails: Array) -> bool:
+	var node: Node3D = p.get("node", null)
+	if node == null or not is_instance_valid(node):
+		fails[0] += 1
+		return false
+	var front := Vector3(sin(node.rotation.y), 0.0, cos(node.rotation.y))
+	var want := Vector3.ZERO
+	match mode:
+		"base":
+			want = Vector3(-node.position.x, 0.0, -node.position.z)
+		"turned":
+			want = _piece_back_dir(p)
+		_:
+			want = _audit_forward_dir(p)
+	if want.length() < 0.001:
+		fails[0] += 1
+		print("AUDIT ", tag, " team=", int(p["team"]), " idx=", int(p["idx"]), " FAIL(no-dir)")
+		return false
+	var dv := front.dot(want.normalized())
+	var good := dv >= 0.9
+	if not good:
+		fails[0] += 1
+	print("AUDIT %-18s team=%d idx=%d yaw=%7.1f dot=%+.2f %s" % [
+		tag, int(p["team"]), int(p["idx"]), rad_to_deg(node.rotation.y), dv,
+		"OK" if good else "FAIL"])
+	return good
+
+
+## 箭头：绿=符合规则，红=违规；箭身+箭头沿棋子正面向量摆放
+func _audit_arrow(p: Dictionary) -> void:
+	var node: Node3D = p["node"]
+	var front := Vector3(sin(node.rotation.y), 0.0, cos(node.rotation.y)).normalized()
+	var bad := false
+	if int(p.get("cell", -1)) < 0 or int(p.get("lane", -1)) >= 0:
+		var want := Vector3(-node.position.x, 0.0, -node.position.z)
+		bad = want.length() > 0.001 and front.dot(want.normalized()) < 0.9
+	else:
+		var want := _audit_forward_dir(p)
+		bad = want.length() > 0.001 and front.dot(want.normalized()) < 0.9
+	var col := Color("ff4d4d") if bad else Color("39d98a")
+	var root := Node3D.new()
+	root.position = node.position + Vector3(0, 150, 0)
+	root.add_to_group("audit_arrow")
+	add_child(root)
+	var axis := Vector3.UP.cross(front)
+	if axis.length() < 0.001:
+		axis = Vector3.RIGHT
+	var basis := Basis(axis.normalized(), Vector3.UP.angle_to(front))
+	var cm := CylinderMesh.new()
+	cm.top_radius = 6.0
+	cm.bottom_radius = 6.0
+	cm.height = 120.0
+	cm.radial_segments = 8
+	var shaft := MeshInstance3D.new()
+	shaft.mesh = cm
+	shaft.material_override = _audit_mat(col)
+	shaft.transform = Transform3D(basis, front * 60.0)
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(shaft)
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.0
+	tm.bottom_radius = 18.0
+	tm.height = 46.0
+	tm.radial_segments = 10
+	var tip := MeshInstance3D.new()
+	tip.mesh = tm
+	tip.material_override = _audit_mat(col)
+	tip.transform = Transform3D(basis, front * 143.0)
+	tip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(tip)
+
+
+func _audit_mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = c
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = 1.2
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+## 起播一次真实事件，在指定延迟后抓拍，再等事件收尾
+func _orient_run_event(path: String, forced: String, trigger: Dictionary, delay: float) -> void:
+	_orient_capture_after(path, delay)
+	await _trigger_event(trigger, forced, true)
+
+
+## 独立协程：延迟后抓拍（与事件演出并行）
+func _orient_capture_after(path: String, delay: float) -> void:
+	await get_tree().create_timer(delay).timeout
+	if camera != null:
+		camera.v_offset = 0.0
+		camera.h_offset = 0.0
+	await _orient_snap(path)
+
+
+## 朝向点积校验：棋子正面向量与期望方向夹角（>0.85 视为朝向正确）
+func _orient_check(p: Dictionary, tag: String, want: Vector3, min_dot := 0.85) -> bool:
+	var node: Node3D = p.get("node", null)
+	if node == null:
+		return false
+	var w := Vector3(want.x, 0.0, want.z)
+	if w.length() < 0.001:
+		return false
+	var front := Vector3(sin(node.rotation.y), 0.0, cos(node.rotation.y))
+	var dv := front.dot(w.normalized())
+	var good := dv >= min_dot
+	print("ORIENT %s team=%d idx=%d yaw=%.1f dot=%.2f %s" % [
+		tag, int(p["team"]), int(p["idx"]), rad_to_deg(node.rotation.y), dv, "OK" if good else "FAIL"])
+	return good
+
+
+## 摆拍：清空所有棋子后，把四队各一枚棋子放到环道上
+func _orient_stage_cells(rows: Array) -> void:
+	for p in pieces:
+		p["cell"] = -1
+		p["lane"] = -1
+		p["lslot"] = 0
+		p["finished"] = false
+		p["jail"] = 0
+		p["node"].visible = false
+		arena.unjail_piece(p["node"])
+	for row in rows:
+		var idx := int(row[0])
+		var cell := int(row[1])
+		var p: Dictionary = pieces[idx]
+		p["cell"] = cell
+		p["node"].visible = true
+		p["node"].position = _pt_pos(_path_point(int(p["team"]), cell))
+		_face_piece_default(p)
+		_anim_unshaded(p["node"])
+
+
+## 任意机位：eye → look，换算成 cam yaw/pitch/dist 后走现有取景
+func _cam_at(eye: Vector3, look: Vector3) -> void:
+	var off := eye - look
+	var dist := maxf(off.length(), 1.0)
+	_shot_cam_custom = true
+	_shot_cam_yaw_set = true
+	_shot_cam_look = look
+	_shot_cam_dist = dist
+	_shot_cam_pitch = asin(clampf(off.y / dist, -1.0, 1.0))
+	_shot_cam_yaw = atan2(off.x, off.z)
+	cam_target = look
+	cam_dist = dist
+	cam_pitch = _shot_cam_pitch
+	cam_yaw = _shot_cam_yaw
+	_fit_camera()
+
+
+func _orient_snap(path: String) -> void:
+	await get_tree().create_timer(0.18).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+	print("ORIENT_SHOT ", path)
+
+
 func _run_events_selftest() -> void:
 	_start_match(0, 1, theme_id, board_cells, char_styles)
 	var ok := true
@@ -3026,8 +4605,16 @@ func _run_events_selftest() -> void:
 	if snap_ok:
 		_apply_sections(st["sections"])
 		snap_ok = drops.size() + event_cells.size() >= 3
-	_apply_sections({"board": {"drops": [3], "events": []}})
-	snap_ok = snap_ok and drops.has(3) and String(drops[3].get("kind", "")) == "item"
+	# 旧格式数字按道具兼容：选一个必定不是固定地形的格子，避免 64 格时 3 号位撞固定地形
+	var legacy_cell := -1
+	var fixed_now := _fixed_terrain()
+	for li in range(1, FIELDS - 1):
+		if not fixed_now.has(li) and not _is_safe_cell(li):
+			legacy_cell = li
+			break
+	_apply_sections({"board": {"drops": [legacy_cell], "events": []}})
+	snap_ok = snap_ok and legacy_cell > 0 and drops.has(legacy_cell) \
+		and String(drops[legacy_cell].get("kind", "")) == "item"
 	ok = ok and snap_ok
 	notes.append("棋盘快照=%s" % ("OK" if snap_ok else "FAIL"))
 
@@ -3142,8 +4729,27 @@ func _run_events_selftest() -> void:
 			if pool2.has(String(bad)):
 				roulette_ok = false
 				notes.append("%s 轮盘混入禁用天灾 %s" % [t, bad])
-		if not pool2.has("god_hand") or not pool2.has("buddha_palm"):
-			roulette_ok = false
+		for sid in SMITE_EVENTS:
+			if not pool2.has(String(sid)):
+				roulette_ok = false
+				notes.append("%s 轮盘缺天罚 %s" % [t, sid])
+			if not EVENT_TITLES.has(String(sid)) or not EVENT_COLORS.has(String(sid)) \
+					or not EVENT_SYMBOLS.has(String(sid)):
+				roulette_ok = false
+				notes.append("%s 天罚元数据缺失 %s" % [t, sid])
+		# 主题独占事件：必须进本主题轮盘，且有完整元数据与专属音效
+		var ex_id := String(THEME_EVENT.get(t, ""))
+		if ex_id != "":
+			if not pool2.has(ex_id):
+				roulette_ok = false
+				notes.append("%s 轮盘缺独占事件 %s" % [t, ex_id])
+			if not EVENT_TITLES.has(ex_id) or not EVENT_COLORS.has(ex_id) \
+					or not EVENT_SYMBOLS.has(ex_id):
+				roulette_ok = false
+				notes.append("%s 独占事件元数据缺失 %s" % [t, ex_id])
+			if sfx == null or not sfx.has_kind("ev_" + ex_id):
+				roulette_ok = false
+				notes.append("%s 独占事件音效缺失 %s" % [t, ex_id])
 		if _build_roulette_segments("event").size() != 8:
 			roulette_ok = false
 	theme_id = keep_theme
@@ -3223,6 +4829,70 @@ func _run_events_selftest() -> void:
 	get_tree().quit()
 
 
+## 音频自测：逐条构建 RECIPES，校验时长/峰值/层数，并确认新增天罚事件在事件池
+func _run_audio_selftest() -> void:
+	var ok := true
+	var notes: Array = []
+	var disasters := [
+		"w_storm", "w_tornado", "w_flood", "w_sand", "ev_blizzard",
+		"ev_eruption", "w_quicksand", "w_geyser", "ev_meteor", "ev_earthquake",
+	]
+	var divine := ["ev_god_hand", "ev_buddha_palm", "ev_wanfo_chao", "ev_xianglong_youhui"]
+	for kind in sfx.kinds():
+		var st: Dictionary = sfx.stats(String(kind))
+		var line_ok := float(st["duration"]) > 0.0
+		if float(st["peak_db"]) < -30.0 or float(st["peak_db"]) > -1.0:
+			line_ok = false
+		if not line_ok:
+			ok = false
+		print("%-20s dur=%.2fs peak=%.2f dBFS loop=%s layers=%d src=%s %s" % [
+			String(kind), float(st["duration"]), float(st["peak_db"]),
+			"是" if bool(st["loop"]) else "否", int(st["layers"]),
+			String(st["source"]), "OK" if line_ok else "FAIL"])
+	for kind in disasters + divine:
+		var st2: Dictionary = sfx.stats(String(kind))
+		var lo := 1.5 if disasters.has(kind) else 1.0
+		var layers_ok := int(st2["layers"]) >= 2
+		var dur_ok := float(st2["duration"]) >= lo and float(st2["duration"]) <= 4.0
+		if not layers_ok or not dur_ok:
+			ok = false
+			notes.append("%s 层=%d 时长=%.2f" % [kind, int(st2["layers"]), float(st2["duration"])])
+	var pool: Array = _roulette_event_pool()
+	for sid in ["wanfo_chao", "xianglong_youhui"]:
+		if not pool.has(sid) or not EVENT_TITLES.has(sid) \
+				or not EVENT_COLORS.has(sid) or not EVENT_SYMBOLS.has(sid):
+			ok = false
+			notes.append("%s 未进事件池或元数据缺失" % sid)
+	if not sfx.has_kind("ev_wanfo_chao") or not sfx.has_kind("ev_xianglong_youhui"):
+		ok = false
+		notes.append("新天罚音效配方缺失")
+	# 六款写实场景的专属环境音：必须已加载且长度正常
+	for tid in ["suzhou", "taihe", "pingyao", "lujiazui", "venice", "iceland", "sakura", "camp", "windmill"]:
+		var amb: AudioStream = _amb_streams.get(tid, null)
+		if amb == null or amb.get_length() < 1.0:
+			ok = false
+			notes.append("%s 环境音缺失" % tid)
+	print("AUDIO_SELFTEST ", "OK" if ok else "FAIL", " ", notes)
+	get_tree().quit()
+
+
+## 强制天罚事件：走真实 _trigger_event 管线，验证新事件能触发并播放对应音效
+func _run_divine_test() -> void:
+	_start_match(0, 1, theme_id, board_cells, char_styles)
+	for i in 4:
+		pieces[i]["cell"] = 5 + i * 3
+		_snap_piece(pieces[i])
+	var id := _test_divine
+	_trigger_event(pieces[0], id, true)
+	await get_tree().create_timer(1.3).timeout
+	var in_pool: bool = _roulette_event_pool().has(id)
+	var has_cue: bool = sfx.has_kind("ev_" + id)
+	var good := in_pool and has_cue
+	print("TEST_DIVINE ", "OK" if good else "FAIL", " id=%s title=%s pool=%s cue=%s" % [
+		id, _event_title(id).replace(" ", ""), in_pool, has_cue])
+	get_tree().quit()
+
+
 func _run_rules_selftest() -> void:
 	_start_match(0, 1, "frost", board_cells, char_styles)
 	var p: Dictionary = pieces[0]
@@ -3267,6 +4937,51 @@ func _run_rules_selftest() -> void:
 	notes.append(["void", int(p["cell"]) == 8 or int(p["cell"]) == 9])
 	theme_id = "jade"
 	notes.append(["jade", _theme_roll_total(1) == 3 and _theme_roll_total(5) == 5])
+	# 六款写实场景的停稳规则：园林 +1 / 金殿 +1 / 雨街 +1 / 滨江 +2 / 水城 +1 / 黑沙滩 -1
+	theme_id = "suzhou"
+	p["lane"] = -1
+	p["cell"] = 3
+	await _theme_settle(p)
+	notes.append(["suzhou", int(p["cell"]) == 4])
+	theme_id = "taihe"
+	p["cell"] = 5
+	await _theme_settle(p)
+	notes.append(["taihe", int(p["cell"]) == 6])
+	theme_id = "pingyao"
+	p["cell"] = 6
+	await _theme_settle(p)
+	notes.append(["pingyao", int(p["cell"]) == 7])
+	theme_id = "lujiazui"
+	p["lane"] = -1
+	p["cell"] = 5
+	await _theme_settle(p)
+	notes.append(["lujiazui", int(p["cell"]) == 7])
+	theme_id = "venice"
+	p["cell"] = 6
+	await _theme_settle(p)
+	notes.append(["venice", int(p["cell"]) == 7])
+	theme_id = "iceland"
+	p["cell"] = 7
+	await _theme_settle(p)
+	notes.append(["iceland", int(p["cell"]) == 6])
+	# 三套 Q 版主题：樱花 8 倍数 +2 / 营地 6 倍数护盾 / 风车出基地第 3 格
+	theme_id = "sakura"
+	p["lane"] = -1
+	p["cell"] = 8
+	await _theme_settle(p)
+	notes.append(["sakura", int(p["cell"]) == 10])
+	theme_id = "camp"
+	p["shield"] = false
+	p["cell"] = 12
+	await _theme_settle(p)
+	var camp_ok: bool = int(p["cell"]) == 12 and bool(p["shield"])
+	await _theme_settle(p)
+	notes.append(["camp", camp_ok and int(p["cell"]) == 12 and bool(p["shield"])])
+	theme_id = "windmill"
+	p["cell"] = -1
+	p["lane"] = -1
+	await _advance(p, 0)
+	notes.append(["windmill", int(p["cell"]) == 2])
 	theme_id = "dusk"
 	p["cell"] = -1
 	p["lane"] = -1
@@ -3280,6 +4995,38 @@ func _run_rules_selftest() -> void:
 	var dune_total: int = _theme_roll_total(6)
 	notes.append(["dune-exit", dune_total == 5 and _legal_moves(dune_total, true).size() >= 1])
 	notes.append(["dune-lock", _legal_moves(dune_total, false).is_empty()])
+	# 安全区护盾链路：跃迁/换位/击退等直接落点也要发盾；炸弹只应破盾，不能击杀
+	theme_id = "cozy"
+	game_over = false
+	human_teams = [0, 1, 2, 3]
+	p["lane"] = -1
+	p["finished"] = false
+	p["shield"] = false
+	p["cell"] = 10
+	p["node"].position = _piece_cell_pos(p)
+	_snap_piece(p)
+	var safe_shield: bool = bool(p["shield"])
+	print("SAFE_CHAIN cell=", int(p["cell"]) + 1, " safe=", _is_safe_cell(int(p["cell"])),
+		" shield_after_arrival=", safe_shield)
+	var caster: Dictionary = pieces[4]
+	caster["cell"] = 1
+	caster["lane"] = -1
+	caster["finished"] = false
+	caster["node"].position = _piece_cell_pos(caster)
+	current_team = 1
+	turn_stage = 0
+	busy = false
+	awaiting_pick = false
+	card_mode = "bomb"
+	card_stage = 0
+	card_slot = 0
+	cards[1] = ["bomb"]
+	await _apply_card(0)
+	var bomb_blocked: bool = int(p["cell"]) == 10 and not bool(p["shield"])
+	print("BOMB_CHAIN target_cell=", int(p["cell"]) + 1, " blocked=", bomb_blocked,
+		" shield_left=", bool(p["shield"]))
+	notes.append(["safe-shield", safe_shield])
+	notes.append(["bomb-blocked", bomb_blocked])
 	var ok := true
 	for n in notes:
 		if not bool(n[1]):
@@ -3299,7 +5046,7 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 		var s := t
 		if t < styles.size():
 			s = int(styles[t])
-		new_styles.append(clampi(s, 0, 7))
+		new_styles.append(clampi(s, 0, Arena.PIECE_STYLE_COUNT - 1))
 	var styles_changed := new_styles != char_styles
 	char_styles = new_styles
 	if board_cells != FIELDS:
@@ -3307,6 +5054,8 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 		_rebuild_arena()
 	elif styles_changed:
 		_rebuild_pieces()
+	# 建场后音频必须已接上：漏接会让 fx_sound 静默跳过，真机只剩骰子声
+	assert(arena.sfx != null, "Arena 音效未注入：检查 _make_arena() 是否设置 arena.sfx")
 	arena.set_theme(theme_id)
 	if hud != null:
 		hud.set_theme_id(theme_id)
@@ -3332,6 +5081,13 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 	boost_pending = -1
 	double_team = -1
 	frozen = [0, 0, 0, 0]
+	skill_used = [0, 0, 0, 0]
+	skill_boost = [0, 0, 0, 0]
+	skill_flag = [0, 0, 0, 0]
+	skill_locked = [-1, -1, -1, -1]
+	passive_state = [0, 0, 0, 0]
+	turn_stage = 0
+	_skill_window = false
 	last_dice = 0
 	current_team = 0
 	turn_count = 0
@@ -3364,7 +5120,9 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 		p["shield"] = false
 		p["node"].scale = Vector3.ONE
 		p["node"].position = _pt_pos("HM%d_%d" % [p["team"] + 1, p["idx"] + 1])
+		arena.reset_piece_visual(p["node"])
 		arena.remove_shield(p["node"])
+		_face_piece_default(p)
 	arena.clear_marks()
 	arena.clear_piece_marks()
 	arena.clear_movable()
@@ -3415,6 +5173,109 @@ func _piece_cell_pos(p: Dictionary) -> Vector3:
 
 func _goal_pos(team: int, slot: int) -> Vector3:
 	return _pt_pos("GL%d_%d" % [team + 1, clampi(slot, 1, 4)])
+
+
+# ---------------------------------------------------------------- 棋子朝向
+## 默认朝向：基地内（cell<0）与终点通道面朝棋盘圆心；场上棋子面朝前进方向。
+## 所有朝向最终都走 arena.piece_face_yaw()，这里只负责「朝哪」。
+func _piece_default_dir(p: Dictionary) -> Vector3:
+	var node: Node3D = p.get("node", null)
+	if node == null or not is_instance_valid(node):
+		return Vector3.ZERO
+	if int(p.get("cell", -1)) < 0 or int(p.get("lane", -1)) >= 0:
+		return Vector3(-node.position.x, 0.0, -node.position.z)
+	var c := int(p["cell"])
+	var d := _item_pos(p, mini(c + 1, FIELDS - 1)) - node.position
+	d.y = 0.0
+	if d.length() < 1.0 and c > 0:
+		d = node.position - _item_pos(p, c - 1)
+		d.y = 0.0
+	return d
+
+
+## 后退方向：沿路径往回；第 1 格没有后方，退化为朝圆心
+func _piece_back_dir(p: Dictionary) -> Vector3:
+	var node: Node3D = p.get("node", null)
+	if node == null or not is_instance_valid(node):
+		return Vector3.ZERO
+	var c := int(p.get("cell", -1))
+	if c <= 0:
+		return Vector3(-node.position.x, 0.0, -node.position.z)
+	var d := _item_pos(p, c - 1) - node.position
+	d.y = 0.0
+	return d
+
+
+## 回基地的唯一落点流程：位置/缩放/重生/朝向一起处理，避免某条路径漏刷朝向
+func _home_piece_visual(q: Dictionary) -> void:
+	q["cell"] = -1
+	q["lane"] = -1
+	q["lslot"] = 0
+	q["finished"] = false
+	q["node"].position = _pt_pos("HM%d_%d" % [int(q["team"]) + 1, int(q["idx"]) + 1])
+	q["node"].scale = Vector3.ONE
+	q["node"].visible = true
+	arena.piece_respawn(q["node"])
+	_face_piece_default(q)
+
+
+## 立即恢复默认朝向（基地/终点朝圆心，场上朝前进方向）
+func _face_piece_default(p: Dictionary) -> void:
+	var node: Node3D = p.get("node", null)
+	if node == null or not is_instance_valid(node):
+		return
+	arena.piece_face_dir(node, _piece_default_dir(p))
+
+
+## 平滑恢复默认朝向（走最短角路径，避免绕远路）
+func _turn_piece_default(p: Dictionary, dur := 0.14) -> void:
+	var node: Node3D = p.get("node", null)
+	if node == null or not is_instance_valid(node):
+		return
+	var dir := _piece_default_dir(p)
+	if absf(dir.x) + absf(dir.z) < 0.001:
+		return
+	var to := arena.piece_face_yaw(dir)
+	var from := node.rotation.y
+	var delta := wrapf(to - from, -PI, PI)
+	if absf(delta) < 0.01:
+		node.rotation.y = to
+		return
+	var t := create_tween()
+	t.tween_property(node, "rotation:y", from + delta, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await t.finished
+
+
+## 转身演出：原地旋身，root 偏航转向「后退方向」，期间棋子背对前进方向
+func _turn_piece_around(p: Dictionary, color: Color) -> void:
+	var node: Node3D = p.get("node", null)
+	if node == null or not is_instance_valid(node):
+		return
+	arena.piece_turn(node)
+	arena.event_ring(node.position, color)
+	var dir := _piece_back_dir(p)
+	if absf(dir.x) + absf(dir.z) < 0.001:
+		await get_tree().create_timer(PieceAnim.TURN_TIME).timeout
+		return
+	var to := arena.piece_face_yaw(dir)
+	var from := node.rotation.y
+	var delta := wrapf(to - from, -PI, PI)
+	var t := create_tween()
+	t.tween_property(node, "rotation:y", from + delta, PieceAnim.TURN_TIME) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await t.finished
+
+
+## 定身演出：挣扎动作 + 实体藤蔓/锁链 + 头顶「困 N」标牌
+func _bind_piece(p: Dictionary, turns: int, color: Color, kind := "") -> void:
+	p["jail"] = maxi(int(p.get("jail", 0)), turns)
+	arena.piece_bind(p["node"])
+	if kind == "vine":
+		arena.bind_vines(p["node"], color)
+	else:
+		arena.bind_chains(p["node"], color)
+	arena.jail_piece(p["node"], int(p["jail"]))
+	_net_piece_sync(p)
 
 
 func _is_ai(team: int) -> bool:
@@ -3642,6 +5503,9 @@ func _legal_moves(total: int, leave_base_ok := false) -> Array:
 		# 被捕兽夹夹住的棋子不能选中
 		if int(p.get("jail", 0)) > 0:
 			continue
+		# 九转还魂复活的棋子本回合不能再移动
+		if i == int(skill_locked[current_team]):
+			continue
 		if p["cell"] < 0:
 			# 出基地看原始骰面 6 或修正后 6：沙海 -1 不会把 6 点锁死在基地
 			if leave_base_ok or total == 6:
@@ -3749,15 +5613,33 @@ func _resolve_capture(p: Dictionary, from_cell := -1) -> bool:
 			target = q
 	if blocked.is_empty() and target.is_empty():
 		return false
+	# 暗器使·先手：被吃棋时，若攻击者有护盾，先击破其护盾
+	if not target.is_empty() and _role_id(int(target["team"])) == "anqi" and bool(p.get("shield", false)):
+		p["shield"] = false
+		arena.remove_shield(p["node"])
+		arena.pulse(p["node"].position, Color("b79cff"))
+		_log("暗器使·先手：%s 的护盾被击破" % TEAM_NAMES[int(p["team"])])
 	# 吃棋对决：只针对真正要吃掉的那枚发起；输或平则攻击方退回吃棋前的格子
 	if not target.is_empty() and duel_enabled and not await _duel_attack(p, target):
 		if from_cell >= 0:
 			p["cell"] = from_cell
 			arena.piece_recoil(p["node"], p["node"].position - target["node"].position, 1.4)
-			await _hop_to(p, _piece_cell_pos(p))
+			await _hop_to(p, _piece_cell_pos(p), false, "pushed")
 		_log("对决失利：%s 的 %d 号棋子退回第 %d 格" % [
 			TEAM_NAMES[p["team"]], p["idx"] + 1, int(p["cell"]) + 1])
 		_play(click_player)
+		return false
+	# 帝王·威仪：每局第一次被吃棋时，改为退回 2 格，不回国基地
+	if not target.is_empty() and _role_id(int(target["team"])) == "diwang" \
+			and _passive_once(int(target["team"]), PB_GAME):
+		var dt: Dictionary = target
+		var dback := mini(2, int(dt["cell"]))
+		dt["cell"] = maxi(0, int(dt["cell"]) - dback)
+		arena.piece_hit(dt["node"])
+		await _hop_to(dt, _piece_cell_pos(dt), false, "pushed")
+		arena.pulse(dt["node"].position, Color("ffd36a"))
+		_log("帝王·威仪：%s 的 %d 号棋子改为后退 %d 格，不回国基地" % [
+			TEAM_NAMES[int(dt["team"])], int(dt["idx"]) + 1, dback])
 		return false
 	# 同格带盾的：只破盾，不死（每枚只破一层），并同步给客机播一次
 	for q in blocked:
@@ -3768,6 +5650,12 @@ func _resolve_capture(p: Dictionary, from_cell := -1) -> bool:
 		arena.fx_sound("cap_block")
 		_net_fx("block", {"i": int(q["team"]) * PIECES_PER_TEAM + int(q["idx"]),
 			"color": Color("8fe6ff").to_html(false)})
+		# 镖师·护镖：护盾被吃棋击破时，攻击者后退 1 格
+		if _role_id(int(q["team"])) == "biaoshi" and int(p["cell"]) > 0:
+			p["cell"] = int(p["cell"]) - 1
+			await _hop_to(p, _piece_cell_pos(p), false, "pushed")
+			_log("镖师·护镖：%s 的 %d 号棋子被反震后退 1 格" % [
+				TEAM_NAMES[int(p["team"])], int(p["idx"]) + 1])
 	if target.is_empty():
 		# 只破了盾，没有吃到子：不算一次吃棋（不给额外回合）
 		return false
@@ -3794,16 +5682,24 @@ func _resolve_capture(p: Dictionary, from_cell := -1) -> bool:
 	# 每个职业三套击杀动作轮换：0 跃斩 / 1 横扫 / 2 压顶
 	var kv: int = int(p.get("kills", 0))
 	p["kills"] = kv + 1
-	var kstyle: int = int(char_styles[int(p["team"])]) if int(p["team"]) < char_styles.size() else 0
+	var kstyle: int = Arena.style_class(int(char_styles[int(p["team"])])) \
+		if int(p["team"]) < char_styles.size() else 0
 	await arena.capture_stomp(p["node"], q["node"], TEAM_COLORS[p["team"]], on_hit, kstyle, kv)
 	Engine.time_scale = BASE_TIME_SCALE
-	q["node"].position = home
-	q["node"].scale = Vector3.ONE
-	q["node"].rotation = Vector3.ZERO
-	q["node"].visible = true
+	_home_piece_visual(q)
 	# 吃子奖励：抽一张道具卡
 	if cards[p["team"]].size() < 4:
 		_draw_card(p["team"], false, Vector3(pos.x, BOARD_Y, pos.z))
+	# 女将·军威：每次吃棋胜利后额外前进 1 格（不触发落点）
+	if _role_id(int(p["team"])) == "nvjiang" and int(p["cell"]) < FIELDS - 1:
+		p["cell"] = int(p["cell"]) + 1
+		_net_piece_sync(p)
+		await _hop_to(p, _piece_cell_pos(p))
+		arena.pulse(p["node"].position, Color("ff6a5c"))
+		_log("女将·军威：%s 的 %d 号棋子吃棋后额外前进 1 格" % [
+			TEAM_NAMES[int(p["team"])], int(p["idx"]) + 1])
+		if int(p["cell"]) >= FIELDS - 1:
+			await _finish_piece(p)
 	# 特写结束，镜头回到平时的俯视取景
 	_cine_restore()
 	_play(click_player)
@@ -3819,6 +5715,10 @@ func _advance(p: Dictionary, steps: int) -> bool:
 		if rules_enabled and theme_id == "dusk" and FIELDS > 1:
 			p["cell"] = 1
 			_log("场景规则 · 云梯：%s 直接落在第 2 格" % TEAM_NAMES[p["team"]])
+		# 场景规则：顺风起步 —— 出基地直接踩到第 3 格
+		elif rules_enabled and theme_id == "windmill" and FIELDS > 2:
+			p["cell"] = 2
+			_log("场景规则 · 顺风起步：%s 直接落在第 3 格" % TEAM_NAMES[p["team"]])
 		await _hop_to(p, _piece_cell_pos(p), true)
 		arena.pulse(_piece_cell_pos(p), TEAM_COLORS[p["team"]])
 	else:
@@ -3844,8 +5744,9 @@ func _advance(p: Dictionary, steps: int) -> bool:
 	if not pounce:
 		await _theme_settle(p)
 	var captured: bool = await _resolve_capture(p, from_cell)
-	# 跳杀被护盾挡下之类没有真正压上去的情况：把棋子补到它逻辑上的格子
-	if pounce and not captured and int(p.get("lane", -1)) < 0 and int(p["cell"]) >= 0:
+	# 跳杀落点必须是逻辑格子：击杀成功时 GLB 骨骼只播攻击动作、不移动根节点，
+	# 这里统一补跳，避免「吃掉敌子后本体还停在起跳格」。被护盾挡下同样补位。
+	if pounce and int(p.get("lane", -1)) < 0 and int(p["cell"]) >= 0:
 		var want: Vector3 = _piece_cell_pos(p)
 		if p["node"].position.distance_to(want) > 2.0:
 			await _hop_to(p, want)
@@ -3879,6 +5780,8 @@ func _theme_settle(p: Dictionary) -> void:
 	if int(p.get("lane", -1)) >= 0 or int(p["cell"]) >= FIELDS - 1:
 		return
 	var reason := ""
+	var delta := 1
+	var shield_gain := false
 	match theme_id:
 		"frost":
 			reason = "冰面滑行"
@@ -3888,12 +5791,49 @@ func _theme_settle(p: Dictionary) -> void:
 		"clock":
 			if int(p["cell"]) > 0 and int(p["cell"]) % 4 == 0:
 				reason = "齿轮咬合"
+		"suzhou":
+			if int(p["cell"]) > 0 and int(p["cell"]) % 3 == 0:
+				reason = "曲廊回环"
+		"taihe":
+			if int(p["cell"]) > 0 and int(p["cell"]) % 5 == 0:
+				reason = "殿前御道"
+		"pingyao":
+			if int(p["cell"]) > 0 and int(p["cell"]) % 6 == 0:
+				reason = "雨街湿滑"
+		"lujiazui":
+			if int(p["cell"]) > 0 and int(p["cell"]) % 5 == 0:
+				reason = "江潮推送"
+				delta = 2
+		"venice":
+			if int(p["cell"]) > 0 and int(p["cell"]) % 2 == 0:
+				reason = "运河顺流"
+		"iceland":
+			if int(p["cell"]) > 0 and int(p["cell"]) % 7 == 0:
+				reason = "玄武岩脊"
+				delta = -1
+		"sakura":
+			if int(p["cell"]) > 0 and int(p["cell"]) % 8 == 0:
+				reason = "落樱小径"
+				delta = 2
+		"camp":
+			if int(p["cell"]) > 0 and int(p["cell"]) % 6 == 0 and not bool(p.get("shield", false)):
+				reason = "篝火庇护"
+				shield_gain = true
 	if reason == "":
 		return
-	p["cell"] = mini(int(p["cell"]) + 1, FIELDS - 1)
-	await _hop_to(p, _piece_cell_pos(p))
-	_log("场景规则 · %s：%s %d 号被带到第 %d 格" % [
-		reason, TEAM_NAMES[p["team"]], int(p["idx"]) + 1, int(p["cell"]) + 1])
+	_qa_rules += 1
+	if shield_gain:
+		p["shield"] = true
+		arena.add_shield(p["node"])
+		arena.pulse(_piece_cell_pos(p), Color("bff0a0"))
+		_log("场景规则 · 篝火庇护：%s %d 号获得护盾" % [
+			TEAM_NAMES[p["team"]], int(p["idx"]) + 1])
+		return
+	p["cell"] = clampi(int(p["cell"]) + delta, 1, FIELDS - 1)
+	await _hop_to(p, _piece_cell_pos(p), false, "pushed" if delta < 0 else "step")
+	_log("场景规则 · %s：%s %d 号%s第 %d 格" % [
+		reason, TEAM_NAMES[p["team"]], int(p["idx"]) + 1,
+		"被退回" if delta < 0 else "被带到", int(p["cell"]) + 1])
 
 
 ## 场景规则 · 吃子结算之后（熔岩灼退）
@@ -3905,8 +5845,9 @@ func _theme_land(p: Dictionary) -> void:
 	if theme_id != "ember":
 		return
 	if int(p["cell"]) > 0 and int(p["cell"]) % 3 == 0:
+		_qa_rules += 1
 		p["cell"] = int(p["cell"]) - 1
-		await _hop_to(p, _piece_cell_pos(p))
+		await _hop_to(p, _piece_cell_pos(p), false, "pushed")
 		arena.piece_hit(p["node"])
 		_log("场景规则 · 灼热地面：%s %d 号被烫退 1 格" % [
 			TEAM_NAMES[p["team"]], int(p["idx"]) + 1])
@@ -3920,6 +5861,8 @@ func _finish_piece(p: Dictionary) -> void:
 	p["cell"] = FIELDS - 1
 	var pos := _goal_pos(p["team"], slot)
 	await _hop_to(p, pos)
+	# 进入终点通道后面朝圆心
+	_face_piece_default(p)
 	arena.flash_piece(p["node"])
 	arena.pulse(pos, TEAM_COLORS[p["team"]])
 	arena.finish_beam(pos, TEAM_COLORS[p["team"]])
@@ -3936,6 +5879,16 @@ func _free_goal_slot(team: int) -> int:
 		if not used.has(s):
 			return s
 	return 1
+
+
+## 换位/瞬移落点统一结算：终点入口格 → 进入终点通道；安全格 → 补护盾。
+## 普通走棋在 _advance 里已经做了这两件事，换位是直接写 cell/lane，必须单独补。
+func _settle_swap_arrival(q: Dictionary) -> void:
+	if int(q.get("lane", -1)) < 0 and int(q.get("cell", -1)) == FIELDS - 1:
+		await _finish_piece(q)
+	else:
+		q["finished"] = int(q.get("lane", -1)) == int(q["team"])
+	_grant_safe_shield(q, true)
 
 
 func _check_win(team: int) -> bool:
@@ -4012,7 +5965,7 @@ func _show_victory_local(team: int, animate := true) -> void:
 			arena.defeat_fx(goal)
 		for q in pieces:
 			if int(q["team"]) == team:
-				arena.piece_celebrate(q["node"])
+				arena.piece_victory(q["node"])
 		Engine.time_scale = 0.62
 		await get_tree().create_timer(2.0, true, false, true).timeout
 		Engine.time_scale = BASE_TIME_SCALE
@@ -4021,20 +5974,31 @@ func _show_victory_local(team: int, animate := true) -> void:
 
 
 ## 走一格：起跳一记脚步，最后一格换成更沉的一步（与逐格起落对拍）
-func _hop_to(p: Dictionary, target: Vector3, heavy := false) -> void:
+## mode = "step" 走棋小跳；mode = "pushed" 被推 / 后退（面向不变、身体后倾，不跳）
+func _hop_to(p: Dictionary, target: Vector3, heavy := false, mode := "step") -> void:
 	_net_piece_sync(p)
 	var node: Node3D = p["node"]
 	var d := target - node.position
 	d.y = 0.0
 	if d.length() > 1.0:
-		node.rotation.y = atan2(d.x, d.z)
+		node.rotation.y = arena.piece_face_yaw(d)
 		var pitch := 1.0 + float(int(p["team"])) * 0.03 + randf_range(-0.05, 0.05)
 		arena.fx_sound("step_land" if heavy else "step", -1.0 if heavy else -4.0, pitch)
+	if mode == "pushed":
+		arena.piece_pushed(node)
+	else:
+		arena.piece_step(node, heavy)
+	var dur := PieceAnim.PUSHED_TIME if mode == "pushed" else PieceAnim.STEP_TIME
 	var t := create_tween()
 	t.set_trans(Tween.TRANS_SINE)
-	t.tween_property(node, "position", node.position + Vector3(0, 34, 0), 0.10)
-	t.tween_property(node, "position", target, 0.12)
+	t.tween_property(node, "position:x", target.x, dur)
+	t.parallel().tween_property(node, "position:z", target.z, dur)
 	await t.finished
+	if is_instance_valid(node):
+		node.position = target
+		# 后退过程中棋子背对前进方向；落定后回到默认朝向
+		if mode == "pushed":
+			await _turn_piece_default(p)
 
 
 # ---------------------------------------------------------------- 回合流程
@@ -4046,13 +6010,18 @@ func _on_roll_pressed() -> void:
 		return
 	if net_role == "host" and current_team != 0:
 		return
+	# 不是本机座位（单机里就是 AI 回合）时，误触骰子不得替 AI 掷骰；
+	# 同一回合已经掷过（turn_stage≥1）也不再接受重复派发。
+	if not _is_local_actor(current_team) or turn_stage != 0:
+		return
 	if busy or game_over or awaiting_pick or card_mode != "" or not match_started:
 		return
 	_do_roll()
 
 
 func _do_roll() -> void:
-	if busy or game_over or not match_started:
+	# 权威入口兜底：同一回合只允许一次掷骰，挡住重复 intent / 延迟输入
+	if busy or game_over or not match_started or turn_stage != 0:
 		return
 	busy = true
 	awaiting_pick = false
@@ -4067,19 +6036,49 @@ func _do_roll() -> void:
 	hud.set_roll_enabled(false, "掷骰中…")
 	_update_all()
 
+	var team_now := current_team
 	var raw := randi_range(1, 6)
+	# 机关傀·校准：每轮第一次掷出 1 自动重掷
+	if raw == 1 and _role_id(team_now) == "jiguan" and _passive_once(team_now, PB_TURN):
+		var again := randi_range(1, 6)
+		_log("机关傀·校准：重掷 1 → %d" % again)
+		raw = again
 	last_dice = raw
-	rolls[current_team] += 1
+	rolls[team_now] += 1
 	var total := raw
-	if boost_pending == current_team:
+	if boost_pending == team_now:
 		total += 2
 		boost_pending = -1
-	if double_team == current_team:
+	if double_team == team_now:
 		total *= 2
 		double_team = -1
 	# 场景规则：牧野顺风 +1 / 沙海陷足 -1（对双方一致）
 	total = _theme_roll_total(total)
+	# 职业技能给的额外步数（青锋 +2 / 红缨 +3 / 龙吟 +3）
+	if skill_boost[team_now] != 0:
+		total += int(skill_boost[team_now])
+		_log("职业技能加成：移动 +%d" % int(skill_boost[team_now]))
+		skill_boost[team_now] = 0
+	# 剑客·剑意：掷出 6 额外 +1
+	if raw == 6 and _role_id(team_now) == "jianke":
+		total += 1
+		_log("剑客·剑意：掷出 6，本次移动额外 +1")
+	# 御龙使·龙威：每次掷出 6 获得护盾
+	if raw == 6 and _role_id(team_now) == "yulong":
+		var lp_i := _lead_piece(team_now)
+		if lp_i >= 0:
+			var lp: Dictionary = pieces[lp_i]
+			lp["shield"] = true
+			arena.add_shield(lp["node"])
+			_log("御龙使·龙威：%d 号棋子获得护盾" % (int(lp["idx"]) + 1))
 	pending_total = total
+	turn_stage = 1
+	# AI / --auto：掷骰后立即判断职业技能（加成、翻转、额外掷骰）
+	if (auto_mode or _is_ai(team_now)) and int(skill_used[team_now]) == 0:
+		await _use_skill(team_now)
+		if game_over:
+			return
+		total = pending_total
 	hud.set_dice(raw, total)
 	_net_fx("dice", {"raw": raw, "total": total, "team": current_team})
 	_play(dice_player)
@@ -4101,6 +6100,10 @@ func _do_roll() -> void:
 			hud.screen_flash(Color("ffe066"), 0.3)
 			_log("%s 连续两次掷出 6 点，额外抽到「%s」" % [TEAM_NAMES[current_team],
 				ITEM_NAMES.get(cards[current_team][cards[current_team].size() - 1], "道具")])
+	# 乐师·余音：每轮第一次掷出 6 抽 1 张道具
+	if raw == 6 and _role_id(team_now) == "yueshi" and _passive_once(team_now, PB_TURN):
+		if _draw_card(team_now, true):
+			_log("乐师·余音：掷出 6，抽到「%s」" % ITEM_NAMES.get(cards[team_now][cards[team_now].size() - 1], "道具"))
 	_log("%s 掷出 %d 点%s" % [_team_display(current_team), raw,
 		"（强化后 %d）" % total if total != raw else ""])
 	await arena.roll_dice(raw)
@@ -4209,12 +6212,21 @@ func _move_piece(idx: int, steps: int) -> void:
 	_update_all()
 	if game_over:
 		return
+	# 弓手 / 暗器使：移动落定后仍有一次补发技能窗口
+	if _skill_post_pending(int(p["team"])):
+		await _run_post_move_skill(int(p["team"]))
+		if game_over:
+			return
 	_finish_turn(last_dice == 6 or captured)
 
 
 ## 落点结算：固定地形（仅首次落点） → 空投点（道具/未知事件） → 安全格
 func _on_land(p: Dictionary, depth: int) -> void:
 	if p["finished"] or p["cell"] < 0:
+		return
+	# 御龙使·龙吟九霄：本次移动跳过落点事件与空投，只结算吃棋
+	if int(skill_flag[int(p["team"])]) & 1:
+		_log("龙吟九霄：%s 的 %d 号棋子掠过落点，只结算吃棋" % [TEAM_NAMES[int(p["team"])], int(p["idx"]) + 1])
 		return
 	var ri := _ring_idx(p)
 	# 固定地形只在第一次落点触发；被弹飞/传送后的二次落点不再连锁固定地形
@@ -4250,12 +6262,26 @@ func _on_land(p: Dictionary, depth: int) -> void:
 			return
 		ri = _ring_idx(p)
 	# 安全格：踏入自动获得一层护盾
-	if not p["shield"] and _is_safe_cell(p["cell"]):
-		p["shield"] = true
-		arena.add_shield(p["node"])
-		arena.item_cast(p["node"], Color("8fe6ff"), "shield")
+	_grant_safe_shield(p)
+
+
+## 安全格护盾：无论走格、道具位移、换位、击退还是天灾，只要最终停在安全格就补一层护盾。
+## 必须统一走这里，避免只有 _on_land 的普通落点才发盾，换位/跃迁落点被炸弹直接炸死。
+func _grant_safe_shield(p: Dictionary, quiet := false) -> bool:
+	if not p.has("team") or not p.has("idx"):
+		return false
+	if p["finished"] or int(p.get("lane", -1)) >= 0 or int(p.get("cell", -1)) < 0:
+		return false
+	if p["shield"] or not _is_safe_cell(int(p["cell"])):
+		return false
+	p["shield"] = true
+	arena.add_shield(p["node"])
+	arena.item_cast(p["node"], Color("8fe6ff"), "shield")
+	if not quiet:
 		_toast("安全区", "踏入安全区，获得一层护盾", Color("8fe6ff"))
-		_log("%s 的 %d 号棋子进入安全区，获得护盾" % [TEAM_NAMES[p["team"]], p["idx"] + 1])
+	_log("%s 的 %d 号棋子停在安全区（第 %d 格），获得护盾" % [
+		TEAM_NAMES[int(p["team"])], int(p["idx"]) + 1, int(p["cell"]) + 1])
+	return true
 
 
 ## 空投点被踩中后不消失：点保留到下一次整波刷新，其他队伍再踩到仍可触发
@@ -4294,6 +6320,10 @@ func _spring_launch(p: Dictionary, ri: int) -> void:
 	var node: Node3D = p["node"]
 	var from := int(p["cell"])
 	var dist := randi_range(1, 5)
+	# 影卫·无声：弹簧弹飞距离 -1（最低 1 格）
+	if _role_id(int(p["team"])) == "yingwei":
+		dist = maxi(1, dist - 1)
+		_log("影卫·无声：弹簧距离 -1，实际 %d 格" % dist)
 	var forward := randf() < 0.55
 	var to := clampi(from + (dist if forward else -dist), 0, FIELDS - 1)
 	if to == from:
@@ -4403,7 +6433,7 @@ func _spike_pad(p: Dictionary, ri: int) -> void:
 	_log("%s 的 %d 号棋子踩中尖刺陷阱，后退 %d 格" % [TEAM_NAMES[p["team"]], p["idx"] + 1, from - to])
 	p["cell"] = to
 	_net_piece_sync(p)
-	await _hop_to(p, _piece_cell_pos(p))
+	await _hop_to(p, _piece_cell_pos(p), false, "pushed")
 
 
 ## 补给宝箱：直接抽一张道具卡（卡槽满则替换最旧一张，与吃棋奖励规则一致）
@@ -4593,6 +6623,10 @@ func _reset_wave_counter() -> void:
 ## 回合开始阶段：每 5 轮（4 队各走 5 次）刷新一波空投，其余回合不动盘面
 ## 天灾不再回合开始自动触发，只在踩中「未知事件」空投点后由事件轮盘抽出
 func _begin_turn_phase() -> void:
+	# 新一轮：清掉「每轮一次」的被动使用标记与临时技能状态
+	passive_state[current_team] = int(passive_state[current_team]) & ~PB_TURN
+	skill_locked[current_team] = -1
+	turn_stage = 0
 	if net_role == "guest" or game_over or shot_path != "":
 		return
 	busy = true
@@ -4604,7 +6638,7 @@ func _begin_turn_phase() -> void:
 		_update_all()
 		_net_push_now()
 		_auto_save()
-		_maybe_ai_turn()
+		# 回合开始的 AI 调度统一由 _finish_turn 末尾发起，避免同一回合被调度两次
 		return
 	_wave_pending = false
 	await _spawn_drop_batch(true)
@@ -4684,6 +6718,7 @@ func _weather_moves_for(id: String) -> Array:
 func _apply_weather(id: String) -> void:
 	if not WEATHER.has(id):
 		return
+	_qa_weather += 1
 	var w: Dictionary = WEATHER[id]
 	var color: Color = w["color"]
 	var moves := _weather_moves_for(id)
@@ -4766,6 +6801,7 @@ func _weather_apply_moves(moves: Array) -> void:
 			continue
 		var node: Node3D = p["node"]
 		var old_pos := node.position
+		var old_cell := int(p["cell"])
 		if m.has("s"):
 			var want := bool(m["s"])
 			if want != bool(p["shield"]):
@@ -4778,13 +6814,385 @@ func _weather_apply_moves(moves: Array) -> void:
 			p["cell"] = clampi(int(m["c"]), 0, FIELDS - 2)
 		if bool(m.get("hit", false)):
 			arena.weather_strike(old_pos, arena.theme_accent())
+			arena.piece_blast(node)
+		elif int(p["cell"]) < old_cell:
+			arena.piece_pushed(node)
 		var to := _piece_cell_pos(p)
 		var tw := create_tween()
 		tw.tween_property(node, "position", to, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_grant_safe_shield(p, true)
 	await get_tree().create_timer(0.38).timeout
 
 
+# ---------------------------------------------------------------- 职业主动/被动
+## char_styles 存 0-23 的系列下标；技能只认 12 个职业，这里取“系列内职业”下标
+func _role_style(team: int) -> int:
+	if team < 0 or team >= char_styles.size():
+		return 0
+	return Arena.style_class(clampi(int(char_styles[team]), 0, Arena.PIECE_STYLE_COUNT - 1))
+
+
+func _role_id(team: int) -> String:
+	return String(SkillKitScript.for_style(_role_style(team)).get("id", "jianke"))
+
+
+func _skill_info(team: int) -> Dictionary:
+	return SkillKitScript.for_style(_role_style(team))
+
+
+## 位标记被动：返回 true 表示本次是「每轮/每局第一次」触发
+func _passive_once(team: int, bit: int) -> bool:
+	if int(passive_state[team]) & bit:
+		return false
+	passive_state[team] = int(passive_state[team]) | bit
+	return true
+
+
+func _skill_available(team: int) -> bool:
+	if not match_started or game_over or team != current_team:
+		return false
+	if int(skill_used[team]) > 0 or _skill_casting:
+		return false
+	# 掷骰后的选棋阶段（busy=true + awaiting_pick）允许发动；走棋/结算动画中不允许
+	# AI / --auto 在 _do_roll 内部同步决策，不受 busy 限制
+	if busy and not awaiting_pick and not _skill_window and not (auto_mode or _is_ai(team)):
+		return false
+	var info := _skill_info(team)
+	if info.is_empty():
+		return false
+	match String(info.get("timing", "any")):
+		"pre":
+			return turn_stage == 0
+		"roll":
+			return turn_stage >= 1
+		"post":
+			return turn_stage >= 1
+		_:
+			return turn_stage <= 2
+
+
+func _on_skill_pressed() -> void:
+	if net_role == "guest":
+		if _skill_available(current_team) and current_team == net_guest_team:
+			lan.send_intent({"a": "skill"})
+			_skill_window = false
+		return
+	_use_skill(current_team)
+
+
+## 房主/单机权威入口：客机 intent、AI、按钮都走这里
+func _use_skill(team := -1) -> void:
+	if net_role == "guest":
+		return
+	var t := team if team >= 0 else current_team
+	if t != current_team or _skill_casting:
+		return
+	if not _skill_available(t):
+		if _is_local_actor(t):
+			hud.show_item_toast("技能不可用", "当前时机或次数不满足", Color("ff8a6a"))
+		return
+	_skill_casting = true
+	var info := _skill_info(t)
+	var res: Dictionary = await _skill_apply(t, info)
+	_skill_casting = false
+	if not bool(res.get("ok", false)):
+		if _is_local_actor(t):
+			hud.show_item_toast("技能落空", String(res.get("desc", "没有可用目标")), Color("ff8a6a"))
+		return
+	skill_used[t] = int(skill_used[t]) + 1
+	_skill_window = false
+	var desc := String(res.get("desc", ""))
+	_log("【技能】%s · %s：%s" % [TEAM_NAMES[t], String(info.get("name", "技能")), desc])
+	# 表现：职业专属动作 + 技能光环 + 职业音效 + 语音接口
+	var li := _lead_piece(t)
+	if li >= 0:
+		var ap: Dictionary = pieces[li]
+		arena.piece_skill(ap["node"], int(info.get("style", 0)) % 2)
+		arena.skill_burst(ap["node"].position, int(info.get("style", 0)))
+		arena.play_voice(int(info.get("style", 0)), "skill", -3.0)
+	arena.fx_sound(String(info.get("sfx", "it_boost")))
+	hud.show_item_toast(String(info.get("name", "技能")), desc, SkillKitScript.color(_role_style(t)))
+	_net_fx("skill", {"team": t, "style": _role_style(t),
+		"name": String(info.get("name", "技能")), "desc": desc})
+	_update_all()
+	_net_push_now()
+	if not auto_mode:
+		_auto_save()
+
+
+## 技能改变本回合点数后，刷新选棋面板与落点标记
+func _skill_refresh_moves() -> void:
+	if turn_stage < 1:
+		return
+	if _is_ai(current_team) or auto_mode or _lan_testplay > 0:
+		return
+	var legal := _legal_moves(pending_total, false)
+	if legal.is_empty():
+		return
+	awaiting_pick = true
+	_show_move_pick(legal, pending_total)
+	_update_all()
+	_net_push_now()
+
+
+## 所有对手（不属于 team）的在场棋子
+func _enemy_active(team: int) -> Array:
+	var out: Array = []
+	for q in pieces:
+		if int(q["team"]) == team or q["finished"] or q["cell"] < 0 or int(q.get("lane", -1)) >= 0:
+			continue
+		out.append(q)
+	return out
+
+
+func _team_active_count(team: int) -> int:
+	var n := 0
+	for q in pieces:
+		if int(q["team"]) == team and not q["finished"] and int(q["cell"]) >= 0 \
+				and int(q.get("lane", -1)) < 0:
+			n += 1
+	return n
+
+
+func _ring_gap(cell_a: int, cell_b: int) -> int:
+	var d := absi(cell_a - cell_b)
+	return mini(d, maxi(FIELDS - d, 0))
+
+
+func _enemies_near(team: int, center: int, gap: int) -> Array:
+	var out: Array = []
+	for q in _enemy_active(team):
+		if _ring_gap(int(q["cell"]), center) <= gap:
+			out.append(q)
+	out.sort_custom(func(a, b): return _ring_gap(int(a["cell"]), center) < _ring_gap(int(b["cell"]), center))
+	return out
+
+
+func _knock_back(q: Dictionary, steps: int, color: Color, by_team: int) -> void:
+	if int(q["cell"]) <= 0:
+		return
+	var to := maxi(0, int(q["cell"]) - steps)
+	if to == int(q["cell"]):
+		return
+	q["cell"] = to
+	_net_piece_sync(q)
+	arena.piece_hit(q["node"])
+	await _hop_to(q, _piece_cell_pos(q), false, "pushed")
+	_grant_safe_shield(q, true)
+	arena.pulse(q["node"].position, color)
+	_log("%s 的 %d 号棋子被击退 %d 格" % [TEAM_NAMES[int(q["team"])], int(q["idx"]) + 1, steps])
+	# 弓手·鹰眼：每轮第一次成功击退后，自己最前棋子前进 1 格
+	if _role_id(by_team) == "gongshou" and _passive_once(by_team, PB_TURN):
+		var li := _lead_piece(by_team)
+		if li >= 0:
+			var lp: Dictionary = pieces[li]
+			if int(lp["cell"]) >= 0 and int(lp["cell"]) < FIELDS - 1:
+				lp["cell"] = int(lp["cell"]) + 1
+				_net_piece_sync(lp)
+				await _hop_to(lp, _piece_cell_pos(lp))
+				_grant_safe_shield(lp, true)
+				_log("弓手·鹰眼：%s 的 %d 号棋子前进 1 格" % [TEAM_NAMES[by_team], int(lp["idx"]) + 1])
+
+
+func _skill_apply(team: int, info: Dictionary) -> Dictionary:
+	var sid := String(info.get("id", ""))
+	var style := int(info.get("style", 0))
+	var col: Color = SkillKitScript.color(style)
+	var li := _lead_piece(team)
+	var me: Dictionary = pieces[li] if li >= 0 else {}
+	match sid:
+		"jianke":
+			pending_total += 2
+			_skill_refresh_moves()
+			return {"ok": true, "desc": "本回合移动 +2（当前 %d 点）" % pending_total}
+		"daoshi":
+			# 优先冻结场上棋子最多的对手队伍；已冻结则改为随机敌子后退 2 格
+			var best := -1
+			var best_n := 0
+			for t in 4:
+				if t == team:
+					continue
+				var n := _team_active_count(t)
+				if n > best_n:
+					best_n = n
+					best = t
+			if best < 0:
+				return {"ok": false, "desc": "场上没有可指定的对手"}
+			if int(frozen[best]) > 0:
+				var arr := _enemy_active(best)
+				var q: Dictionary = arr[randi() % arr.size()]
+				await _knock_back(q, 2, col, team)
+				return {"ok": true, "desc": "%s 已冻结，改为击退 1 枚棋子 2 格" % TEAM_NAMES[best]}
+			frozen[best] = 1
+			arena.pulse(me["node"].position if not me.is_empty() else Vector3.ZERO, col)
+			return {"ok": true, "desc": "%s 下一回合停一轮" % TEAM_NAMES[best]}
+		"gongshou":
+			if me.is_empty():
+				return {"ok": false, "desc": "没有在场棋子"}
+			var near := _enemies_near(team, int(me["cell"]), 6)
+			var picked: Dictionary = {}
+			for cand in near:
+				if int(cand["cell"]) > 0 or bool(cand["shield"]):
+					picked = cand
+					break
+			if picked.is_empty():
+				return {"ok": false, "desc": "6 格内没有可击退或破盾的敌子"}
+			var q: Dictionary = picked
+			if bool(q["shield"]):
+				q["shield"] = false
+				arena.remove_shield(q["node"])
+				arena.pulse(q["node"].position, col)
+				return {"ok": true, "desc": "击破 %s 的护盾" % TEAM_NAMES[int(q["team"])]}
+			await _knock_back(q, 2, col, team)
+			return {"ok": true, "desc": "击退 %s 的 %d 号棋子 2 格" % [TEAM_NAMES[int(q["team"])], int(q["idx"]) + 1]}
+		"diwang":
+			skill_flag[team] = int(skill_flag[team]) | 4
+			return {"ok": true, "desc": "本回合获得 1 次额外掷骰"}
+		"yingwei":
+			if me.is_empty():
+				return {"ok": false, "desc": "没有在场棋子"}
+			var candidates := _enemy_active(team)
+			if candidates.is_empty():
+				return {"ok": false, "desc": "没有可交换的敌子"}
+			var enemy: Dictionary = candidates[0]
+			for q in candidates:
+				if int(q["cell"]) > int(enemy["cell"]):
+					enemy = q
+			var my_cell := int(me["cell"])
+			var en_cell := int(enemy["cell"])
+			me["cell"] = en_cell
+			enemy["cell"] = my_cell
+			_net_piece_sync(me)
+			_net_piece_sync(enemy)
+			arena.piece_soul(me["node"].position, _piece_cell_pos(me), col)
+			arena.piece_soul(enemy["node"].position, _piece_cell_pos(enemy), col)
+			await _hop_to(me, _piece_cell_pos(me))
+			await _hop_to(enemy, _piece_cell_pos(enemy))
+			return {"ok": true, "desc": "与 %s 的 %d 号棋子交换位置" % [TEAM_NAMES[int(enemy["team"])], int(enemy["idx"]) + 1]}
+		"biaoshi":
+			var n := 0
+			for q in pieces:
+				if int(q["team"]) != team or q["finished"] or q["cell"] < 0 or int(q.get("lane", -1)) >= 0:
+					continue
+				if not bool(q["shield"]):
+					q["shield"] = true
+					arena.add_shield(q["node"])
+					n += 1
+			if n == 0:
+				return {"ok": false, "desc": "本队在场棋子都已有护盾"}
+			return {"ok": true, "desc": "本队 %d 枚棋子获得护盾" % n}
+		"nvjiang":
+			pending_total += 3
+			_skill_refresh_moves()
+			return {"ok": true, "desc": "本回合移动 +3（当前 %d 点）" % pending_total}
+		"jiguan":
+			pending_total = _theme_roll_total(7 - int(last_dice))
+			_skill_refresh_moves()
+			return {"ok": true, "desc": "点数翻转为 %d" % pending_total}
+		"danshi":
+			var pick := -1
+			for i in pieces.size():
+				var q: Dictionary = pieces[i]
+				if int(q["team"]) == team and int(q["cell"]) < 0 and not q["finished"]:
+					pick = i
+					break
+			if pick < 0:
+				return {"ok": false, "desc": "基地里没有可复活的棋子"}
+			var rp: Dictionary = pieces[pick]
+			rp["cell"] = 0
+			rp["lane"] = -1
+			rp["finished"] = false
+			skill_locked[team] = pick
+			_net_piece_sync(rp)
+			arena.piece_respawn(rp["node"])
+			await _hop_to(rp, _piece_cell_pos(rp))
+			arena.pulse(rp["node"].position, col)
+			return {"ok": true, "desc": "%d 号棋子直接回到起点（本回合不能再动）" % (int(rp["idx"]) + 1)}
+		"yueshi":
+			var moved := 0
+			for q in _enemy_active(team):
+				if int(q["cell"]) <= 0:
+					continue
+				if bool(q["shield"]):
+					q["shield"] = false
+					arena.remove_shield(q["node"])
+				await _knock_back(q, 1, col, team)
+				moved += 1
+			if moved == 0:
+				return {"ok": false, "desc": "对手都已贴边，无法后退"}
+			return {"ok": true, "desc": "对手 %d 枚棋子后退 1 格并破盾" % moved}
+		"anqi":
+			if me.is_empty():
+				return {"ok": false, "desc": "没有在场棋子"}
+			var near2 := _enemies_near(team, int(me["cell"]), 4)
+			if near2.is_empty():
+				return {"ok": false, "desc": "4 格内没有敌子"}
+			var hit := 0
+			for q in near2.slice(0, 2):
+				if int(q["cell"]) <= 0 and not bool(q["shield"]):
+					continue
+				if bool(q["shield"]):
+					q["shield"] = false
+					arena.remove_shield(q["node"])
+				await _knock_back(q, 1, col, team)
+				hit += 1
+			if hit == 0:
+				return {"ok": false, "desc": "4 格内没有可击退或破盾的敌子"}
+			return {"ok": true, "desc": "%d 枚敌子被暗器击退 1 格并破盾" % hit}
+		"yulong":
+			pending_total += 3
+			skill_flag[team] = int(skill_flag[team]) | 1
+			_skill_refresh_moves()
+			return {"ok": true, "desc": "本回合移动 +3（当前 %d 点），且跳过本次落点" % pending_total}
+	return {"ok": false, "desc": "未知技能"}
+
+
+## 移动后技能窗口：弓手/暗器使在走棋落定后仍可补发一次
+func _skill_post_pending(team: int) -> bool:
+	if int(skill_used[team]) > 0:
+		return false
+	var info := _skill_info(team)
+	if String(info.get("timing", "")) != "post":
+		return false
+	var li := _lead_piece(team)
+	if li < 0:
+		return false
+	var me: Dictionary = pieces[li]
+	return not _enemies_near(team, int(me["cell"]), 6).is_empty()
+
+
+func _run_post_move_skill(team: int) -> void:
+	if not _skill_post_pending(team):
+		return
+	turn_stage = 2
+	if auto_mode or _is_ai(team) or _lan_testplay > 0:
+		await _use_skill(team)
+		return
+	busy = true
+	_skill_window = true
+	_update_all()
+	_net_push_now()
+	var deadline := Time.get_ticks_msec() + 3600
+	while _skill_window and int(skill_used[team]) == 0 and Time.get_ticks_msec() < deadline \
+			and not game_over and is_inside_tree():
+		await get_tree().create_timer(0.05).timeout
+	_skill_window = false
+	busy = false
+	turn_stage = 1
+
+
 func _finish_turn(extra: bool) -> void:
+	var ended_team := current_team
+	# 天子诏令：本回合额外掷骰一次
+	if int(skill_flag[ended_team]) & 4:
+		extra = true
+		skill_flag[ended_team] = int(skill_flag[ended_team]) & ~4
+		_log("天子诏令：%s 获得一次额外掷骰" % TEAM_NAMES[ended_team])
+	# 回合结束清理本回合临时技能状态（已用次数与每局被动保留）
+	skill_boost[ended_team] = 0
+	skill_flag[ended_team] = int(skill_flag[ended_team]) & ~1
+	skill_locked[ended_team] = -1
+	_skill_window = false
 	busy = false
 	awaiting_pick = false
 	card_mode = ""
@@ -4794,6 +7202,7 @@ func _finish_turn(extra: bool) -> void:
 	_pick_pool = []
 	boost_pending = -1
 	double_team = -1
+	turn_stage = 0
 	hud.hide_pick()
 	arena.clear_marks()
 	arena.clear_piece_marks()
@@ -4839,6 +7248,11 @@ func _draw_card(team: int, quiet := false, at := Vector3(INF, INF, INF)) -> bool
 		pool.append(exclusive)
 	var id: String = pool[randi() % pool.size()]
 	cards[team].append(id)
+	# 丹师·药香：每轮第一次抽道具额外抽 1 张（手牌上限仍为 4）
+	if _role_id(team) == "danshi" and cards[team].size() < 4 and _passive_once(team, PB_TURN):
+		var extra_id: String = pool[randi() % pool.size()]
+		cards[team].append(extra_id)
+		_log("丹师·药香：额外抽到「%s」" % ITEM_NAMES.get(extra_id, "道具"))
 	var col: Color = ITEM_COLORS.get(id, Color.WHITE)
 	if at.is_finite():
 		arena.item_pickup(Vector3(at.x, BOARD_Y, at.z), col)
@@ -4952,7 +7366,15 @@ func _item_pos(p: Dictionary, cell: int) -> Vector3:
 ## 演出把节点临时挪走后，用真实数据把节点对齐，避免与主流程写入的格子脱节
 func _snap_piece(p: Dictionary) -> void:
 	if p.has("node") and is_instance_valid(p["node"]):
-		(p["node"] as Node3D).position = _piece_cell_pos(p)
+		var node: Node3D = p["node"]
+		node.position = _piece_cell_pos(p)
+		if int(p.get("cell", 0)) < 0:
+			node.visible = true
+			arena.piece_respawn(node)
+		# 道具动画（跃迁 / 击退 / 放逐）落定后回到默认朝向
+		_face_piece_default(p)
+	# 道具/换位/击退等直接改写 cell 的落点也要结算安全格护盾
+	_grant_safe_shield(p, true)
 
 
 func _cast_hud(team: int, item_id: String, target_text: String, effect_text: String) -> void:
@@ -4986,6 +7408,12 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 		tnode = target["node"]
 	var target_text := String(params.get("target_text", "→ 自己"))
 	var effect_text := String(params.get("effect", ITEM_DESC.get(item_id, "")))
+	# 施法者演出期间可能被临时转向目标（狙击等），结束后必须回到原位朝向
+	var c_yaw0 := cnode.rotation.y if cnode != null else 0.0
+	# 技能起手：统一 0.8s 动作，按职业只分两种变体（起跳旋转 / 蓄势举武器）
+	if cnode != null:
+		var sk: int = int(char_styles[team]) if team >= 0 and team < char_styles.size() else 0
+		await arena.piece_skill(cnode, posmod(sk, 2))
 	var hits: Array = []
 	var changed := 0
 	match item_id:
@@ -5096,7 +7524,7 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 			var from_s := int(target.get("cell", 0))
 			if cnode != null:
 				if tnode != null:
-					cnode.rotation.y = atan2(tnode.position.x - cnode.position.x, tnode.position.z - cnode.position.z)
+					cnode.rotation.y = arena.piece_face_yaw(tnode.position - cnode.position)
 				await arena.anim_windup(cnode, color, 0.18 * spd)
 			if tnode != null:
 				await arena.lock_on(tnode, color, 0.2 * spd)
@@ -5109,6 +7537,8 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 				for i in back_s:
 					var pt3 := _item_pos(target, from_s - i - 1)
 					arena.event_ring(pt3, Color("c9b89a"))
+					# 倒退过程背对前进方向
+					arena.piece_face_dir(tnode, pt3 - tnode.position)
 					var ts := create_tween()
 					ts.tween_property(tnode, "position", pt3, 0.1 * spd)
 					await ts.finished
@@ -5124,6 +7554,7 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 					await arena.tether(cnode, tnode, color, 0.35 * spd)
 					arena.impact_kind("ice", tnode.position, color)
 					await arena.ice_shell(tnode, color, 0.45 * spd)
+					arena.piece_stun(tnode)
 					hits.append(target)
 				arena.fx_sound("it_freeze")
 			else:
@@ -5141,9 +7572,12 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 				_cast_hud(team, item_id, target_text, effect_text)
 				await get_tree().create_timer(0.22 * spd).timeout
 				await arena.piece_recoil(tnode, tnode.position - (cnode.position if cnode != null else tnode.position), 0.8)
+				arena.piece_stun(tnode)
 				for i in back_f:
 					var pt4 := _item_pos(target, from_f - i - 1)
 					arena.event_ring(pt4, color)
+					# 倒退过程背对前进方向
+					arena.piece_face_dir(tnode, pt4 - tnode.position)
 					var tf := create_tween()
 					tf.tween_property(tnode, "position", pt4, 0.11 * spd)
 					await tf.finished
@@ -5173,6 +7607,8 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 				squash.tween_property(vn, "scale", Vector3.ONE, 0.1)
 				await squash.finished
 				var dest_v := _item_pos(qv, int(qv["cell"]) - 1)
+				# 被漩涡吸退时背对前进方向
+				arena.piece_face_dir(vn, dest_v - vn.position)
 				var mv := create_tween()
 				mv.tween_property(vn, "position", dest_v, 0.13 * spd).set_trans(Tween.TRANS_QUAD)
 				await mv.finished
@@ -5228,7 +7664,7 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 			var from_i := int(caster.get("cell", 0))
 			if cnode != null:
 				var land_i := _item_pos(caster, from_i + steps_i)
-				cnode.rotation.y = atan2(land_i.x - cnode.position.x, land_i.z - cnode.position.z)
+				cnode.rotation.y = arena.piece_face_yaw(land_i - cnode.position)
 				await arena.anim_windup(cnode, color, 0.16 * spd)
 				arena.impact_kind("fire", cnode.position, color)
 				for i in steps_i:
@@ -5260,6 +7696,8 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 				if back_i2 > 0:
 					var dst := _item_pos(qi2, int(qi2["cell"]) - back_i2)
 					arena.event_ring(dst, Color("ff9a5c"))
+					# 被炸退时背对前进方向
+					arena.piece_face_dir(vn2, dst - vn2.position)
 					var tv := create_tween()
 					tv.tween_property(vn2, "position", dst, 0.14 * spd)
 					await tv.finished
@@ -5327,6 +7765,9 @@ func _play_item_fx(caster: Dictionary, item_id: String, target: Dictionary, para
 					arena.fx_sound("it_voidstep")
 			else:
 				_cast_hud(team, item_id, target_text, effect_text)
+	# 道具落定：施法者回到施法前朝向（位移类随后还会走 _snap_piece 精确校正）
+	if cnode != null and is_instance_valid(cnode):
+		cnode.rotation.y = c_yaw0
 	return {"hits": hits, "changed": changed}
 
 
@@ -5389,13 +7830,15 @@ func _use_instant_card(slot: int, id: String, requested_team: int = -1) -> void:
 			_shake(0.3, 16.0)
 			_log("%s 使用「漩涡」，卷退 %d 枚对手棋子" % [TEAM_NAMES[current_team], pushed])
 		"steal":
+			# 施法队要在此刻锁定：后面有 await，期间 current_team 可能被别的流程推进
+			var actor_t := current_team
 			var victim_t := requested_team
 			var most := 0
 			if victim_t >= 0:
 				most = cards[victim_t].size()
 			else:
 				for t in 4:
-					if t == current_team:
+					if t == actor_t:
 						continue
 					if cards[t].size() > most:
 						most = cards[t].size()
@@ -5404,22 +7847,22 @@ func _use_instant_card(slot: int, id: String, requested_team: int = -1) -> void:
 				_play(nope_player)
 				_toast("窃取失败", "对手手中没有道具卡", Color("ffb84a"))
 				return
-			if cards[current_team].size() >= 4:
+			if cards[actor_t].size() >= 4:
 				_play(nope_player)
 				_toast("窃取失败", "你的卡槽已满", Color("ffb84a"))
 				return
-			cards[current_team].remove_at(slot)
+			cards[actor_t].remove_at(slot)
 			var pick: int = randi() % cards[victim_t].size()
 			var got: String = cards[victim_t][pick]
 			var vp2 := _lead_piece(victim_t)
 			var vdict: Dictionary = pieces[vp2] if vp2 >= 0 else {}
-			await _play_item_fx(caster, "steal", vdict, {"team": current_team,
+			await _play_item_fx(caster, "steal", vdict, {"team": actor_t,
 				"target_text": "→ %s" % TEAM_NAMES[victim_t],
 				"effect": "抢到「%s」" % ITEM_NAMES.get(got, got)})
 			cards[victim_t].remove_at(pick)
-			cards[current_team].append(got)
+			cards[actor_t].append(got)
 			hud.screen_flash(Color("ffb84a"), 0.26)
-			_log("%s 使用「窃取」，从 %s 手中抢到「%s」" % [TEAM_NAMES[current_team],
+			_log("%s 使用「窃取」，从 %s 手中抢到「%s」" % [TEAM_NAMES[actor_t],
 				TEAM_NAMES[victim_t], ITEM_NAMES.get(got, got)])
 		"jadeguard":
 			cards[current_team].remove_at(slot)
@@ -5776,8 +8219,11 @@ func _apply_card(idx: int) -> void:
 			p["cell"] = int(plan["b"]["cell"])
 			p["lane"] = int(plan["b"]["lane"])
 			p["lslot"] = int(plan["b"]["lslot"])
-			mine["finished"] = int(mine.get("lane", -1)) == int(mine["team"])
-			p["finished"] = int(p.get("lane", -1)) == int(p["team"])
+			# 落点可能是终点入口格或安全格：补齐「进入终点通道」与安全区护盾
+			await _settle_swap_arrival(mine)
+			await _settle_swap_arrival(p)
+			_snap_piece(mine)
+			_snap_piece(p)
 			arena.item_cast(mine["node"], Color("ffd166"), "swap")
 			arena.item_cast(p["node"], Color("ffd166"), "swap")
 			arena.event_ring(mine["node"].position, Color("ffd166"))
@@ -5789,6 +8235,8 @@ func _apply_card(idx: int) -> void:
 			arena.fx_sound("it_swap")
 			_update_all()
 			_check_win(current_team)
+			if not game_over and int(p["team"]) != current_team:
+				_check_win(int(p["team"]))
 			if not game_over:
 				_resume_after_card()
 			return
@@ -5999,6 +8447,13 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 	var id := forced
 	if id == "":
 		id = pool[randi() % pool.size()]
+	_qa_events += 1
+	# 主题独占的纯事件不跨场景：强制传入他主题的独占事件时回落到全局事件
+	if not WEATHER.has(id):
+		for t in THEME_EVENT:
+			if String(THEME_EVENT[t]) == id and String(t) != theme_id:
+				id = EVENT_POOL[randi() % EVENT_POOL.size()]
+				break
 	# 天灾只从事件轮盘触发：演出与位移统一走 _apply_weather（房主算 moves 广播，客机按 moves 回放）
 	if WEATHER.has(id):
 		_log("【轮盘】%s 转出天灾「%s」" % [TEAM_NAMES[int(p["team"])], _event_title(id).replace(" ", "")])
@@ -6027,7 +8482,17 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 	# 重事件补一点镜头震动；音效由 event_fx 按事件类型各自播放
 	if not dramatic and id in ["meteor", "eruption", "earthquake", "voidrift", "ambush"]:
 		_shake(0.3, 14.0)
+	# 道士·清心：每轮第一次踩中负面事件，改为获得 1 层护盾
+	if id in ["meteor", "trap", "ambush", "earthquake", "curse", "blizzard", "eruption", "voidrift"] \
+			and _role_id(team) == "daoshi" and _passive_once(team, PB_TURN):
+		p["shield"] = true
+		arena.add_shield(p["node"])
+		desc = "道士·清心：负面事件被化解，%s 的 %d 号棋子获得护盾" % [TEAM_NAMES[team], int(p["idx"]) + 1]
+		_log(desc)
+		id = "__shielded"
 	match id:
+		"__shielded":
+			pass
 		"treasure":
 			if _draw_card(team, true, Vector3(pos.x, BOARD_Y, pos.z)):
 				desc = "%s 获得一张「%s」道具卡" % [TEAM_NAMES[team], ITEM_NAMES[cards[team][cards[team].size() - 1]]]
@@ -6042,8 +8507,9 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 				if back <= 0:
 					continue
 				q["cell"] -= back
-				arena.piece_hit(q["node"])
-				await _hop_to(q, _piece_cell_pos(q))
+				arena.piece_blast(q["node"])
+				await _hop_to(q, _piece_cell_pos(q), false, "pushed")
+				_grant_safe_shield(q, true)
 				arena.capture_blast(Vector3(q["node"].position.x, BOARD_Y, q["node"].position.z), color)
 				moved += 1
 			_shake(0.30, 18.0)
@@ -6084,7 +8550,8 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 				q["cell"] = clampi(int(q["cell"]) + d, 0, FIELDS - 1)
 				if q["cell"] == before4:
 					continue
-				await _hop_to(q, _piece_cell_pos(q))
+				await _hop_to(q, _piece_cell_pos(q), false, "pushed" if d < 0 else "step")
+				_grant_safe_shield(q, true)
 				arena.pulse(q["node"].position, Color("ff8ce0"))
 				moved2 += 1
 			desc = "时空扭曲，%d 枚棋子被随机挪动" % moved2
@@ -6108,6 +8575,8 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 				await _hop_to(q, _piece_cell_pos(q))
 				if tgt == FIELDS - 1:
 					await _finish_piece(q)
+				else:
+					_grant_safe_shield(q, true)
 				moved0 += 1
 			desc = "星辉洒落，%d 枚己方棋子前进 1 格" % moved0
 		"blizzard":
@@ -6117,9 +8586,10 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 					continue
 				var backb := mini(3, int(q["cell"]))
 				q["cell"] = int(q["cell"]) - backb
-				arena.piece_hit(q["node"])
+				arena.piece_blast(q["node"])
 				arena.freeze_burst(Vector3(q["node"].position.x, BOARD_Y, q["node"].position.z), color)
-				await _hop_to(q, _piece_cell_pos(q))
+				await _hop_to(q, _piece_cell_pos(q), false, "pushed")
+				_grant_safe_shield(q, true)
 				movedb += 1
 			_shake(0.26, 12.0)
 			desc = "暴风雪横扫棋盘，%d 枚对手棋子后退 3 格" % movedb
@@ -6138,8 +8608,9 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 					continue
 				q2["cell"] = int(q2["cell"]) - back2
 				arena.capture_blast(Vector3(q2["node"].position.x, BOARD_Y, q2["node"].position.z), color)
-				arena.piece_hit(q2["node"])
-				await _hop_to(q2, _piece_cell_pos(q2))
+				arena.piece_blast(q2["node"])
+				await _hop_to(q2, _piece_cell_pos(q2), false, "pushed")
+				_grant_safe_shield(q2, true)
 				hitn += 1
 			_shake(0.34, 20.0)
 			desc = "火山喷发，%d 枚棋子被冲击波掀退 2 格" % hitn
@@ -6165,9 +8636,10 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 				if back3 <= 0:
 					continue
 				q3["cell"] = int(q3["cell"]) - back3
-				arena.piece_hit(q3["node"])
+				arena.piece_blast(q3["node"])
 				arena.capture_blast(Vector3(q3["node"].position.x, BOARD_Y, q3["node"].position.z), color)
-				await _hop_to(q3, _piece_cell_pos(q3))
+				await _hop_to(q3, _piece_cell_pos(q3), false, "pushed")
+				_grant_safe_shield(q3, true)
 				hitc += 1
 			_shake(0.36, 24.0)
 			desc = "伏兵四起！%d 枚对手棋子被突袭后退 3 格" % hitc
@@ -6184,12 +8656,13 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 				if q["finished"] or q["cell"] <= 0:
 					continue
 				q["cell"] = int(q["cell"]) - 1
-				arena.piece_hit(q["node"])
-				await _hop_to(q, _piece_cell_pos(q))
+				arena.piece_blast(q["node"])
+				await _hop_to(q, _piece_cell_pos(q), false, "pushed")
+				_grant_safe_shield(q, true)
 				moved_q += 1
 			_shake(0.55, 28.0)
 			desc = "地动山摇，全场 %d 枚棋子被震退 1 格" % moved_q
-		"god_hand", "buddha_palm":
+		"god_hand", "buddha_palm", "wanfo_chao", "xianglong_youhui":
 			# 天罚：随机击毙一枚已出基地的棋子回基地；无视护盾，不触发吃棋小游戏、不加额外回合
 			var vi := _pick_smite_target(p)
 			if vi < 0:
@@ -6226,7 +8699,8 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 						q4["shield"] = false
 						arena.remove_shield(q4["node"])
 					arena.piece_hit(q4["node"])
-					await _hop_to(q4, _piece_cell_pos(q4))
+					await _hop_to(q4, _piece_cell_pos(q4), false, "pushed")
+					_grant_safe_shield(q4, true)
 					dragged = back4
 			_shake(0.3, 16.0)
 			desc = "诅咒降临，%s 下一回合被冻结，领先棋子被拖后 %d 格" % [TEAM_NAMES[team], dragged]
@@ -6242,12 +8716,144 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 					arena.remove_shield(q["node"])
 				arena.piece_hit(q["node"])
 				arena.freeze_burst(Vector3(q["node"].position.x, BOARD_Y, q["node"].position.z), color)
-				await _hop_to(q, _piece_cell_pos(q))
+				await _hop_to(q, _piece_cell_pos(q), false, "pushed")
+				_grant_safe_shield(q, true)
 				bites += 1
 			p["shield"] = true
 			arena.add_shield(p["node"])
 			_shake(0.3, 15.0)
 			desc = "翠蛇破土缠住 %d 枚对手棋子，全体后退 2 格；落点获得护盾" % bites
+		"lotus_drift":
+			var lotus_n := 0
+			for q in pieces:
+				if q["team"] != team or q["finished"] or q["cell"] < 0:
+					continue
+				var lb: int = q["cell"]
+				await _event_move(q, 1)
+				if int(q["cell"]) != lb:
+					lotus_n += 1
+					if int(q["cell"]) >= FIELDS - 1:
+						await _finish_piece(q)
+			desc = "荷风穿廊，%d 枚己方棋子前进 1 格" % lotus_n
+		"dragon_roar":
+			var roar_n := 0
+			for q in pieces:
+				if q["team"] == team or q["finished"] or q["cell"] <= 0:
+					continue
+				var rb: int = q["cell"]
+				await _event_move(q, -1)
+				if int(q["cell"]) != rb:
+					roar_n += 1
+			_shake(0.32, 18.0)
+			desc = "龙吟压境，%d 枚对手棋子被震退 1 格" % roar_n
+		"rain_lantern":
+			var lamps: Array = []
+			for q in pieces:
+				if q["team"] != team and not q["finished"] and q["cell"] > 0:
+					lamps.append(q)
+			lamps.shuffle()
+			var lamp_n := 0
+			for k in mini(2, lamps.size()):
+				var q2: Dictionary = lamps[k]
+				arena.piece_hit(q2["node"])
+				await _event_move(q2, -2)
+				lamp_n += 1
+			desc = "雨打灯笼，%d 枚对手棋子滑退 2 格" % lamp_n
+		"neon_surge":
+			var own2: Array = []
+			for q in pieces:
+				if q["team"] == team and not q["finished"] and q["cell"] >= 0:
+					own2.append(q)
+			if not own2.is_empty():
+				var q3: Dictionary = own2[randi() % own2.size()]
+				var sb: int = q3["cell"]
+				await _event_move(q3, 2)
+				if int(q3["cell"]) >= FIELDS - 1:
+					await _finish_piece(q3)
+				desc = "霓虹脉冲推送 %s 的 %d 号棋子前进 %d 格" % [
+					TEAM_NAMES[team], int(q3["idx"]) + 1, int(q3["cell"]) - sb]
+			else:
+				desc = "霓虹脉冲扫过，但己方没有可推送的棋子"
+		"tide_call":
+			var tide_n := 0
+			for q in pieces:
+				if q["finished"] or q["cell"] <= 0:
+					continue
+				var tb: int = q["cell"]
+				await _event_move(q, -1)
+				if int(q["cell"]) != tb:
+					tide_n += 1
+			_shake(0.24, 12.0)
+			desc = "潮水回落，%d 枚棋子被带回 1 格" % tide_n
+		"basalt_echo":
+			var rocks: Array = []
+			for q in pieces:
+				if q["team"] != team and not q["finished"] and q["cell"] > 0:
+					rocks.append(q)
+			rocks.shuffle()
+			var rock_n := 0
+			for k in mini(2, rocks.size()):
+				var q4: Dictionary = rocks[k]
+				arena.piece_hit(q4["node"])
+				await _event_move(q4, -2)
+				rock_n += 1
+			_shake(0.38, 20.0)
+			desc = "玄武回响，%d 枚对手棋子被震退 2 格" % rock_n
+		"sakura_drift":
+			var sakura_n := 0
+			for q in pieces:
+				if q["team"] == team or q["finished"] or q["cell"] <= 0:
+					continue
+				var skb: int = q["cell"]
+				await _event_move(q, -1)
+				if int(q["cell"]) != skb:
+					sakura_n += 1
+			var lead: Dictionary = {}
+			var lead_cell := -1
+			for q in pieces:
+				if q["team"] == team and not q["finished"] and int(q["cell"]) >= 0 \
+						and int(q["cell"]) < FIELDS - 1 and int(q["cell"]) > lead_cell:
+					lead = q
+					lead_cell = int(q["cell"])
+			if not lead.is_empty():
+				await _event_move(lead, 1)
+				if int(lead["cell"]) >= FIELDS - 1:
+					await _finish_piece(lead)
+			desc = "樱吹雪落，%d 枚对手棋子后退 1 格，己方领跑棋子前进 1 格" % sakura_n
+		"firefly_guide":
+			var lead2: Dictionary = {}
+			var lead_cell2 := -1
+			for q in pieces:
+				if q["team"] == team and not q["finished"] and int(q["cell"]) >= 0 \
+						and int(q["cell"]) < FIELDS - 1 and int(q["cell"]) > lead_cell2:
+					lead2 = q
+					lead_cell2 = int(q["cell"])
+			if not lead2.is_empty():
+				var fgb: int = lead2["cell"]
+				await _event_move(lead2, 3)
+				if int(lead2["cell"]) >= FIELDS - 1:
+					await _finish_piece(lead2)
+				desc = "萤火引路，%s 的 %d 号棋子前进 %d 格" % [
+					TEAM_NAMES[team], int(lead2["idx"]) + 1, int(lead2["cell"]) - fgb]
+			else:
+				desc = "萤火绕林一圈，己方没有可引路的棋子"
+		"mill_gale":
+			var own3: Array = []
+			for q in pieces:
+				if q["team"] == team and not q["finished"] and int(q["cell"]) >= 0 \
+						and int(q["cell"]) < FIELDS - 1:
+					own3.append(q)
+			own3.shuffle()
+			var gale_n := 0
+			for k in mini(2, own3.size()):
+				var q5: Dictionary = own3[k]
+				var mb: int = q5["cell"]
+				await _event_move(q5, 2)
+				if int(q5["cell"]) != mb:
+					gale_n += 1
+				if int(q5["cell"]) >= FIELDS - 1:
+					await _finish_piece(q5)
+			desc = "风车疾风，%d 枚己方棋子被吹向前方 2 格" % gale_n
 		"voidrift":
 			var swallowed := 0
 			for q in pieces:
@@ -6266,6 +8872,95 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 				swallowed += 1
 			_shake(0.5, 26.0)
 			desc = "虚空裂隙撕开棋盘，%d 枚棋子被空间乱流抛动" % swallowed
+		# ---- 转向类：转身背对前进方向，再倒退 / 回身反冲 ----
+		"turn_about":
+			var turned_piece: Dictionary = p
+			var turned_cells := 0
+			if int(p.get("cell", -1)) > 0 and int(p.get("lane", -1)) < 0 and not p["finished"]:
+				turned_cells = await _reverse_event_piece(p, 2, color)
+			if turned_cells == 0:
+				var alt_t := _event_lead_enemy(team)
+				if not alt_t.is_empty():
+					turned_piece = alt_t
+					turned_cells = await _reverse_event_piece(alt_t, 2, color)
+			if turned_cells > 0:
+				desc = "斗转星移，%s 的 %d 号棋子原地转身，背身倒退 %d 格" % [
+					TEAM_NAMES[int(turned_piece["team"])], int(turned_piece["idx"]) + 1, turned_cells]
+			else:
+				desc = "斗转星移落空，场上没有可倒退的棋子"
+		"horse_back":
+			var hb: Dictionary = p
+			if int(p.get("cell", -1)) <= 0 or int(p.get("lane", -1)) >= 0 or p["finished"]:
+				var alt_h := _event_lead_own(team)
+				if not alt_h.is_empty():
+					hb = alt_h
+			var hb_back := 0
+			var hb_forward := 0
+			if not hb.is_empty() and int(hb.get("cell", -1)) > 0 \
+					and int(hb.get("lane", -1)) < 0 and not hb["finished"]:
+				hb_back = await _reverse_event_piece(hb, 1, color)
+				if hb_back > 0:
+					var hb_before := int(hb["cell"])
+					arena.piece_lunge(hb["node"])
+					await _event_move(hb, 3)
+					hb_forward = int(hb["cell"]) - hb_before
+					if int(hb["cell"]) >= FIELDS - 1:
+						await _finish_piece(hb)
+			if hb_back > 0:
+				desc = "回马枪：%s 的 %d 号棋子转身退 %d 格，回身反冲 %d 格" % [
+					TEAM_NAMES[int(hb["team"])], int(hb["idx"]) + 1, hb_back, hb_forward]
+			else:
+				desc = "回马枪落空，场上没有可转身的棋子"
+		"magnet_spin":
+			var spun := 0
+			for q in _enemy_active(team):
+				if int(q.get("cell", -1)) <= 0:
+					continue
+				await _turn_piece_around(q, color)
+				spun += 1
+			if spun > 0:
+				arena.event_ring(Vector3(0, BOARD_Y, 0), color)
+				_shake(0.2, 10.0)
+				await get_tree().create_timer(1.1).timeout
+				for q in _enemy_active(team):
+					await _turn_piece_default(q, 0.2)
+			desc = "磁极倒转，%d 枚对手棋子原地转身背对前方，僵持一轮后回正" % spun
+		"time_reverse":
+			var rewound := 0
+			for q in _enemy_active(team):
+				if int(q.get("cell", -1)) <= 0:
+					continue
+				if rewound >= 3:
+					break
+				if await _reverse_event_piece(q, 1, color, 0.04) > 0:
+					rewound += 1
+			_shake(0.22, 12.0)
+			desc = "时光倒流，%d 枚对手棋子转身背身，倒退 1 格" % rewound
+		# ---- 定身类：中式盘根 / 西式时之枷锁 ----
+		"vine_bind":
+			var vine_list: Array = _enemy_active(team)
+			vine_list.sort_custom(func(a, b): return int(a["cell"]) > int(b["cell"]))
+			var vine_n := 0
+			for q in vine_list.slice(0, 2):
+				var vg := Vector3(q["node"].position.x, BOARD_Y, q["node"].position.z)
+				arena._fx_serpent(vg, color)
+				arena.pulse(q["node"].position, color)
+				_bind_piece(q, 1, color, "vine")
+				vine_n += 1
+				await get_tree().create_timer(0.20).timeout
+			desc = "盘根定身，%d 枚对手棋子被藤蔓缠住，下一回合无法行动" % vine_n
+			if vine_n == 0:
+				desc = "盘根定身落空，场上没有可缠住的对手棋子"
+		"chrono_lock":
+			var lock_target := _event_lead_enemy(team)
+			if lock_target.is_empty():
+				desc = "时之枷锁落空，场上没有可锁定的对手棋子"
+			else:
+				arena.ice_shell(lock_target["node"], color, 0.55)
+				_bind_piece(lock_target, 2, color, "chain")
+				_shake(0.22, 10.0)
+				desc = "时之枷锁，%s 的 %d 号棋子被冻在时间夹缝里，2 个回合无法行动" % [
+					TEAM_NAMES[int(lock_target["team"])], int(lock_target["idx"]) + 1]
 
 	_event_banner(title, desc, color)
 	_log("【%s】%s" % [title.replace(" ", ""), desc])
@@ -6282,8 +8977,55 @@ func _event_move(p: Dictionary, delta: int) -> void:
 	if target == p["cell"]:
 		return
 	p["cell"] = target
-	await _hop_to(p, _piece_cell_pos(p))
+	await _hop_to(p, _piece_cell_pos(p), false, "pushed" if delta < 0 else "step")
+	_grant_safe_shield(p, true)
 	arena.pulse(p["node"].position, TEAM_COLORS[p["team"]])
+
+
+## 转向类事件：原地转身（背对前进方向）→ 按后退动画倒退 → 落定回正
+func _reverse_event_piece(p: Dictionary, steps: int, color: Color, gap := 0.0) -> int:
+	if int(p.get("cell", -1)) <= 0 or int(p.get("lane", -1)) >= 0 or p["finished"]:
+		return 0
+	if gap > 0.0:
+		await get_tree().create_timer(gap).timeout
+	await _turn_piece_around(p, color)
+	var back := mini(steps, int(p["cell"]))
+	p["cell"] = int(p["cell"]) - back
+	_net_piece_sync(p)
+	arena.piece_pushed(p["node"])
+	arena.event_ring(p["node"].position, color)
+	await _hop_to(p, _piece_cell_pos(p), false, "pushed")
+	_grant_safe_shield(p, true)
+	_net_piece_sync(p)
+	return back
+
+
+## 场上最领先的对手棋子（没有则返回空字典）
+func _event_lead_enemy(team: int) -> Dictionary:
+	var out: Dictionary = {}
+	var best := -1
+	for q in pieces:
+		if int(q["team"]) == team or q["finished"] or int(q["cell"]) <= 0 \
+				or int(q.get("lane", -1)) >= 0:
+			continue
+		if int(q["cell"]) > best:
+			best = int(q["cell"])
+			out = q
+	return out
+
+
+## 场上最领先的己方棋子（没有则返回空字典）
+func _event_lead_own(team: int) -> Dictionary:
+	var out: Dictionary = {}
+	var best := -1
+	for q in pieces:
+		if int(q["team"]) != team or q["finished"] or int(q["cell"]) <= 0 \
+				or int(q.get("lane", -1)) >= 0:
+			continue
+		if int(q["cell"]) > best:
+			best = int(q["cell"])
+			out = q
+	return out
 
 
 func _most_dangerous_opponent(team: int) -> int:
@@ -6311,9 +9053,8 @@ func _roulette_event_pool() -> Array:
 		pool.append(ex)
 	# 主题天灾进事件轮盘：只有踩中「未知事件」空投点转轮盘才会触发；与主题冲突的不进池
 	pool.append_array(_weather_pool())
-	# 天罚：随机击毙一枚已出基地的棋子回基地
-	pool.append("god_hand")
-	pool.append("buddha_palm")
+	# 天罚：随机击毙一枚已出基地的棋子回基地（四套，视觉/音效各自成套）
+	pool.append_array(SMITE_EVENTS)
 	return pool
 
 
@@ -6539,6 +9280,11 @@ func _maybe_ai_turn() -> void:
 	await get_tree().create_timer(0.65).timeout
 	if game_over or busy or current_team != team or not _is_ai(current_team):
 		return
+	# AI 的掷骰前技能（符箓/潜行/还魂/铁壁/埋伏）
+	if _skill_available(team):
+		await _use_skill(team)
+		if game_over or busy or current_team != team:
+			return
 	if ai_level >= 1:
 		await _ai_cards()
 	if game_over or busy or current_team != team or not _is_ai(current_team):
@@ -6941,8 +9687,8 @@ func _ai_swap(a: int, b: int) -> void:
 	other["cell"] = int(plan["b"]["cell"])
 	other["lane"] = int(plan["b"]["lane"])
 	other["lslot"] = int(plan["b"]["lslot"])
-	mine["finished"] = int(mine["lane"]) == int(mine["team"])
-	other["finished"] = int(other["lane"]) == int(other["team"])
+	await _settle_swap_arrival(mine)
+	await _settle_swap_arrival(other)
 	_snap_piece(mine)
 	_snap_piece(other)
 	arena.item_cast(mine["node"], Color("ffd166"), "swap")
@@ -6950,6 +9696,9 @@ func _ai_swap(a: int, b: int) -> void:
 	hud.screen_flash(Color("ffd166"), 0.22)
 	_log("%s 与 %s 交换了位置" % [TEAM_NAMES[mine["team"]], TEAM_NAMES[other["team"]]])
 	_update_all()
+	_check_win(int(mine["team"]))
+	if not game_over and int(other["team"]) != int(mine["team"]):
+		_check_win(int(other["team"]))
 	await get_tree().create_timer(0.35).timeout
 
 
@@ -7002,6 +9751,18 @@ func _update_all() -> void:
 			txt = "行动中…"
 		hud.set_roll_enabled(false, txt)
 	hud.set_cards(cards[current_team], human and not busy and not game_over and match_started)
+	var sinfo := _skill_info(current_team)
+	if not sinfo.is_empty():
+		var can_skill := human and _skill_available(current_team) and not game_over
+		hud.set_skill(
+			String(sinfo.get("role", "职业")),
+			String(sinfo.get("name", "技能")),
+			SkillKitScript.color(_role_style(current_team)),
+			can_skill,
+			int(skill_used[current_team]) > 0,
+			String(sinfo.get("desc", "")),
+			String(sinfo.get("passive", "被动")),
+			String(sinfo.get("passive_desc", "")))
 	if arena:
 		arena.set_active_team(current_team)
 
@@ -7146,12 +9907,17 @@ func _restore_move_marks() -> void:
 func _try_dice_click(pos: Vector2) -> bool:
 	if not match_started or game_over:
 		return false
+	# 触摸与鼠标模拟事件可能对同一次点击各派发一次，节流去重，避免重复掷骰
+	var now := Time.get_ticks_msec()
+	if now - _last_roll_tap_ms < 260:
+		return false
 	var wp := arena.dice_world_position()
 	if camera.is_position_behind(wp):
 		return false
 	var sp := camera.unproject_position(wp)
 	if sp.distance_to(pos) > 130.0:
 		return false
+	_last_roll_tap_ms = now
 	_on_roll_pressed()
 	return true
 
@@ -7198,7 +9964,33 @@ func _shake(duration := 0.26, amp := 12.0) -> void:
 	tw.parallel().tween_property(camera, "h_offset", 0.0, 0.08)
 
 
+## 二次确认：重开/退出都先弹框，确认后才真正重载场景
+func _on_confirm_action(action: String) -> void:
+	if action == "restart" or action == "home":
+		get_tree().reload_current_scene()
+
+
+## Esc / 安卓返回：局内先弹确认框，确认框开着时先关掉它，绝不直接丢局
+func _on_back_requested() -> void:
+	if hud == null:
+		return
+	if hud.is_confirm_open():
+		hud.hide_confirm()
+		return
+	if match_started and not game_over:
+		hud.show_confirm("返回主菜单？", "当前对局进度会丢失，确定退出吗？", "home")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_on_back_requested()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_back_requested()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenTouch:
 		_using_touch = true
 		if event.pressed:
@@ -7258,19 +10050,56 @@ func _unhandled_input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- 自动 / 截图
 
 func _auto_play() -> void:
-	for _i in 160:
+	# --fast：体检时加速动画与等待，只影响本次自动对局
+	if _qa_fast:
+		Engine.time_scale = 6.0
+	# 体检模式放宽回合上限，保证能跑到分出胜负
+	var max_iters := 4000 if _qa_fast else 160
+	for _i in max_iters:
 		await get_tree().create_timer(0.08).timeout
+		# 吃棋慢镜等流程会重置时间倍率，体检时每轮重新拉回加速档
+		if _qa_fast:
+			Engine.time_scale = 6.0
 		if game_over:
 			break
 		if busy or awaiting_pick:
 			await get_tree().create_timer(0.25).timeout
 			continue
 		var team := current_team
+		if _skill_available(team):
+			await _use_skill(team)
+			if game_over:
+				break
+			if busy:
+				continue
 		if ai_level >= 1:
 			await _ai_cards()
 			if game_over or busy or current_team != team:
 				continue
 		await _do_roll()
+
+
+	# 体检摘要：整局回放后输出回合数、胜负、吃子、事件 / 天灾 / 场景规则触发次数
+	var winner := -1
+	for t in 4:
+		var done_pieces := 0
+		for p in pieces:
+			if int(p["team"]) == t and bool(p["finished"]):
+				done_pieces += 1
+		if done_pieces >= PIECES_PER_TEAM:
+			winner = t
+	print("AUTO_MATCH turns=", turn_count, " winner=", winner, " over=", game_over,
+		" captures=", captures, " events=", _qa_events, " weather=", _qa_weather,
+		" rules=", _qa_rules)
+	# 画质分级验收：贴图档位与内存占用（static=CPU 堆，video=纹理/缓冲估算）
+	print("QA_MEM quality=%s tex_max=%d static=%.1fMB video=%.1fMB" % [
+		piece_quality, Arena.texture_max,
+		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	if _qa_fast:
+		Engine.time_scale = BASE_TIME_SCALE
+	if _auto_quit:
+		get_tree().quit()
 
 
 func _setup_showcase() -> void:
@@ -7326,6 +10155,370 @@ func _setup_showcase() -> void:
 				"color": TEAM_COLORS[0],
 			})
 		hud.show_pick(opts, "掷出 4 点，点棋子或按钮选择")
+
+
+## 三段动态验收片：1 待机接走棋三格 / 2 吃棋含对手被吃 / 3 受击与天灾击飞对照
+func _run_anim_clip(n: int) -> void:
+	Engine.time_scale = 1.0
+	_setup_showcase()
+	if hud:
+		hud.hide_pick()
+		hud.visible = false
+	arena.clear_movable()
+	arena.clear_marks()
+	arena.clear_selection()
+	arena.clear_random_marks()
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if nd is Label3D:
+			(nd as Label3D).visible = false
+	var a: Node3D = pieces[0]["node"]
+	var b: Node3D = pieces[4]["node"]
+	var keep: Array = [a]
+	if n >= 2:
+		keep.append(b)
+	for q in pieces:
+		q["node"].visible = q["node"] in keep
+	for k in keep:
+		_anim_unshaded(k)
+	var base: Vector3 = _pt_pos(_path_point(0, 29))
+	var look := base + Vector3(0, 95, 0)
+	var dist := 850.0
+	match n:
+		1:
+			# 环道 17→20 连走三格，方向朝镜头：正脸朝向行进方向一眼可验
+			var c_from := 17
+			var c_to := 20
+			a.position = _pt_pos(_path_point(0, c_from))
+			var travel: Vector3 = _pt_pos(_path_point(0, c_to)) - a.position
+			a.rotation.y = arena.piece_face_yaw(travel)
+			look = (a.position + _pt_pos(_path_point(0, c_to))) * 0.5 + Vector3(0, 85, 0)
+			dist = 800.0
+		2:
+			# 攻守双方沿对角线摆开：攻方面向目标格时正脸同时朝向镜头
+			var tile := _pt_pos(_path_point(0, 30))
+			a.position = tile + Vector3(-60.0, 0.0, -60.0)
+			b.position = tile + Vector3(60.0, 0.0, 60.0)
+			b.rotation.y = arena.piece_face_yaw(a.position - b.position)
+			look = tile + Vector3(0, 85, 0)
+			dist = 720.0
+		3:
+			a.position = _pt_pos(_path_point(0, 32))
+			b.position = _pt_pos(_path_point(0, 30))
+			a.rotation.y = deg_to_rad(40.0)
+			b.rotation.y = deg_to_rad(40.0)
+			look = (_pt_pos(_path_point(0, 31))) + Vector3(0, 85, 0)
+			dist = 780.0
+	_clip_camera(look, dist, 12.0)
+	# 技能名等 3D 浮字是玩法 HUD，不该挡住动作验收：整段录制期间持续隐藏
+	_anim_hide_fx_labels()
+	await get_tree().create_timer(0.6).timeout
+	match n:
+		1:
+			# 待机 0.8s → 三格连跳 → 待机 1.2s
+			await get_tree().create_timer(0.8).timeout
+			for i in 3:
+				arena.piece_step(a, i == 2)
+				var target: Vector3 = _pt_pos(_path_point(0, 18 + i))
+				var tw := create_tween()
+				tw.tween_property(a, "position", target, PieceAnim.STEP_TIME).set_trans(Tween.TRANS_SINE)
+				await tw.finished
+				if is_instance_valid(a):
+					a.position = target
+			await get_tree().create_timer(1.2).timeout
+		2:
+			# 待机 0.5s → 完整吃棋（含对手被吃）→ 干净的慢动作回放被吃姿态
+			await get_tree().create_timer(0.5).timeout
+			# 不 await：capture_stomp 内部同步段就会把攻方转向目标格
+			arena.capture_stomp(a, b, TEAM_COLORS[1], Callable(), 0)
+			await get_tree().create_timer(1.1).timeout
+			# 战斗特效会把被吃过程整个盖住，这里复位后单独慢放一次，便于核对姿态
+			var tile2 := _pt_pos(_path_point(0, 30))
+			arena.reset_piece_visual(b)
+			b.position = tile2 + Vector3(60.0, 0.0, 60.0)
+			b.rotation.y = deg_to_rad(90.0)
+			Engine.time_scale = 0.5
+			arena.piece_eaten(b)
+			await get_tree().create_timer(1.2).timeout
+			Engine.time_scale = 1.0
+		3:
+			# 同时触发：左侧受击 0.25s，右侧天灾击飞 0.6s。
+			# 受击只有 0.25s，正常速度下 15 帧扫完，整段降到 0.6 倍速便于肉眼核对后仰角度
+			await get_tree().create_timer(0.6).timeout
+			Engine.time_scale = 0.6
+			arena.piece_hit(a)
+			arena.piece_blast(b)
+			await get_tree().create_timer(1.5).timeout
+			Engine.time_scale = 1.0
+	get_tree().quit()
+
+
+## 探针专用：统一成灰模（去贴图 + 单面），只靠几何明暗判断正脸，24 件口径一致
+func _anim_plain_clay(node: Node) -> void:
+	var stack: Array[Node] = [node]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if nd is MeshInstance3D:
+			var mi := nd as MeshInstance3D
+			var mat := mi.material_override as StandardMaterial3D
+			if mat != null:
+				mat.albedo_texture = null
+				mat.albedo_color = Color(0.84, 0.82, 0.80)
+				mat.roughness = 0.92
+				mat.metallic = 0.0
+				mat.cull_mode = BaseMaterial3D.CULL_BACK
+
+
+## 朝向探针：24 个资产（国风 12 + 黏土 12）× 4 个方向各存一张，
+## 校验 piece_face_yaw() 后「正面」始终朝传入方向（cam=朝镜头）。
+func _run_yaw_probe(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	Engine.time_scale = 1.0
+	_setup_showcase()
+	if hud:
+		hud.hide_pick()
+		hud.visible = false
+	for q in pieces:
+		q["node"].visible = false
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		for ch in nd.get_children():
+			stack.append(ch)
+		if nd is Label3D:
+			(nd as Label3D).visible = false
+	var spot: Vector3 = _pt_pos(_path_point(0, 29))
+	_clip_camera(spot + Vector3(0, 85, 0), 640.0, 10.0)
+	# 三点布光让灰模的五官/发髻有明暗，才能判断正脸
+	var key := OmniLight3D.new()
+	key.light_energy = 6.0
+	key.omni_range = 2400.0
+	key.shadow_enabled = false
+	key.position = spot + Vector3(-420, 480, 650)
+	add_child(key)
+	var rim := OmniLight3D.new()
+	rim.light_energy = 3.0
+	rim.omni_range = 2400.0
+	rim.shadow_enabled = false
+	rim.position = spot + Vector3(300, 420, -700)
+	add_child(rim)
+	await get_tree().create_timer(0.4).timeout
+	var dirs := [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0)]
+	var tags := ["cam", "x", "back", "nx"]
+	for series in ["guofeng", "clay"]:
+		arena._piece_series = series
+		for si in 12:
+			var rig: Dictionary = arena._build_glb_rig(si)
+			if rig.is_empty():
+				print("YAWPROBE_MISSING ", series, " ", si)
+				continue
+			var holder := Node3D.new()
+			holder.scale = Vector3(1.12, 1.12, 1.12)
+			holder.position = spot
+			holder.add_child(rig["root"])
+			add_child(holder)
+			_anim_plain_clay(holder)
+			var nm := "%s_%02d" % [series, si]
+			for k in 4:
+				holder.rotation.y = arena.piece_face_yaw(dirs[k])
+				await get_tree().process_frame
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				var img := get_viewport().get_texture().get_image()
+				img.save_png("%s/%s_%s.png" % [dir, nm, tags[k]])
+			print("YAWPROBE ", nm)
+			holder.queue_free()
+			await get_tree().process_frame
+	print("YAWPROBE_DONE")
+	get_tree().quit()
+
+
+## 录制期间持续隐藏特效层里的 3D 文字（技能名 / 事件名），避免盖住角色动作
+func _anim_hide_fx_labels() -> void:
+	while true:
+		await get_tree().process_frame
+		if arena == null or arena._fx == null:
+			continue
+		for ch in arena._fx.get_children():
+			if ch is Label3D:
+				(ch as Label3D).visible = false
+
+
+func _clip_camera(look: Vector3, dist: float, pitch_deg: float) -> void:
+	_cine_active = false
+	_shot_cam_custom = true
+	_shot_cam_look = look
+	_shot_cam_dist = dist
+	_shot_cam_pitch = deg_to_rad(pitch_deg)
+	_shot_cam_yaw = 0.0
+	_shot_cam_yaw_set = true
+	_fit_camera()
+
+
+## 动作关键帧演示：在棋盘上依次播放统一驱动动作，各抓一张峰值帧
+func _run_anim_demo(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	Engine.time_scale = 1.0
+	_setup_showcase()
+	if hud:
+		hud.hide_pick()
+		hud.visible = false
+	arena.clear_movable()
+	arena.clear_marks()
+	arena.clear_selection()
+	arena.clear_random_marks()
+	# 清掉棋盘上的文字招牌/事件标记，动作镜头里只留角色
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+		if n is Label3D:
+			(n as Label3D).visible = false
+	var node: Node3D = pieces[0]["node"]
+	# 动作验收只留主角：其他棋子和前景遮挡全部隐藏，避免主体被压暗/挡住
+	for q in pieces:
+		if q["node"] != node:
+			q["node"].visible = false
+	_anim_unshaded(node)
+	var base: Vector3 = _pt_pos(_path_point(0, 29))
+	node.position = base
+	# 模型正面朝 -Z，转 140° 得到面向镜头的三分之四侧脸
+	node.rotation.y = deg_to_rad(140.0)
+	_cine_active = false
+	_shot_cam_custom = true
+	_shot_cam_look = base + Vector3(0, 102, 0)
+	_shot_cam_dist = 680.0
+	_shot_cam_pitch = deg_to_rad(14.0)
+	_shot_cam_yaw = 0.0
+	_shot_cam_yaw_set = true
+	_fit_camera()
+	# 清掉旧的关键帧，避免上一轮单帧图混进序列
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".png"):
+			DirAccess.remove_absolute(dir + "/" + f)
+	# 动作验收专用补光：正面打在角色身上，避免逆光只剩剪影
+	var fill := OmniLight3D.new()
+	fill.light_color = Color(1.0, 0.96, 0.88)
+	fill.light_energy = 9.0
+	fill.omni_range = 1600.0
+	fill.omni_attenuation = 0.8
+	fill.shadow_enabled = false
+	fill.position = base + Vector3(260, 420, 520)
+	add_child(fill)
+	await get_tree().create_timer(1.0).timeout
+
+	# 1 待机：呼吸 + 极轻左右摆（4 帧覆盖一个循环）
+	_anim_reset(node, base)
+	await get_tree().create_timer(0.60).timeout
+	await _anim_series(dir, "01_idle", [0.0, 0.5, 1.0, 1.5], Callable(), 0.0)
+
+	# 2 走棋：起跳压 → 滞空 → 落地 → 回弹
+	_anim_reset(node, base)
+	await _anim_series(dir, "02_step", [0.03, 0.10, 0.17, 0.20],
+		func() -> void: arena.piece_step(node, true), 0.24)
+
+	# 3 吃棋：蓄力下沉 → 前冲 → 下压 → 收势
+	_anim_reset(node, base)
+	var fwd := Vector3(-sin(deg_to_rad(140.0)), 0.0, -cos(deg_to_rad(140.0)))
+	await _anim_series(dir, "03_attack", [0.06, 0.14, 0.28, 0.38],
+		func() -> void: arena.piece_attack(node, base + fwd * 150.0), 0.45)
+
+	# 4 被吃：后仰 → 上抛 → 缩小淡出 → 消失
+	_anim_reset(node, base)
+	await _anim_series(dir, "04_eaten", [0.10, 0.22, 0.38, 0.50],
+		func() -> void: arena.piece_eaten(node), 0.54)
+
+	# 5 技能 A：蓄力 → 起跳旋转 → 落地
+	_anim_reset(node, base)
+	await _anim_series(dir, "05_skill_spin", [0.10, 0.28, 0.44, 0.60],
+		func() -> void: arena.piece_skill(node, 0), 0.84)
+
+	# 6 技能 B：后蓄 → 前举 → 定势 → 收势
+	_anim_reset(node, base)
+	await _anim_series(dir, "06_skill_charge", [0.12, 0.30, 0.50, 0.72],
+		func() -> void: arena.piece_skill(node, 1), 0.84)
+
+	# 7 胜利：三连跳 → 左挥 → 右挥
+	_anim_reset(node, base)
+	await _anim_series(dir, "07_victory", [0.05, 0.30, 0.85, 1.10],
+		func() -> void: arena.piece_victory(node), 1.32)
+
+	# 8 受击：起手 → 后仰峰值 → 回弹 → 站定
+	_anim_reset(node, base)
+	await _anim_series(dir, "08_hit", [0.0, 0.06, 0.12, 0.24],
+		func() -> void: arena.piece_hit(node), 0.27)
+
+	# 9 天灾击飞：起手 → 最高点 → 下落 → 重压落地
+	_anim_reset(node, base)
+	await _anim_series(dir, "09_blast", [0.08, 0.20, 0.34, 0.48],
+		func() -> void: arena.piece_blast(node), 0.64)
+
+	# 10 被推格：站姿 → 后倾峰值 → 回正 → 站定
+	_anim_reset(node, base)
+	await _anim_series(dir, "10_pushed", [0.0, 0.06, 0.12, 0.20],
+		func() -> void: arena.piece_pushed(node), 0.23)
+
+	# 11 回基地重生：蹲伏 → 淡入 → 起立 → 站定
+	_anim_reset(node, base)
+	await _anim_series(dir, "11_respawn", [0.0, 0.12, 0.24, 0.40],
+		func() -> void: arena.piece_respawn(node), 0.43)
+
+	# 12 短硬直：站姿 → 左颤 → 右颤 → 站定
+	_anim_reset(node, base)
+	await _anim_series(dir, "12_stun", [0.0, 0.10, 0.20, 0.39],
+		func() -> void: arena.piece_stun(node), 0.42)
+
+	print("ANIM_DEMO_DONE ", dir)
+	get_tree().quit()
+
+
+## 按绝对时间抓同一动作的连续帧，用于横排对比
+func _anim_series(dir: String, name: String, times: Array, start: Callable, tail: float) -> void:
+	if start.is_valid():
+		start.call()
+	var t0 := 0.0
+	for i in times.size():
+		var dt: float = float(times[i]) - t0
+		if dt > 0.0:
+			await get_tree().create_timer(dt).timeout
+		await _anim_shot(dir, "%s_%d" % [name, i + 1])
+		t0 = float(times[i])
+	var left := tail - t0
+	if left > 0.0:
+		await get_tree().create_timer(left).timeout
+
+
+func _anim_reset(node: Node3D, base: Vector3) -> void:
+	node.position = base
+	node.rotation.y = deg_to_rad(140.0)
+	arena.reset_piece_visual(node)
+
+
+## 动作验收用无光照 albedo：动作和轮廓优先，不受场景逆光影响
+func _anim_unshaded(node: Node3D) -> void:
+	var stack: Array[Node] = [node]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+		if n is MeshInstance3D:
+			var mat := (n as MeshInstance3D).material_override as StandardMaterial3D
+			if mat != null:
+				mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+
+func _anim_shot(dir: String, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var p := "%s/%s.png" % [dir, name]
+	img.save_png(p)
+	print("ANIM_SHOT ", p)
 	_update_all()
 
 
@@ -7351,6 +10544,61 @@ func _take_screenshot() -> void:
 	img.save_png(shot_path)
 	print("screenshot saved: ", shot_path)
 	get_tree().quit()
+
+
+## 真实拖拽验证：注入右键按下 -> 逐帧移动 -> 抬起，走玩家 _unhandled_input 的同一路径，
+## 依次拖到 0/90/180/270 四个方位并各存一张图，同时打印拖拽后的实际 pitch / 等效 pitch。
+func _run_drag_test() -> void:
+	DirAccess.make_dir_recursive_absolute(_drag_shot_dir)
+	# 等入场演出与场景重铸结束，避免 _cine_to 接管相机
+	await get_tree().create_timer(3.2).timeout
+	_cine_active = false
+	_cam_home.clear()
+	# 牌坊特写等场景：锚点/距离可由调试参数指定，方位与俯仰仍然走真实拖拽
+	if _shot_cam_look != Vector3.ZERO:
+		cam_target = _shot_cam_look
+	if _drag_dist > 0.0:
+		cam_dist = _drag_dist
+	_update_camera()
+	for deg in _drag_yaws:
+		await _drag_to_yaw(deg_to_rad(float(deg)))
+		await get_tree().create_timer(0.35).timeout
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		var p := "%s/drag_yaw%03d.png" % [_drag_shot_dir, int(deg)]
+		img.save_png(p)
+		var lp := _lifted_cam()
+		print("DRAG theme=%s yaw=%.1f pitch=%.2f eff_pitch=%.2f dist=%.0f cam=(%.0f,%.0f,%.0f) -> %s" % [
+			theme_id, rad_to_deg(cam_yaw), rad_to_deg(cam_pitch), rad_to_deg(lp[0]), lp[1],
+			camera.position.x, camera.position.y, camera.position.z, p])
+	get_tree().quit()
+
+
+func _drag_to_yaw(target: float) -> void:
+	var center := get_viewport().get_visible_rect().size * 0.5
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_RIGHT
+	press.pressed = true
+	press.position = center
+	Input.parse_input_event(press)
+	for _step in 90:
+		var delta := wrapf(target - cam_yaw, -PI, PI)
+		if absf(delta) < 0.008:
+			break
+		# _unhandled_input 里 cam_yaw -= relative.x * 0.007
+		var dx := clampf(-delta / 0.007, -90.0, 90.0)
+		var mm := InputEventMouseMotion.new()
+		mm.position = center
+		mm.relative = Vector2(dx, 0.0)
+		mm.button_mask = MOUSE_BUTTON_MASK_RIGHT
+		Input.parse_input_event(mm)
+		await get_tree().process_frame
+	var rel := InputEventMouseButton.new()
+	rel.button_index = MOUSE_BUTTON_RIGHT
+	rel.pressed = false
+	rel.position = center
+	Input.parse_input_event(rel)
+	await get_tree().process_frame
 
 
 ## 立刻截图：用于捕捉 0.5 秒内就消散的天灾特效
