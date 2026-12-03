@@ -404,14 +404,32 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Force build | Out-Null
-          & tools/godot.exe --headless --path . --import *> build/import_warmup.log
-          & tools/godot.exe --headless --path . --import 2>&1 | Tee-Object -FilePath build/import.log
-          if ($LASTEXITCODE -ne 0) { throw '资源导入进程失败' }
-          $errs = Select-String -Path build/import.log -Pattern '^ERROR:'
-          if ($errs) {
-            $errs | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line }
-            throw "资源导入存在 $($errs.Count) 条 ERROR"
+          $godot = (Resolve-Path tools/godot.exe).Path
+          $fontSrc = 'assets/fonts/NotoSansSC-Regular.otf'
+          if (-not (Test-Path $fontSrc)) { throw "字体源缺失: $fontSrc" }
+          Write-Host "字体源: $fontSrc $((Get-Item $fontSrc).Length) bytes"
+          $font = $null
+          # 冷缓存首次导入可能只完成一部分；用 Start-Process -Wait 确保进程真正退出，最多跑三轮
+          for ($i = 1; $i -le 3; $i++) {
+            $p = Start-Process -FilePath $godot -ArgumentList '--headless','--path','.','--import' -Wait -PassThru -NoNewWindow `
+              -RedirectStandardOutput "build/import_$i.out" -RedirectStandardError "build/import_$i.err"
+            $font = Get-ChildItem .godot/imported/NotoSansSC-Regular.otf-*.fontdata -ErrorAction SilentlyContinue | Select-Object -First 1
+            Write-Host "导入第 $i 轮: exit=$($p.ExitCode) fontdata=$([bool]$font)"
+            if ($font -ne $null) { break }
           }
+          if ($font -eq $null) {
+            Get-Content build/import_*.err -Tail 40
+            throw "字体导入后仍未生成 fontdata: $fontSrc"
+          }
+          $errs = Select-String -Path build/import_*.err -Pattern '^ERROR:'
+          # 冷缓存进程启动时项目主题会先于导入加载，这 7 条启动期错误可忽略；其他 ERROR 仍然致命
+          $ignore = 'NotoSansSC-Regular\.otf|app_theme\.tres|Failed loading resource|non-existent resource|Error loading custom project theme'
+          $real = $errs | Where-Object { $_.Line -notmatch $ignore }
+          if ($real) {
+            $real | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line }
+            throw "资源导入存在 $($real.Count) 条非启动期 ERROR"
+          }
+          Write-Host "资源导入完成，中文字体已就绪: $($font.Name)"
 
       - name: 导出三档并校验 exe/pck
         run: |

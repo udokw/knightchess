@@ -167,7 +167,10 @@ if args.pck:
                 fail(f"[{tier_label}] pck 内角色 albedo 条目数为 {len(ctex)}，少于 24")
             if len(tier_imports) < 24:
                 fail(f"[{tier_label}] pck 内本档位 albedo 导入条目数为 {len(tier_imports)}，少于 24")
-            print(f"pck 校验 [{tier_label}]: albedo ctex={len(ctex)}, tier imports={len(tier_imports)}, files={len(entries)}")
+            fonts = [e for e in entries if re.search(r"\.godot/imported/NotoSansSC-Regular\.otf-[0-9a-f]+\.fontdata$", e)]
+            if not fonts:
+                fail(f"[{tier_label}] pck 内缺少中文字体 fontdata（NotoSansSC-Regular.otf）")
+            print(f"pck 校验 [{tier_label}]: albedo ctex={len(ctex)}, tier imports={len(tier_imports)}, fonts={len(fonts)}, files={len(entries)}")
 
 if errors:
     print(f"资源校验失败，共 {len(errors)} 项")
