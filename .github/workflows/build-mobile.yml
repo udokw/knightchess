@@ -135,7 +135,7 @@ jobs:
           PY
 
       - name: 校验运行资源（缺文件即失败）
-        run: python3 .github/scripts/ci_validate.py
+        run: python3 .github/scripts/ci_validate.py --tier standard
 
       - name: 注入发布 keystore 到导出预设
         run: |
@@ -265,7 +265,7 @@ jobs:
           PY
 
       - name: 校验运行资源（缺文件即失败）
-        run: python3 .github/scripts/ci_validate.py
+        run: python3 .github/scripts/ci_validate.py --tier standard
 
       - name: 严格导入资源
         run: |
@@ -343,72 +343,126 @@ jobs:
           if-no-files-found: error
 
   windows:
-    name: Windows PC
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    name: Windows PC (4096 / 2048 / 1024)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v4
 
-      - name: 下载 Godot 与导出模板
+      - name: 下载 Godot、导出模板与 rcedit
         run: |
-          set -euo pipefail
-          curl -fL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          unzip -q godot.zip
-          sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
-          sudo chmod +x /usr/local/bin/godot
-          curl -fL --retry 3 -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          unzip -q templates.tpz -d /tmp/godot_templates
-          mkdir -p "$HOME/.local/share/godot/export_templates"
-          mv /tmp/godot_templates/templates "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
-          godot --headless --version
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          New-Item -ItemType Directory -Force tools | Out-Null
+          $ver = "${env:GODOT_VERSION}"
+          curl.exe -fL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${ver}/Godot_v${ver}_win64.exe.zip"
+          Expand-Archive godot.zip -DestinationPath tools -Force
+          $godot = Get-ChildItem tools -Filter 'Godot_v*_win64.exe' | Select-Object -First 1
+          Move-Item $godot.FullName tools/godot.exe -Force
+          curl.exe -fL --retry 3 -o templates.tpz "https://github.com/godotengine/godot/releases/download/${ver}/Godot_v${ver}_export_templates.tpz"
+          Copy-Item templates.tpz templates.zip -Force
+          Expand-Archive templates.zip -DestinationPath tmpl -Force
+          $tplDest = Join-Path $env:APPDATA "Godot/export_templates/${env:GODOT_TEMPLATE_DIR}"
+          New-Item -ItemType Directory -Force $tplDest | Out-Null
+          Move-Item tmpl/templates/* $tplDest -Force
+          Remove-Item godot.zip, templates.zip, templates.tpz, tmpl -Recurse -Force
+          curl.exe -fL --retry 3 -o tools/rcedit-x64.exe "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe"
+          $rcedit = (Resolve-Path tools/rcedit-x64.exe).Path.Replace('\', '/')
+          $edDir = Join-Path $env:APPDATA 'Godot'
+          New-Item -ItemType Directory -Force $edDir | Out-Null
+          $edLines = @(
+            '[gd_resource type="EditorSettings" format=3]',
+            '',
+            '[resource]',
+            ('export/windows/rcedit = "' + $rcedit + '"')
+          )
+          Set-Content -Path (Join-Path $edDir 'editor_settings-4.3.tres') -Value $edLines -Encoding utf8
+          & tools/godot.exe --headless --version
+          if ($LASTEXITCODE -ne 0) { throw 'Godot 启动失败' }
 
       - name: 校验版本号一致
         run: |
-          python3 - <<'PY'
-          import os, re
-          pg = open("project.godot", encoding="utf-8-sig").read()
-          proj_ver = re.search(r'config/version="([^"]+)"', pg).group(1)
-          assert proj_ver == os.environ["VERSION_NAME"], (proj_ver, os.environ["VERSION_NAME"])
-          print("PC 版本:", proj_ver)
-          PY
+          $pg = Get-Content project.godot -Raw
+          if ($pg -notmatch 'config/version="([^"]+)"') { throw 'project.godot 缺少 config/version' }
+          $proj = $Matches[1]
+          if ($proj -ne $env:VERSION_NAME) { throw "项目版本 $proj != $env:VERSION_NAME" }
+          Write-Host "PC 版本: $proj"
 
-      - name: 校验运行资源（缺文件即失败）
-        run: python3 .github/scripts/ci_validate.py
-
-      - name: 严格导入并导出 Windows 正式版
+      - name: 按档位校验运行资源
         run: |
-          set -euo pipefail
-          mkdir -p build/pc
-          godot --headless --path . --import > build/import_warmup.log 2>&1 || true
-          set -o pipefail
-          godot --headless --path . --import 2>&1 | tee build/import.log
-          if grep -q '^ERROR:' build/import.log; then
-            echo "::error::资源导入存在 ERROR，停止构建"
-            grep '^ERROR:' build/import.log | head -20
-            exit 1
-          fi
-          godot --headless --path . --export-release "Windows Desktop" build/pc/KnightChess.exe
-          test -s build/pc/KnightChess.exe
-          test -s build/pc/KnightChess.pck
+          foreach ($tier in @('full', 'standard', 'lite')) {
+            python .github/scripts/ci_validate.py --tier $tier
+            if ($LASTEXITCODE -ne 0) { throw "$tier 资源校验失败" }
+          }
 
-      - name: 用导出的 PCK 做启动检查
-        run: godot --headless --main-pack build/pc/KnightChess.pck --quit-after 120
-
-      - name: 打包 PC 完整目录
+      - name: 严格导入资源
         run: |
-          set -euo pipefail
-          cd build/pc
-          zip -q -9 "../KnightChess-${VERSION_NAME}-win.zip" ./*
-          cd ../..
-          unzip -l "build/KnightChess-${VERSION_NAME}-win.zip" | grep -q "KnightChess.exe"
-          unzip -l "build/KnightChess-${VERSION_NAME}-win.zip" | grep -q "KnightChess.pck"
-          ls -lh "build/KnightChess-${VERSION_NAME}-win.zip"
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force build | Out-Null
+          & tools/godot.exe --headless --path . --import *> build/import_warmup.log
+          & tools/godot.exe --headless --path . --import 2>&1 | Tee-Object -FilePath build/import.log
+          if ($LASTEXITCODE -ne 0) { throw '资源导入进程失败' }
+          $errs = Select-String -Path build/import.log -Pattern '^ERROR:'
+          if ($errs) {
+            $errs | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line }
+            throw "资源导入存在 $($errs.Count) 条 ERROR"
+          }
 
-      - name: 上传 PC zip
+      - name: 导出三档并校验 exe/pck
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tiers = @(
+            @{ Tier='full';     Preset='Windows Desktop';       Dir='build/pc_4096'; Product='KnightChess3 4096' },
+            @{ Tier='standard'; Preset='Windows Standard 2048'; Dir='build/pc_2048'; Product='KnightChess3 2048' },
+            @{ Tier='lite';     Preset='Windows Lite 1024';     Dir='build/pc_1024'; Product='KnightChess3 1024' }
+          )
+          foreach ($t in $tiers) {
+            New-Item -ItemType Directory -Force $t.Dir | Out-Null
+            $exe = Join-Path $t.Dir 'KnightChess.exe'
+            $pck = Join-Path $t.Dir 'KnightChess.pck'
+            & tools/godot.exe --headless --path . --export-release $t.Preset $exe
+            if ($LASTEXITCODE -ne 0) { throw "导出失败: $($t.Preset)" }
+            if (-not (Test-Path $exe)) { throw "缺少 exe: $exe" }
+            if (-not (Test-Path $pck)) { throw "缺少 pck: $pck" }
+            $vi = (Get-Item $exe).VersionInfo
+            if ($vi.FileVersion -ne '1.1.1.0') { throw "$($t.Tier) FileVersion=$($vi.FileVersion)，应为 1.1.1.0" }
+            if ($vi.ProductVersion -ne '1.1.1.0') { throw "$($t.Tier) ProductVersion=$($vi.ProductVersion)，应为 1.1.1.0" }
+            if ($vi.ProductName -ne $t.Product) { throw "$($t.Tier) ProductName=$($vi.ProductName)，应为 $($t.Product)" }
+            python .github/scripts/ci_validate.py --tier $t.Tier --pck $pck --skip-refs
+            if ($LASTEXITCODE -ne 0) { throw "$($t.Tier) pck 校验失败" }
+            & tools/godot.exe --headless --main-pack $pck --quit-after 120
+            if ($LASTEXITCODE -ne 0) { throw "$($t.Tier) 启动检查失败" }
+            Write-Host "$($t.Tier): exe=$([math]::Round((Get-Item $exe).Length/1MB,1))MiB pck=$([math]::Round((Get-Item $pck).Length/1MB,1))MiB version=$($vi.FileVersion)"
+          }
+
+      - name: 打包三档 zip
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $map = @(
+            @{ Dir='build/pc_4096'; Zip="KnightChess-${env:VERSION_NAME}-win-4096-full.zip" },
+            @{ Dir='build/pc_2048'; Zip="KnightChess-${env:VERSION_NAME}-win-2048-standard.zip" },
+            @{ Dir='build/pc_1024'; Zip="KnightChess-${env:VERSION_NAME}-win-1024-lite.zip" }
+          )
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          foreach ($m in $map) {
+            $zipPath = Join-Path 'build' $m.Zip
+            Compress-Archive -Path (Join-Path $m.Dir '*') -DestinationPath $zipPath -CompressionLevel Optimal -Force
+            $z = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zipPath).Path)
+            $names = $z.Entries.FullName
+            $z.Dispose()
+            if ($names -notcontains 'KnightChess.exe') { throw "$($m.Zip) 缺少 KnightChess.exe" }
+            if ($names -notcontains 'KnightChess.pck') { throw "$($m.Zip) 缺少 KnightChess.pck" }
+            Write-Host "$($m.Zip): $([math]::Round((Get-Item $zipPath).Length/1MB,1))MiB"
+          }
+
+      - name: 上传 Windows 三档
         uses: actions/upload-artifact@v4
         with:
-          name: KnightChess3-windows-pc
-          path: build/*.zip
+          name: KnightChess3-windows-tiers
+          path: build/*-win-*.zip
           if-no-files-found: error
 
   release:
@@ -433,15 +487,16 @@ jobs:
           set -euo pipefail
           find dist -type f -exec ls -lh {} \;
           APK=$(find dist -name "*.apk" | head -1)
-          IPA=$(find dist -name "*.ipa" | head -1)
-          PC=$(find dist -name "*.zip" | head -1)
-          test -n "$APK" -a -n "$PC" || { echo "::error::Android APK 或 Windows zip 缺失，无法发布"; exit 1; }
+          IPA=$(find dist -name "*.ipa" | head -1 || true)
+          mapfile -t WINS < <(find dist -name "KnightChess-*-win-*.zip" | sort)
+          test -n "$APK" || { echo "::error::Android APK 缺失，无法发布"; exit 1; }
+          test "${#WINS[@]}" -eq 3 || { echo "::error::Windows 三档 zip 数量为 ${#WINS[@]}，应为 3"; exit 1; }
           if [ -z "$IPA" ]; then
-            echo "::warning::iOS IPA 未产出（iOS 签名 Secrets 缺失或 iOS job 失败），本次 Release 只包含 Android/Windows"
+            echo "::warning::iOS IPA 未产出（iOS job 失败），本次 Release 只包含 Android/Windows"
           fi
           mkdir -p output
           cp "$APK" "output/KnightChess-${VERSION_NAME}.apk"
-          cp "$PC" "output/KnightChess-${VERSION_NAME}-win.zip"
+          for w in "${WINS[@]}"; do cp "$w" output/; done
           if [ -n "$IPA" ]; then
             cp "$IPA" "output/KnightChess-${VERSION_NAME}-unsigned.ipa"
           fi
@@ -463,7 +518,9 @@ jobs:
           ### 安装包
           - `KnightChess-1.1.1.apk` — Android，固定发布密钥签名，可直接安装
           - `KnightChess-1.1.1-unsigned.ipa` — iOS **未签名**，需用 Sideloadly / AltStore 等侧载工具以你自己的 Apple ID 重签安装
-          - `KnightChess-1.1.1-win.zip` — Windows 完整目录，解压后运行 KnightChess.exe
+          - `KnightChess-1.1.1-win-4096-full.zip` — Windows 满血版，4096 角色贴图
+          - `KnightChess-1.1.1-win-2048-standard.zip` — Windows 标准版，2048 角色贴图
+          - `KnightChess-1.1.1-win-1024-lite.zip` — Windows 精简版，运行时贴图上限 1024
 
           签名证书 SHA-256：`13FB C983 CE20 B3DC 7BFB BBC1 3327 B397 6920 9EBE 84AD 146D 7C89 FE58 2C00 FBDE`
           版本 1.1.1（build 13）
@@ -472,7 +529,9 @@ jobs:
             printf '\n> iOS unsigned ipa 本次未产出，详见 Actions 日志。\n' >> notes.md
           fi
           if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release delete-asset "$TAG" "KnightChess-${VERSION_NAME}-win.zip" --yes || true
             gh release upload "$TAG" output/* --clobber
+            gh release edit "$TAG" --title "骑士飞行棋3 v${VERSION_NAME}" --notes-file notes.md
           else
             gh release create "$TAG" output/* --target "$GITHUB_SHA" \
               --title "骑士飞行棋3 v${VERSION_NAME}" --notes-file notes.md
