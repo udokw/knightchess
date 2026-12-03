@@ -78,6 +78,9 @@ var _rooms: Dictionary = {}
 var _rooms_key := ""
 var _bcast_cache: Array = []
 var _hinted_no_room := false
+var _browsing := false
+var _browse_start := 0
+var _known_port := 0
 
 # ---- 发现诊断：判断「没发出 / 发出没收到 / 收到但被判不合法」
 var _diag := false
@@ -362,12 +365,23 @@ func _init_seats_if_needed() -> void:
 # ---------------------------------------------------------------- 客机
 
 func join(ip: String, room: String, display_name := "") -> bool:
+	# 从房间列表点「加入」时，地址/端口已在发现结果里，直接沿用，避免 stop() 清空后再等一轮查询
+	var want := room.strip_edges()
+	var use_ip := ip.strip_edges()
+	var cached: Dictionary = _rooms.get(want, {}) if want != "" else {}
+	if use_ip == "" and not cached.is_empty():
+		use_ip = String(cached.get("ip", ""))
+	var cached_port := 0
+	if not cached.is_empty() and String(cached.get("ip", "")) == use_ip:
+		cached_port = int(cached.get("port", 0))
 	stop()
 	role = "guest"
 	seat = -1
+	_browsing = false
+	_known_port = cached_port
 	_my_name = display_name.strip_edges() if display_name.strip_edges() != "" else "骑士"
-	_want_room = room.strip_edges()
-	_manual_ip = ip.strip_edges()
+	_want_room = want
+	_manual_ip = use_ip
 	_direct_idx = 0
 	_guest_state = "connecting"
 	_auto_reconnect = true
@@ -377,16 +391,21 @@ func join(ip: String, room: String, display_name := "") -> bool:
 	_seat_token_init()
 	_open_discovery()
 	_hinted_no_room = false
+	_send_query()
+	_last_query = Time.get_ticks_msec()
 	set_process(true)
 	if _diag_on():
 		print("LAN_DISCOVERY join udp_recv=", _udp_recv.get_local_port() if _udp_recv != null else -1,
 			" ok=", _udp_ok, " manual_ip=", _manual_ip, " room=", _want_room,
+			" cached_port=", _known_port,
 			" targets=", discovery_targets(), " port=", discovery_port,
 			" lock=", _multicast_held)
 	if _manual_ip != "":
 		status.emit("正在连接 %s …" % _manual_ip, Color(1, 1, 1, 0.65))
 	else:
 		status.emit("正在搜索房号 %s …" % _want_room, Color(1, 1, 1, 0.65))
+	# 已知地址/端口时立刻拨号；未知时由 _absorb_room 收到应答的同一帧触发
+	_try_auto_connect(Time.get_ticks_msec())
 	return true
 
 
@@ -452,6 +471,9 @@ func stop() -> void:
 	_auto_reconnect = false
 	_want_room = ""
 	_manual_ip = ""
+	_known_port = 0
+	_browsing = false
+	_browse_start = 0
 	_rooms.clear()
 	_rooms_key = ""
 	_hinted_no_room = false
@@ -465,6 +487,8 @@ func _process(_delta: float) -> void:
 		_process_host()
 	elif role == "guest":
 		_process_guest()
+	elif _browsing:
+		_process_browse()
 
 
 func _process_host() -> void:
@@ -550,6 +574,27 @@ func _process_guest() -> void:
 	elif _peer != null and now - _last_ping >= 4000:
 		_last_ping = now
 		_send_msg({"v": PROTO, "t": "ping"})
+	_prune_rooms(now)
+	_diag_report()
+
+
+## 浏览模式：只启动发现并维护房间列表，不自动拨号。进入局域网界面即调用。
+func _process_browse() -> void:
+	var now := Time.get_ticks_msec()
+	if _udp_recv != null:
+		while _udp_recv.get_available_packet_count() > 0:
+			var raw := _udp_recv.get_packet()
+			var src := _udp_recv.get_packet_ip()
+			var parsed: Variant = JSON.parse_string(raw.get_string_from_utf8())
+			if parsed is Dictionary:
+				_absorb_room(parsed, src)
+		if now - _last_query >= 1500:
+			_last_query = now
+			_send_query()
+	if not _hinted_no_room and _rooms.is_empty() and now - _browse_start > 8000:
+		_hinted_no_room = true
+		status.emit("仍未搜到房间：请确认①同一 Wi-Fi ②iOS 已允许「本地网络」③电脑防火墙允许专用网络；也可填房主 IP + 房号直连",
+			Color("ffb86b"))
 	_prune_rooms(now)
 	_diag_report()
 
@@ -857,9 +902,65 @@ func send_fx(kind: String, data: Dictionary) -> void:
 	_broadcast({"v": PROTO, "t": "fx", "k": kind, "d": data})
 
 
+## 进入局域网界面：只发现不连接，房间列表随 UDP 应答实时刷新
+func start_browse() -> void:
+	if role == "host" or role == "guest":
+		return
+	if _browsing:
+		_last_query = Time.get_ticks_msec()
+		_send_query()
+		return
+	_browsing = true
+	_want_room = ""
+	_manual_ip = ""
+	_known_port = 0
+	# Wi-Fi 可能在运行中切换，每次重新进入都重算广播目标
+	_bcast_cache.clear()
+	_open_discovery()
+	_browse_start = Time.get_ticks_msec()
+	_hinted_no_room = false
+	_last_query = _browse_start
+	set_process(true)
+	_send_query()
+	status.emit("正在搜索附近房间…", Color(1, 1, 1, 0.55))
+
+
+## 离开局域网界面：只关掉浏览用的发现通道，房主/客机连接不受影响
+func stop_browse() -> void:
+	if role == "host" or role == "guest" or not _browsing:
+		return
+	_release_multicast()
+	if _udp_recv != null:
+		_udp_recv.close()
+	if _udp_send != null:
+		_udp_send.close()
+	_udp_recv = null
+	_udp_send = null
+	_udp_ok = false
+	_browsing = false
+	_browse_start = 0
+	_last_query = 0
+	_rooms.clear()
+	_rooms_key = ""
+	_hinted_no_room = false
+	set_process(false)
+
+
 func refresh() -> void:
-	if role == "guest" and _udp_send != null:
-		_last_query = 0
+	if role == "host":
+		return
+	if role != "guest":
+		if not _browsing:
+			start_browse()
+			return
+		_browse_start = Time.get_ticks_msec()
+		_hinted_no_room = false
+		_last_query = Time.get_ticks_msec()
+		_send_query()
+		return
+	# 客机已在连接流程：立刻补发一次查询，后续由 _process_guest 维持
+	_last_query = Time.get_ticks_msec()
+	_send_query()
 
 
 # ---------------------------------------------------------------- 发现
@@ -942,6 +1043,8 @@ func _absorb_room(pkt: Dictionary, src: String) -> void:
 		prev["ts"] = Time.get_ticks_msec()
 		prev["players"] = int(pkt.get("players", 1))
 		_emit_rooms()
+		if role == "guest" and _want_room == rid:
+			_try_auto_connect(Time.get_ticks_msec())
 		return
 	_rooms[rid] = {
 		"room": rid, "ip": src, "port": port, "iid": rid_iid,
@@ -951,6 +1054,9 @@ func _absorb_room(pkt: Dictionary, src: String) -> void:
 	if OS.is_debug_build():
 		print("LAN_ROOM ", rid, " via=", kind, " src=", src, ":", port)
 	_emit_rooms()
+	# 客机正等这个房号：收到应答的同一帧立刻拨号，不再等下一次轮询
+	if role == "guest" and _want_room == rid:
+		_try_auto_connect(Time.get_ticks_msec())
 
 
 func _prune_rooms(now: int) -> void:
@@ -988,38 +1094,39 @@ func _emit_rooms() -> void:
 
 
 func _try_auto_connect(now: int) -> void:
-	if _peer != null and _peer.get_status() == StreamPeerTCP.STATUS_CONNECTING:
-		if now - _connect_start > 8000:
-			_close_peer(true)
-		return
-	if _peer != null and _peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
-		if not _peer_ready:
-			if now - _connect_start > 6000:
+	if _peer != null:
+		var st := _peer.get_status()
+		if st == StreamPeerTCP.STATUS_CONNECTING:
+			if now - _connect_start > 8000:
 				_close_peer(true)
-		return
-	if now - _last_connect_try < 1500:
-		return
-	_last_connect_try = now
-	var target_ip := ""
-	var target_port := 0
+			return
+		if st == StreamPeerTCP.STATUS_CONNECTED:
+			if not _peer_ready and now - _connect_start > 6000:
+				_close_peer(true)
+			return
+		_close_peer(true)
+	# 已知目标（点房间行、或先浏览后点加入）第一次立即拨号；失败后才按 1.5s 节流重试
+	var retry_ok := _last_connect_try == 0 or now - _last_connect_try >= 1500
 	if _want_room != "" and _rooms.has(_want_room):
-		target_ip = String(_rooms[_want_room]["ip"])
-		target_port = int(_rooms[_want_room]["port"])
-	elif _want_room == "" and not _rooms.is_empty():
-		var first: Dictionary = _rooms.values()[0]
-		target_ip = String(first["ip"])
-		target_port = int(first["port"])
-		_want_room = String(first["room"])
-	if target_ip == "" and _manual_ip != "":
+		if not retry_ok:
+			return
+		_last_connect_try = now
+		var r: Dictionary = _rooms[_want_room]
+		_try_connect(String(r["ip"]), int(r["port"]))
+		return
+	if _manual_ip != "":
+		if not retry_ok:
+			return
+		_last_connect_try = now
+		# 从房间列表带过来的端口优先，避免 12 个端口依次扫描的等待
+		if _known_port > 0:
+			var known := _known_port
+			_known_port = 0
+			_try_connect(_manual_ip, known)
+			return
 		var direct_port := BASE_PORT + _direct_idx % 12
 		_direct_idx += 1
 		_try_connect(_manual_ip, direct_port)
-		return
-	if target_ip == "":
-		return
-	if _peer != null:
-		return
-	_try_connect(target_ip, target_port)
 
 
 func _try_connect(ip: String, port: int) -> void:

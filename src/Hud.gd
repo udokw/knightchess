@@ -50,6 +50,8 @@ signal lan_ready_pressed(on: bool)
 signal lan_seat_ai_pressed(seat: int, on: bool)
 signal lan_kick_pressed(seat: int)
 signal lan_name_changed(name: String)
+signal lan_opened
+signal lan_closed
 
 const GOLD := Color("f0cd8a")
 const TEXT := Color("e8edf7")
@@ -2954,6 +2956,7 @@ func _start_clicked() -> void:
 # ---------------------------------------------------------------- 对外接口
 
 func _hide_pages() -> void:
+	var lan_was_visible := _lan_overlay != null and _lan_overlay.visible
 	_start_overlay.visible = false
 	_sync_preview_active()
 	_home_overlay.visible = false
@@ -2962,6 +2965,8 @@ func _hide_pages() -> void:
 	_settings_overlay.visible = false
 	_help_overlay.visible = false
 	_lan_overlay.visible = false
+	if lan_was_visible:
+		lan_closed.emit()
 	_duel_overlay.visible = false
 	if _update_overlay != null:
 		_update_overlay.visible = false
@@ -3430,6 +3435,7 @@ func show_lan() -> void:
 	_hide_pages()
 	_lan_overlay.visible = true
 	_hide_game_nodes()
+	lan_opened.emit()
 
 
 func set_lan_status(text: String, color := Color(1, 1, 1, 0.55)) -> void:

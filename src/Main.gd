@@ -314,6 +314,12 @@ var showcase := false
 var menu_mode := false
 
 var match_started := false
+## 空闲省电：仅在正式运行时启用（截图/自测/命令行调试保持完整渲染）
+var _idle_allowed := false
+## App 是否在后台（iOS/Android 切后台后停止 3D 渲染与音频硬件唤醒）
+var _app_background := false
+## 对局中应恢复的帧率（移动端 30 / PC 60）
+var _match_fps := 60
 var game_mode := 0
 var ai_level := 1
 var theme_id := "dusk"
@@ -477,6 +483,18 @@ var _plugin_wired := false
 var _net_dirty := false
 var _net_push_ms := 0
 var _net_pick_hint := ""
+## LAN 音频镜像：房主端发送序号/会话纪元；客机按 (epoch, seq) 去重，重连或中途加入都不会重播旧声
+var _lan_sfx_seq := 0
+var _lan_in_sfx_seq := -1
+var _lan_in_sfx_epoch := ""
+## 客机回放 @file 音频时用的独立播放器（按文件名缓存）
+var _lan_file_players: Dictionary = {}
+const LAN_AUDIO_FILES := {
+	"dice_move": "res://assets/sounds/dice_move.wav",
+	"cant_move": "res://assets/sounds/cant_move.wav",
+	"sfx_drop": "res://assets/sounds/sfx_drop.wav",
+	"roulette_tick": "res://assets/sounds/sfx_roulette.wav",
+}
 var _lan_testplay := -1
 var _lan_last_sig := ""
 ## 当前回合玩家是否已发出“转轮盘”指令（本地点击或客机 intent）
@@ -505,7 +523,8 @@ func _ready() -> void:
 	Engine.time_scale = BASE_TIME_SCALE
 	var mobile := OS.has_feature("mobile")
 	# 移动端省电：锁 30 帧，配合关闭实时阴影与减半粒子，长时间对局也不烫手
-	Engine.max_fps = 30 if mobile else 60
+	_match_fps = 30 if mobile else 60
+	Engine.max_fps = _match_fps
 	# PC 端直接跑满画质：渲染比例 1.0 + 2x MSAA。移动端用 FXAA 抗锯齿，边缘更干净
 	if not mobile:
 		var vp := get_viewport()
@@ -676,6 +695,8 @@ func _ready() -> void:
 		elif a.begins_with("--lan-testplay="):
 			_lan_testplay = int(a.substr(14))
 
+	# 正式启动（无截图/自测参数）才启用空闲省电，避免影响验收截图与 CLI 检查
+	_idle_allowed = all_args.is_empty()
 	# 先读本地设定，主题/棋盘/角色要在建场之前生效
 	_saved_prefs = _load_prefs()
 	if _cli_style >= 0:
@@ -728,6 +749,8 @@ func _ready() -> void:
 				hud.show_help()
 			"lan":
 				hud.show_lan()
+	# 菜单/标题页不跑 3D：等玩家真正开局时再恢复完整渲染
+	_apply_power_state()
 
 	if _drag_shot_dir != "":
 		_run_drag_test()
@@ -1070,6 +1093,37 @@ func _setup_world() -> void:
 	_make_arena()
 
 
+## 统一电源状态：只有「对局中且在前台」才跑完整 3D。
+## 菜单/标题页、切后台一律关闭 3D 渲染并停掉棋盘/场景的逐帧动画；
+## 2D HUD 与输入仍按低帧率运行，返回对局时即时恢复。
+func _apply_power_state() -> void:
+	if not _idle_allowed:
+		return
+	var active := match_started and not _app_background
+	if _app_background:
+		Engine.max_fps = 1
+	elif match_started:
+		Engine.max_fps = _match_fps
+	else:
+		Engine.max_fps = 15
+	var vp := get_viewport()
+	if vp != null:
+		vp.disable_3d = not active
+	if is_instance_valid(arena):
+		arena.set_idle(not active)
+
+
+func _set_app_background(bg: bool) -> void:
+	if _app_background == bg:
+		return
+	_app_background = bg
+	# 切后台时静音：iOS 音频会话常驻会阻止系统彻底挂起，静音后不再唤醒音频硬件
+	var master := AudioServer.get_bus_index("Master")
+	if master >= 0:
+		AudioServer.set_bus_mute(master, bg)
+	_apply_power_state()
+
+
 func _rebuild_arena() -> void:
 	_make_arena()
 
@@ -1091,6 +1145,10 @@ func _make_arena() -> void:
 	arena.build(pts, paths[0], TEAM_COLORS, theme_id, 100.0, _board_scale())
 	arena.use_staging = _cli_staging
 	arena.sfx = sfx
+	# 音频镜像：本机真正发声时由 Main 转发给客机；客机只回放广播，不本地重复发声
+	arena.sfx_played.connect(_on_arena_sfx_played)
+	arena.voice_played.connect(_on_arena_voice_played)
+	arena.local_sfx_enabled = net_role != "guest"
 	arena.set_voice_lang(voice_lang)
 	arena.set_piece_series(piece_series)
 	arena.set_quality(piece_quality)
@@ -1469,10 +1527,37 @@ func _make_player(path: String, db: float) -> AudioStreamPlayer:
 
 
 func _play(p: AudioStreamPlayer) -> void:
+	if p == null or p.stream == null:
+		return
+	# 先镜像再响本地：房主静音只影响自己的扬声器，不能把客机的公共音效一起吞掉
+	if net_role == "host" and lan != null:
+		var key := _lan_file_key(p)
+		if key != "":
+			_lan_audio_send("sfx_file", {"k": key, "v": p.volume_db})
+			if OS.get_cmdline_user_args().has("--lan-audio-log"):
+				print("LAN_AUDIO_TX file ", key, " seq=", _lan_sfx_seq)
 	if not _sfx_on:
 		return
-	if p and p.stream:
-		p.play()
+	p.play()
+
+
+## 轮盘滴答是公共声音：房主本地播并广播，客机不本地播，只回放房主广播，避免双响
+func _play_roulette_tick() -> void:
+	if net_role == "guest" and lan != null and lan.is_guest_connected():
+		return
+	_play(sfx_tick)
+
+
+func _lan_file_key(p: AudioStreamPlayer) -> String:
+	if p == dice_player:
+		return "dice_move"
+	if p == nope_player:
+		return "cant_move"
+	if p == sfx_drop:
+		return "sfx_drop"
+	if p == sfx_tick:
+		return "roulette_tick"
+	return ""
 
 
 func _spawn_pieces(styles: Array = []) -> void:
@@ -1511,7 +1596,7 @@ func _setup_hud() -> void:
 	hud.card_pressed.connect(_on_card_pressed)
 	hud.piece_pressed.connect(_on_piece_pressed)
 	hud.start_pressed.connect(_start_match)
-	hud.roulette_tick.connect(func(): _play(sfx_tick))
+	hud.roulette_tick.connect(_play_roulette_tick)
 	hud.roulette_spin_request.connect(_on_roulette_spin_pressed)
 	hud.theme_previewed.connect(_on_theme_previewed)
 	hud.theme_selected.connect(_on_theme_selected)
@@ -2206,6 +2291,13 @@ func _lan_wire() -> void:
 	lan.connected_to_host.connect(func(_info: Dictionary):
 		hud.set_lan_status("已连上房主，正在同步对局…", Color("8fe6ff")))
 	lan.link_lost.connect(_on_lan_link_lost)
+	# 进入局域网界面就开始发现房间，不必先输房号触发一次
+	hud.lan_opened.connect(func():
+		if lan != null:
+			lan.start_browse())
+	hud.lan_closed.connect(func():
+		if lan != null:
+			lan.stop_browse())
 
 
 func _lan_host_clicked(_name := "") -> void:
@@ -2243,7 +2335,10 @@ func _lan_leave_clicked() -> void:
 	if lan != null:
 		lan.stop()
 	net_role = ""
+	if is_instance_valid(arena):
+		arena.local_sfx_enabled = true
 	match_started = false
+	_apply_power_state()
 	game_over = false
 	busy = false
 	hud.set_theme_locked(false)
@@ -2355,7 +2450,9 @@ func _lan_duel_selftest_tick() -> void:
 ## 联机自测：按回合轮流自动行动，打印两端状态签名用于对拍
 func _lan_testplay_loop() -> void:
 	var acts := 0
-	while acts < _lan_testplay:
+	# 联机自测时客机跟随房主一直行动到房主收尾，避免客机先达到次数后停手把房主卡在客机回合
+	var guest_follow := _cli_lan_autoquit and net_role == "guest"
+	while guest_follow or acts < _lan_testplay:
 		await get_tree().create_timer(1.4).timeout
 		if not match_started or game_over:
 			break
@@ -2370,8 +2467,10 @@ func _lan_testplay_loop() -> void:
 			if not busy and _is_local_actor(current_team):
 				_on_roll_pressed()
 				acts += 1
-	if _cli_lan_autoquit:
+	if _cli_lan_autoquit and not guest_follow:
 		await get_tree().create_timer(1.0).timeout
+		if lan != null:
+			lan.stop()
 		print("LAN_TEST_DONE ", net_role)
 		get_tree().quit()
 
@@ -2408,6 +2507,8 @@ func _on_lan_guest_left(info: Dictionary) -> void:
 func _on_lan_match_start(payload: Dictionary) -> void:
 	net_role = "guest"
 	net_guest_team = int(lan.seat)
+	if is_instance_valid(arena):
+		arena.local_sfx_enabled = false
 	_apply_net(payload)
 	hud.hide_start()
 	var seat_label: String = TEAM_NAMES[clampi(net_guest_team, 0, 3)]
@@ -2469,10 +2570,17 @@ func _on_lan_intent(p: Dictionary) -> void:
 func _on_lan_link_lost(final: bool) -> void:
 	if not final or net_role != "guest":
 		return
+	if _cli_lan_autoquit:
+		print("LAN_TEST_DONE guest")
+		get_tree().quit()
+		return
 	net_role = ""
 	match_started = false
+	_apply_power_state()
 	game_over = false
 	busy = false
+	if is_instance_valid(arena):
+		arena.local_sfx_enabled = true
 	_duel_active = false
 	_duel_local_team = -1
 	_duel_shown = false
@@ -2659,6 +2767,65 @@ func _net_fx(kind: String, data: Dictionary) -> void:
 		lan.send_fx(kind, data)
 
 
+## 音频镜像统一出口：所有音效/语音都带自适应序号，客机按 (epoch, seq) 去重。
+## 客机重连或中途加入时不会重播旧声；房主换房后 epoch 变化会重置序号。
+func _lan_audio_send(kind: String, data: Dictionary) -> void:
+	if net_role != "host" or lan == null or not lan.is_guest_connected():
+		return
+	_lan_sfx_seq += 1
+	data["epoch"] = lan.iid
+	data["seq"] = _lan_sfx_seq
+	_net_fx(kind, data)
+
+
+func _on_arena_sfx_played(kind: String, vol_db: float, pitch: float) -> void:
+	if net_role != "host" or lan == null:
+		return
+	# 胜负音效按各端自己的视角播放，不镜像，避免客机听成“自己赢了”
+	if Arena.LOCAL_ONLY_SFX.has(kind):
+		return
+	_lan_audio_send("sfx", {"k": kind, "v": vol_db, "p": pitch})
+	if OS.get_cmdline_user_args().has("--lan-audio-log"):
+		print("LAN_AUDIO_TX sfx ", kind, " vol=", vol_db, " pitch=", pitch, " seq=", _lan_sfx_seq)
+
+
+func _on_arena_voice_played(style: int, event: String, vol_db: float) -> void:
+	if net_role != "host" or lan == null:
+		return
+	_lan_audio_send("voice", {"s": style, "e": event, "v": vol_db})
+	if OS.get_cmdline_user_args().has("--lan-audio-log"):
+		print("LAN_AUDIO_TX voice style=", style, " event=", event, " seq=", _lan_sfx_seq)
+
+
+func _lan_audio_accept(d: Dictionary) -> bool:
+	var sq := int(d.get("seq", -1))
+	if sq < 0:
+		return true
+	var ep := String(d.get("epoch", ""))
+	if ep != _lan_in_sfx_epoch:
+		_lan_in_sfx_epoch = ep
+		_lan_in_sfx_seq = -1
+	if sq <= _lan_in_sfx_seq:
+		return false
+	_lan_in_sfx_seq = sq
+	return true
+
+
+## 客机回放房主用独立播放器播的短音效（骰子/不能走/空投）
+func _lan_play_file(key: String, vol_db: float) -> void:
+	var path := String(LAN_AUDIO_FILES.get(key, ""))
+	if path == "":
+		return
+	var p: AudioStreamPlayer = _lan_file_players.get(key, null)
+	if p == null or not is_instance_valid(p):
+		p = _make_player(path, vol_db)
+		p.name = "LanSfx_" + key
+		_lan_file_players[key] = p
+	p.volume_db = vol_db
+	if _sfx_on:
+		p.play()
+
+
 ## 棋子每次移动后同步一次落点，客机据此补间，而不是等最终快照瞬移
 func _net_piece_sync(p: Dictionary) -> void:
 	if net_role != "host" or lan == null:
@@ -2689,6 +2856,27 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 	if _lan_testplay > 0:
 		print("LAN_FX ", kind)
 	match kind:
+		"sfx":
+			if not _lan_audio_accept(d):
+				return
+			arena.fx_sound_remote(String(d.get("k", "")), float(d.get("v", 0.0)),
+				float(d.get("p", 1.0)))
+			if OS.get_cmdline_user_args().has("--lan-audio-log"):
+				print("LAN_AUDIO_RX sfx ", String(d.get("k", "")), " seq=", int(d.get("seq", -1)))
+		"voice":
+			if not _lan_audio_accept(d):
+				return
+			arena.play_voice_remote(int(d.get("s", 0)), String(d.get("e", "skill")),
+				float(d.get("v", -3.0)))
+			if OS.get_cmdline_user_args().has("--lan-audio-log"):
+				print("LAN_AUDIO_RX voice style=", int(d.get("s", 0)), " event=",
+					String(d.get("e", "skill")), " seq=", int(d.get("seq", -1)))
+		"sfx_file":
+			if not _lan_audio_accept(d):
+				return
+			_lan_play_file(String(d.get("k", "")), float(d.get("v", 0.0)))
+			if OS.get_cmdline_user_args().has("--lan-audio-log"):
+				print("LAN_AUDIO_RX file ", String(d.get("k", "")), " seq=", int(d.get("seq", -1)))
 		"dice":
 			var raw := clampi(int(d.get("raw", 0)), 0, 6)
 			var total := clampi(int(d.get("total", raw)), 0, 12)
@@ -2717,8 +2905,6 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 			else:
 				to = _pt_pos("HM%d_%d" % [int(p["team"]) + 1, int(p["idx"]) + 1])
 			var node: Node3D = p["node"]
-			# 客机侧也补一记脚步，和房主的逐格起落对得上
-			arena.fx_sound("step", -4.0)
 			# 先朝移动方向（后退事件即为背身），落定后再回默认朝向
 			arena.piece_face_dir(node, to - node.position)
 			var tw := create_tween()
@@ -2733,8 +2919,6 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 				var sp: Dictionary = pieces[sli]
 				arena.piece_skill(sp["node"], st % 2)
 				arena.skill_burst(sp["node"].position, st)
-				arena.play_voice(st, "skill", -3.0)
-			arena.fx_sound(String(SkillKitScript.for_style(st).get("sfx", "it_boost")))
 			hud.show_item_toast(String(d.get("name", "技能")), String(d.get("desc", "")),
 				SkillKitScript.color(st))
 		"toast":
@@ -2807,7 +2991,6 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 					if info.has("node"):
 						arena.drop_in(info["node"], 0.1 * float(i))
 				_board_sig = _mark_sig()
-			arena.fx_sound("drop_fall", -6.0)
 		"weather":
 			var wid := String(d.get("id", ""))
 			if wid != "":
@@ -2822,8 +3005,7 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 			if si >= 0 and si < pieces.size():
 				var sp: Dictionary = pieces[si]
 				var spos: Vector3 = sp["node"].position
-				# 客机不跑 _trigger_event，这里补播该套天罚的完整音效，再走视觉
-				arena.fx_sound("ev_" + skind)
+				# 天罚音效由房主的 event_fx/smite_fx 统一镜像，这里只走视觉
 				arena.smite_fx(skind, spos, _event_color(skind))
 				await get_tree().create_timer(0.62).timeout
 				arena.piece_soul(spos, _pt_pos("HM%d_%d" % [int(sp["team"]) + 1, int(sp["idx"]) + 1]),
@@ -2835,7 +3017,6 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 			var bi := int(d.get("i", -1))
 			if bi >= 0 and bi < pieces.size():
 				arena.pulse(pieces[bi]["node"].position, Color.from_string(String(d.get("color", "")), Color("8fe6ff")))
-			arena.fx_sound("cap_block", -2.0)
 
 
 # ---------------------------------------------------------------- 对局管理
@@ -5056,6 +5237,8 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 		_rebuild_pieces()
 	# 建场后音频必须已接上：漏接会让 fx_sound 静默跳过，真机只剩骰子声
 	assert(arena.sfx != null, "Arena 音效未注入：检查 _make_arena() 是否设置 arena.sfx")
+	# 客机不本地发声，只回放房主广播的音频事件，避免同一声音播两遍
+	arena.local_sfx_enabled = net_role != "guest"
 	arena.set_theme(theme_id)
 	if hud != null:
 		hud.set_theme_id(theme_id)
@@ -5068,6 +5251,8 @@ func _start_match(mode: int, level: int, selected_theme: String, cells := 40, st
 	human_teams = [0] if mode == 0 else [0, 1, 2, 3]
 	active_teams = [0, 1, 2, 3]
 	match_started = true
+	# 开局立即恢复 3D 渲染与棋盘逐帧动画
+	_apply_power_state()
 	game_over = false
 	winner = -1
 	busy = false
@@ -9984,6 +10169,12 @@ func _on_back_requested() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_on_back_requested()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT \
+			or what == NOTIFICATION_APPLICATION_PAUSED:
+		_set_app_background(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN \
+			or what == NOTIFICATION_APPLICATION_RESUMED:
+		_set_app_background(false)
 
 
 func _unhandled_input(event: InputEvent) -> void:

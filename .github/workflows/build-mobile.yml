@@ -12,10 +12,12 @@ on:
 
 env:
   VERSION_NAME: "1.1.1"
-  VERSION_CODE: "13"
+  VERSION_CODE: "15"
   BUNDLE_ID: "com.udokw.knightchess3"
   GODOT_VERSION: "4.3-stable"
   GODOT_TEMPLATE_DIR: "4.3.stable"
+  # Windows runner 默认 cp1252，校验脚本输出中文会 UnicodeEncodeError
+  PYTHONUTF8: "1"
 
 jobs:
   android:
@@ -523,7 +525,7 @@ jobs:
           - `KnightChess-1.1.1-win-1024-lite.zip` — Windows 精简版，运行时贴图上限 1024
 
           签名证书 SHA-256：`13FB C983 CE20 B3DC 7BFB BBC1 3327 B397 6920 9EBE 84AD 146D 7C89 FE58 2C00 FBDE`
-          版本 1.1.1（build 13）
+          版本 1.1.1（build 15）
           EOF
           if [ -z "$IPA" ]; then
             printf '\n> iOS unsigned ipa 本次未产出，详见 Actions 日志。\n' >> notes.md

@@ -5,6 +5,11 @@ extends Node3D
 ##  - 悬浮石台 / 40 格环道 / 四条终点跑道 / 四角阵地 / 中央高台
 ##  - 程序化棋子（车削网格）、3D 骰子、落点与吃子特效
 
+## 音频镜像出口：本机真正播放了一声合成音效 / 角色语音时发出。
+## 房主端由 Main 转成 LAN 事件广播；客机端不本地发声，只回放广播，避免双响。
+signal sfx_played(kind: String, vol_db: float, pitch: float)
+signal voice_played(style: int, event: String, vol_db: float)
+
 const TILE_SIZE := 100.0
 ## 画面清晰度调校：弱化辉光与雾、提升对比与暗部，避免“眼花缭乱”
 const GLOW_SCALE := 0.32
@@ -510,6 +515,10 @@ var _theme_kind := "dusk"
 var _actors: Array = []
 ## 程序化音效合成器（由 Main 注入，内部用 fx_sound 调用）
 var sfx: Node = null
+## false 时本地表现不再发声：客机完全由房主广播的音频事件驱动，避免同一声音播两遍。
+var local_sfx_enabled := true
+## 胜负音效按各端自己的视角播放（赢家听 victory、输家听 defeat），不参与网络镜像。
+const LOCAL_ONLY_SFX := ["victory", "defeat"]
 ## 音效漏接只警告一次，避免逐格走子时刷屏
 var _sfx_warned := false
 ## 天灾单体命中：同帧多枚合并成一次闷响，避免叠音爆音
@@ -701,6 +710,16 @@ func set_quality(q: String) -> void:
 		if slug == "":
 			continue
 		_apply_pbr_material(root, slug)
+
+
+## 空闲省电：菜单/后台时停掉棋盘与场景的逐帧动画，避免静止画面持续吃 CPU。
+## 只停 _process，不改节点状态；恢复后动画从当前 _time 继续，不打断对局表现。
+func set_idle(on: bool) -> void:
+	set_process(not on)
+	if _world != null and is_instance_valid(_world):
+		_world.set_process(not on)
+
+
 ## 调试用：把某个 slug 的 GLB 临时指向别处（截图验收新资产用，不影响正式路径）
 var debug_glb_override: Dictionary = {}
 ## 调试用：优先加载 _staging/pieces/<slug>/<slug>.glb（督办线验收新资产用）
@@ -3378,14 +3397,28 @@ func piece_hit(node: Node3D) -> void:
 
 ## 播放合成音效：sfx 由 Main 注入，缺失时警告一次并静默跳过
 func fx_sound(kind: String, vol_db := 0.0, pitch := 1.0) -> void:
+	if not local_sfx_enabled and not LOCAL_ONLY_SFX.has(kind):
+		return
+	if not _fx_sound_play(kind, vol_db, pitch):
+		return
+	sfx_played.emit(kind, vol_db, pitch)
+
+
+## 客机回放房主广播的音效：绕过 local_sfx_enabled，也不再二次广播
+func fx_sound_remote(kind: String, vol_db := 0.0, pitch := 1.0) -> void:
+	_fx_sound_play(kind, vol_db, pitch)
+
+
+func _fx_sound_play(kind: String, vol_db: float, pitch: float) -> bool:
 	if sfx == null or not is_instance_valid(sfx):
 		if not _sfx_warned:
 			_sfx_warned = true
 			push_warning("Arena 音效未注入，已跳过 %s：检查 _make_arena() 是否设置 arena.sfx" % kind)
-		return
+		return false
 	if not sfx.has_method("play"):
-		return
+		return false
 	sfx.play(kind, vol_db, pitch)
+	return true
 
 
 ## 道具命中瞬间：棋子本体按道具类型弹出不同力道，避免所有道具一个手感
@@ -3658,14 +3691,26 @@ func _pact_step(v: float, body: Node3D, style: int, action: String) -> void:
 
 ## 单例语音播放器：同一时间只播一条，避免吃子连击叠成人声墙
 func play_voice(style: int, event := "skill", vol_db := -3.0) -> void:
+	if not local_sfx_enabled:
+		return
+	if _play_voice_now(style, event, vol_db):
+		voice_played.emit(style, event, vol_db)
+
+
+## 客机回放房主广播的语音：绕过 local_sfx_enabled，也不再二次广播
+func play_voice_remote(style: int, event := "skill", vol_db := -3.0) -> void:
+	_play_voice_now(style, event, vol_db)
+
+
+func _play_voice_now(style: int, event: String, vol_db: float) -> bool:
 	var path := PR.voice_event_path(style, event, voice_lang)
 	var stream: AudioStream = _voice_cache.get(path)
 	if stream == null:
 		if not ResourceLoader.exists(path):
-			return
+			return false
 		stream = load(path)
 		if stream == null:
-			return
+			return false
 		_voice_cache[path] = stream
 	if _voice_player == null or not is_instance_valid(_voice_player):
 		_voice_player = AudioStreamPlayer.new()
@@ -3675,6 +3720,7 @@ func play_voice(style: int, event := "skill", vol_db := -3.0) -> void:
 	_voice_player.stream = stream
 	_voice_player.volume_db = vol_db
 	_voice_player.play()
+	return true
 
 
 ## 切换语音语言（普通话 / 粤语）；正在播的语音立即停止，下一条按新语言取文件
