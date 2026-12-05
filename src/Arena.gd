@@ -25,7 +25,7 @@ const SCENE_GROUND := -70.0
 const DICE_HOME_BASE := Vector3(0, 396, 0)
 const DICE_LAND := Vector3(0, 372, 0)
 ## 骰子整体缩放：2 倍于原尺寸，保证手机屏上点数清晰可读
-const DICE_SCALE := 2.64
+const DICE_SCALE := 2.45
 
 const DIE_FACES := {
 	1: {"n": Vector3(1, 0, 0), "u": Vector3(0, 1, 0), "v": Vector3(0, 0, 1)},
@@ -344,33 +344,6 @@ const THEMES := {
 		"water": "16242A", "hill": "2A3036",
 		"fog_tint": "B4C2CA",
 	},
-	# 樱花小镇：春日上午，粉白木町 + 樱树 + 鸟居 + 纸灯
-	"sakura": {
-		"scene": "sakura",
-		"sky": "", "sky_energy": 1.0,
-		"sky_top": "8FB8D8", "sky_horizon": "FFE3EC",
-		"ground_horizon": "F6DCE4", "ground_bottom": "9A8A78",
-		"realistic": true, "volumetric": 0.18, "ssr": false,
-		"cell_shape": "slab",
-		"ambient": 0.42, "exposure": 0.98, "saturation": 1.10, "glow": 0.42, "contrast": 1.10,
-		"sun_color": "FFF0E0", "sun_energy": 2.1, "sun_rot": Vector3(-42, -118, 0),
-		"fill_color": "A8C8E8", "fill_energy": 0.50,
-		"fog_color": "F2DCE6", "fog_energy": 0.10, "fog_density": 0.00003,
-		"center_color": "FFD6E4", "center_energy": 1.4,
-		"stone_a": "D8CCC6", "stone_b": "C6B8B2", "stone_dark": "6E5C5A", "deck": "8A7A76",
-		"deck_gain": 1.0,
-		"tint_a": 0.98, "tint_b": 0.96, "tint_dark": 0.86, "tint_deck": 0.80,
-		"gold": "D8B070", "gold_em": "8A5A28",
-		"chevron": "C88A9A", "chevron_em": "FFD0DC",
-		"trim": "FFD8E4", "motes": "FFE6EE",
-		"ground": "8FB46A",
-		"path_a": "D8CEC2", "path_b": "C8BCAE",
-		"nature": true,
-		"soil": "7A5A44", "wood": "6A4630",
-		"leaf_a": "4E7A44", "leaf_b": "3E6238", "leaf_c": "6E9450",
-		"water": "5E8A8A", "hill": "8AA08A",
-		"fog_tint": "F6E2EA",
-	},
 	# 星辉营地：星夜林间空地，帐篷 + 篝火 + 萤火
 	"camp": {
 		"scene": "camp",
@@ -398,32 +371,32 @@ const THEMES := {
 		"water": "1E3A44", "hill": "18242A",
 		"fog_tint": "1E3044",
 	},
-	# 风车麦田：晴朗白日，金绿麦浪 + 风车 + 谷仓
-	"windmill": {
-		"scene": "windmill",
+	# 雷域：冷青白雷暴高原，青灰石板台面 + 雷门石阵 + 引雷塔 + 悬浮雷岩
+	"leiyu": {
+		"scene": "leiyu",
 		"sky": "", "sky_energy": 1.0,
-		"sky_top": "6FA8D8", "sky_horizon": "FFE8B0",
-		"ground_horizon": "E8D8A8", "ground_bottom": "8A7A52",
-		"realistic": true, "volumetric": 0.15, "ssr": false,
+		"sky_top": "0E1A22", "sky_horizon": "5A8496",
+		"ground_horizon": "2A3A44", "ground_bottom": "0A1216",
+		"realistic": true, "volumetric": 1.30, "ssr": true,
 		"cell_shape": "slab",
-		"ambient": 0.46, "exposure": 0.97, "saturation": 1.12, "glow": 0.36, "contrast": 1.10,
-		"sun_color": "FFE6B0", "sun_energy": 2.4, "sun_rot": Vector3(-48, -70, 0),
-		"fill_color": "B8D8F0", "fill_energy": 0.45,
-		"fog_color": "E8DCC0", "fog_energy": 0.10, "fog_density": 0.00003,
-		"center_color": "FFE0A0", "center_energy": 1.2,
-		"stone_a": "D8C8A8", "stone_b": "C4B494", "stone_dark": "6A5A3E", "deck": "8E7A56",
-		"deck_gain": 1.0,
-		"tint_a": 0.98, "tint_b": 0.96, "tint_dark": 0.86, "tint_deck": 0.80,
-		"gold": "D8B060", "gold_em": "8A5A20",
-		"chevron": "B89A58", "chevron_em": "FFE08A",
-		"trim": "FFE8B8", "motes": "FFF0C8",
-		"ground": "9AA84E",
-		"path_a": "C8B486", "path_b": "B8A476",
-		"nature": true,
-		"soil": "6A4E30", "wood": "5A3E26",
-		"leaf_a": "6E8A3A", "leaf_b": "5A7630", "leaf_c": "94A850",
-		"water": "5E8A8A", "hill": "A8A870",
-		"fog_tint": "F0E4C8",
+		"ambient": 0.84, "exposure": 1.56, "saturation": 0.97, "glow": 0.38, "contrast": 1.26,
+		"sun_color": "D6ECFF", "sun_energy": 1.05, "sun_rot": Vector3(-52, -118, 0),
+		"fill_color": "7FA6C8", "fill_energy": 0.90,
+		"fog_color": "2C566A", "fog_energy": 0.42, "fog_density": 0.00016,
+		"center_color": "BFEFFF", "center_energy": 2.8,
+		"stone_a": "6B8494", "stone_b": "566C7C", "stone_dark": "26363F",
+		"deck": "3A525E", "deck_gain": 0.95,
+		"tint_a": 1.0, "tint_b": 0.98, "tint_dark": 0.92, "tint_deck": 0.90,
+		"gold": "9FD8E8", "gold_em": "2F7F9F",
+		"chevron": "8FC8DC", "chevron_em": "D8F4FF",
+		"trim": "D8F4FF", "motes": "E8FBFF",
+		"ground": "101A22",
+		"path_a": "6A8292", "path_b": "566C7A",
+		"nature": false,
+		"soil": "16222A", "wood": "46525C",
+		"leaf_a": "2A3C48", "leaf_b": "1E2E38", "leaf_c": "3E5260",
+		"water": "3A6A8A", "hill": "1E2E38",
+		"fog_tint": "35606E",
 	},
 }
 
@@ -507,10 +480,20 @@ var _drop_nodes: Array = []
 var _trap_pads: Dictionary = {}
 ## 固定地形视觉计数：kind → 已生成的个数（自测用，确保与逻辑表一致）
 var _fixed_visuals: Dictionary = {}
+## 环道格节点：ring index → tile（雷坑 / 落雷特效挂点）
+var _tile_nodes: Dictionary = {}
+## 雷域炸雷坑：ring index → Node3D
+var _craters: Dictionary = {}
 # 主题环境粒子
 var _theme_mm: MultiMeshInstance3D
 var _theme_pts: Array = []
 var _theme_kind := "dusk"
+## 雷域风暴氛围：持续雨幕、远景闪电与天光脉冲
+var _storm_root: Node3D
+var _storm_rain: CPUParticles3D
+var _storm_flash_light: DirectionalLight3D
+var _storm_flash_t := 2.4
+var _storm_bolt_cd := 0.0
 # 棋子拟人动画数据
 var _actors: Array = []
 ## 程序化音效合成器（由 Main 注入，内部用 fx_sound 调用）
@@ -743,8 +726,10 @@ func build(points: Dictionary, ring: Array, colors: Array, theme := "dusk",
 	# 重建棋盘时重置固定地形登记（视觉与逻辑数量要对得上）
 	_trap_pads.clear()
 	_fixed_visuals.clear()
+	_tile_nodes.clear()
+	_craters.clear()
 	# 骰子悬浮在棋盘正中央上空，慢慢自转，镜头一眼就能读到点数
-	_dice_home = Vector3(0.0, 460.0, 0.0)
+	_dice_home = Vector3(0.0, 600.0, 0.0)
 	# 棋盘不再整体缩放：格数越多，坐标外扩越大，格子世界尺寸恒定，画面更清晰不拥挤
 	_build_environment()
 	_make_materials()
@@ -786,6 +771,7 @@ func _process(delta: float) -> void:
 	if _motes and is_instance_valid(_motes):
 		_motes.rotation.y += delta * 0.01
 	_animate_theme_fx(delta)
+	_update_storm_fx(delta)
 	if _dice and not _rolling:
 		_dice.position.y = _dice_home.y + sin(_time * 1.6) * 5.0
 		_dice.rotation.y += delta * 0.55
@@ -1001,6 +987,7 @@ func _build_environment() -> void:
 		"camp": ["7A90B4", 1.05],
 		"iceland": ["93A3B0", 0.95],
 		"lujiazui": ["6E8CBC", 1.90],
+		"leiyu": ["6B86AC", 0.92],
 	}
 	if dark_ambient.has(theme_id):
 		var da: Array = dark_ambient[theme_id]
@@ -1299,6 +1286,11 @@ func set_theme(id: String) -> void:
 			_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			_env.ambient_light_color = Color("6E8CBC")
 			_env.ambient_light_energy = 1.30
+		elif theme_id == "leiyu":
+			# 雷域：天空压得很深，环境光改用冷青独立补光，棋子与台面才不会塌黑
+			_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			_env.ambient_light_color = Color("5E8A9C")
+			_env.ambient_light_energy = 1.12
 		else:
 			_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 			_env.ambient_light_sky_contribution = 1.0
@@ -1329,6 +1321,8 @@ func set_theme(id: String) -> void:
 				_world.apply_storm_sky()
 			elif theme_id == "pingyao" and _world != null and is_instance_valid(_world):
 				_world.apply_rain_sky()
+			elif theme_id == "leiyu" and _world != null and is_instance_valid(_world):
+				_world.apply_leiyu_sky()
 	if _sun:
 		_sun.light_energy = th["sun_energy"]
 		_sun.light_color = Color(th["sun_color"])
@@ -1344,9 +1338,14 @@ func set_theme(id: String) -> void:
 			_cam_fill.light_energy = 3.3
 		elif theme_id == "lujiazui":
 			_cam_fill.light_energy = 0.65
+		elif theme_id == "leiyu":
+			# 雷域：相机侧冷青补光，让石阵与棋子从风暴暗部里立起来
+			_cam_fill.light_energy = 1.25
+			_cam_fill.light_color = Color("B8E4FF")
 		else:
 			_cam_fill.light_energy = 0.0
-		_cam_fill.light_color = Color("A8C0D0")
+		if theme_id != "leiyu":
+			_cam_fill.light_color = Color("A8C0D0")
 
 	_recolor_stone(_stone_a, Color(th["stone_a"]), float(th["tint_a"]), 0.0014, 0.22, 0.62)
 	_recolor_stone(_stone_b, Color(th["stone_b"]), float(th["tint_b"]), 0.0014, 0.22, 0.56)
@@ -1360,6 +1359,33 @@ func set_theme(id: String) -> void:
 	if theme_id == "iceland":
 		# 黑沙平台：顶面压成近黑的粗沙，WorldBuilder 会在其上覆一层 SAND_CODE 沙面
 		_recolor_stone(_deck_top, Color("171A1C"), 1.0, 0.020, 0.0, 0.72)
+	if theme_id == "leiyu":
+		# 雨后湿石：低粗糙 + 清漆，配合 SSR 把符文冷光与天空反到台面
+		_deck_top.roughness = 0.03
+		_deck_top.metallic = 0.02
+		# 粗糙度贴图会把低粗糙度乘回哑光，湿石台面改回单一镜面参数
+		_deck_top.roughness_texture = null
+		_deck_top.clearcoat_enabled = true
+		_deck_top.clearcoat = 1.00
+		_deck_top.clearcoat_roughness = 0.06
+		_deck_top.normal_scale = 0.18
+		_stone_a.roughness = 0.34
+		_stone_a.roughness_texture = null
+		# 广场主台面用的是 _stone_b（Deck），湿石必须压这里才看得到天空反光
+		_stone_b.roughness = 0.03
+		_stone_b.metallic = 0.02
+		_stone_b.roughness_texture = null
+		_stone_b.clearcoat_enabled = true
+		_stone_b.clearcoat = 1.00
+		_stone_b.clearcoat_roughness = 0.06
+		_stone_b.normal_scale = 0.18
+		_stone_dark.roughness = 0.40
+		if _path_a:
+			_path_a.roughness = 0.10
+			_path_a.metallic = 0.16
+		if _path_b:
+			_path_b.roughness = 0.09
+			_path_b.metallic = 0.14
 
 	if _gold:
 		_gold.albedo_color = Color(th["gold"])
@@ -1515,7 +1541,7 @@ func _pt(points: Dictionary, name: String) -> Vector3:
 # 按主题覆盖石台外扩量：默认 560（广场），拙政园收成 200 让庭院贴近棋盘，
 # 太和殿放到 820，给殿前广场与汉白玉台基留出进深
 const PLATFORM_EXT := {"suzhou": 200.0, "taihe": 820.0, "pingyao": 620.0, "lujiazui": 780.0, "venice": 700.0, "iceland": 760.0,
-	"sakura": 600.0, "camp": 660.0, "windmill": 640.0}
+	"camp": 660.0, "leiyu": 760.0}
 
 
 func _build_platform() -> void:
@@ -1621,6 +1647,7 @@ func _build_track(points: Dictionary, ring: Array) -> void:
 		tile.position = p
 		tile.rotation.y = yaw_avg
 		add_child(tile)
+		_tile_nodes[i] = tile
 
 		var team := i / step
 		var is_start := i % step == 0
@@ -1738,42 +1765,47 @@ func _fixed_terrain_kind(i: int, n: int) -> String:
 	return ""
 
 
-## 固定弹簧：常驻线圈 + 顶板 + 「弹」字，不消耗
+## 固定弹簧：实体金属底座 + 三层弹簧线圈 + 顶板 + 「弹」字，不消耗
 func _make_spring_pad(tile: Node3D) -> void:
 	var col := Color("c8a8ff")
-	var pad := Node3D.new()
-	pad.position.y = 2.0
-	tile.add_child(pad)
-	var coil_mat := _unshaded(col, 1.5)
+	var base := _solid(Color("3E3352"), 0.55, 0.55)
+	var coil := _solid(col, 0.32, 0.72, 0.35)
+	var plate := _solid(col.lightened(0.28), 0.28, 0.62, 0.28)
+	_add_cyl(tile, 36.0, 39.0, 7.0, Vector3(0, 3.5, 0), base, 24).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for k in 3:
-		_add_torus(pad, 20.0, 25.0, Vector3(0, float(k) * 5.0, 0), coil_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add_cyl(pad, 24.0, 26.0, 5.0, Vector3(0, 16.0, 0), _unshaded(col.lightened(0.35), 1.1), 18).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ring := _add_torus(tile, 21.0, 27.0, Vector3(0, 10.0 + float(k) * 7.0, 0), coil)
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_cyl(tile, 25.0, 28.0, 6.0, Vector3(0, 32.0, 0), plate, 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_cyl(tile, 5.0, 6.0, 10.0, Vector3(0, 39.0, 0), coil, 10).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var lbl := _billboard_label("弹", col.lightened(0.4), 34.0)
-	lbl.position = Vector3(0, 46.0, 0)
+	lbl.position = Vector3(0, 58.0, 0)
 	tile.add_child(lbl)
 
 
-## 固定捕兽夹：金属底座 + 两片带齿夹板，平时张开，触发时咬合
+## 固定捕兽夹：实体金属底座 + 两片带齿夹板，平时张开，触发时咬合
 func _make_trap_pad(tile: Node3D, ring_idx: int) -> void:
 	var col := Color("c0c8d8")
-	_add_cyl(tile, 30.0, 33.0, 4.0, Vector3(0, 2.0, 0), _unshaded(Color("3a3f4c"), 0.4), 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var steel := _solid(col, 0.34, 0.78)
+	var dark := _solid(Color("2E3440"), 0.52, 0.6)
+	_add_cyl(tile, 34.0, 37.0, 7.0, Vector3(0, 3.5, 0), dark, 22).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_cyl(tile, 28.0, 30.0, 2.5, Vector3(0, 8.0, 0), _solid(Color("4A5260"), 0.6, 0.5), 22).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var jaws: Array = []
 	for side in [-1, 1]:
 		var jaw := Node3D.new()
-		jaw.position = Vector3(0, 5.0, 26.0 * float(side))
+		jaw.position = Vector3(0, 10.0, 26.0 * float(side))
 		tile.add_child(jaw)
-		_add_box(jaw, Vector3(52.0, 5.0, 22.0), Vector3(0, 0, -12.0 * float(side)),
-			_unshaded(col.darkened(0.25), 0.8)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var plate := _add_box(jaw, Vector3(52.0, 6.0, 24.0), Vector3(0, 0, -12.0 * float(side)), steel)
+		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		for k in 5:
-			_add_box(jaw, Vector3(6.0, 10.0, 6.0), Vector3(-20.0 + float(k) * 10.0, 6.0, -21.0 * float(side)),
-				_unshaded(col, 1.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_add_box(jaw, Vector3(6.0, 13.0, 7.0), Vector3(-20.0 + float(k) * 10.0, 7.0, -22.0 * float(side)),
+				steel).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var open := deg_to_rad(38.0) * float(side)
 		jaw.rotation.x = open
 		jaw.set_meta("open_rx", open)
 		jaws.append(jaw)
 	_trap_pads[ring_idx] = jaws
 	var lbl := _billboard_label("夹", col, 34.0)
-	lbl.position = Vector3(0, 44.0, 0)
+	lbl.position = Vector3(0, 52.0, 0)
 	tile.add_child(lbl)
 
 
@@ -1800,74 +1832,286 @@ func _bump_visual(kind: String) -> void:
 	_fixed_visuals[kind] = int(_fixed_visuals.get(kind, 0)) + 1
 
 
-## 疾风踏板：青色底盘 + 三组前进箭头 + 「疾」字
+## 疾风踏板：实体青色底盘 + 三组前进箭头 + 「疾」字
 func _make_boost_pad(tile: Node3D) -> void:
 	var col := Color("7fe6ff")
-	_add_cyl(tile, 34.0, 36.0, 3.0, Vector3(0, 2.5, 0), _unshaded(col.darkened(0.45), 0.6), 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var base := _solid(Color("26343C"), 0.55, 0.45)
+	var glow := _solid(col, 0.30, 0.35, 0.45)
+	_add_cyl(tile, 36.0, 39.0, 6.0, Vector3(0, 3.0, 0), base, 22).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_cyl(tile, 30.0, 33.0, 2.5, Vector3(0, 7.0, 0), glow, 22).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for k in 3:
 		var chev := Node3D.new()
-		chev.position = Vector3(0, 5.0, -19.0 + float(k) * 19.0)
+		chev.position = Vector3(0, 10.0, -18.0 + float(k) * 18.0)
 		tile.add_child(chev)
 		for side in [-1, 1]:
-			_add_box(chev, Vector3(5.0, 4.0, 20.0), Vector3(7.0 * float(side), 0, 0),
-				_unshaded(col, 1.6), deg_to_rad(36.0 * float(side))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var bar := _add_box(chev, Vector3(6.0, 5.0, 20.0), Vector3(7.0 * float(side), 0, 0),
+				glow, deg_to_rad(36.0 * float(side)))
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var lbl := _billboard_label("疾", col, 32.0)
-	lbl.position = Vector3(0, 42.0, 0)
+	lbl.position = Vector3(0, 44.0, 0)
 	tile.add_child(lbl)
 
 
-## 传送门：地面紫色光环 + 竖直光柱 + 中心光核 + 「门」字，缓慢自转
+## 传送门：实体石环 + 内凹暗面 + 竖直光柱 + 中心光核 + 「门」字，缓慢自转
 func _make_portal_pad(tile: Node3D) -> void:
 	var col := Color("b484ff")
-	_add_torus(tile, 28.0, 34.0, Vector3(0, 3.0, 0), _unshaded(col, 2.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var beam := _add_cyl(tile, 12.0, 18.0, 70.0, Vector3(0, 37.0, 0), _unshaded(col.lightened(0.2), 1.5), 12)
+	var stone := _solid(Color("4A3E62"), 0.62, 0.25)
+	var rune := _solid(col, 0.28, 0.35, 0.9)
+	_add_cyl(tile, 34.0, 37.0, 6.0, Vector3(0, 3.0, 0), stone, 24).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var ring := _add_torus(tile, 24.0, 31.0, Vector3(0, 9.0, 0), rune)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_cyl(tile, 23.0, 24.0, 1.5, Vector3(0, 7.8, 0), _solid(Color("171422"), 0.9, 0.0), 24).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var beam := _add_cyl(tile, 11.0, 17.0, 72.0, Vector3(0, 42.0, 0), _solid(col.lightened(0.15), 0.25, 0.2, 1.4), 12)
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var core := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 13.0
 	sm.height = 26.0
-	sm.radial_segments = 4
-	sm.rings = 2
+	sm.radial_segments = 6
+	sm.rings = 3
 	core.mesh = sm
-	core.material_override = _unshaded(col.lightened(0.4), 2.2)
+	core.material_override = _solid(col.lightened(0.4), 0.2, 0.2, 2.0)
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	core.position = Vector3(0, 42.0, 0)
+	core.position = Vector3(0, 44.0, 0)
 	core.name = "PortalCore"
 	tile.add_child(core)
 	var tw := create_tween().set_loops()
 	tw.tween_property(core, "rotation:y", TAU, 5.0).from(0.0)
 	var lbl := _billboard_label("门", col, 32.0)
-	lbl.position = Vector3(0, 96.0, 0)
+	lbl.position = Vector3(0, 98.0, 0)
 	tile.add_child(lbl)
 
 
-## 补给宝箱：木箱 + 微开的箱盖 + 金色包边与锁扣 + 「箱」字
+## 补给宝箱：实体木箱 + 微开的箱盖 + 金色包边与锁扣 + 「箱」字
 func _make_cache_pad(tile: Node3D) -> void:
 	var col := Color("ffd166")
-	_add_box(tile, Vector3(46, 26, 34), Vector3(0, 15, 0), _unshaded(Color("8a5a2b"), 0.5)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var wood := _solid(Color("7A4A26"), 0.78, 0.0)
+	var wood_light := _solid(Color("9A6436"), 0.72, 0.0)
+	var gold := _solid(col, 0.35, 0.55, 0.35)
+	_add_box(tile, Vector3(48, 28, 36), Vector3(0, 16, 0), wood).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var lid := Node3D.new()
-	lid.position = Vector3(0, 29, -17)
-	lid.rotation.x = deg_to_rad(-18.0)
+	lid.position = Vector3(0, 30, -18)
+	lid.rotation.x = deg_to_rad(-20.0)
 	tile.add_child(lid)
-	_add_box(lid, Vector3(48, 8, 36), Vector3(0, 4, 18), _unshaded(Color("a9713a"), 0.55)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	_add_box(tile, Vector3(50, 4, 36), Vector3(0, 27, 0), _unshaded(col, 1.2)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add_box(tile, Vector3(8, 10, 4), Vector3(0, 15, 19), _unshaded(col, 1.6)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_box(lid, Vector3(50, 9, 38), Vector3(0, 4, 19), wood_light).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_box(tile, Vector3(52, 4, 38), Vector3(0, 30, 0), gold).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_box(tile, Vector3(9, 11, 5), Vector3(0, 16, 20), gold).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for side in [-1, 1]:
+		_add_box(tile, Vector3(4, 30, 40), Vector3(24.0 * float(side), 16, 0), gold).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var lbl := _billboard_label("箱", col, 32.0)
-	lbl.position = Vector3(0, 50.0, 0)
+	lbl.position = Vector3(0, 56.0, 0)
 	tile.add_child(lbl)
 
 
-## 尖刺陷阱：暗色底盘 + 一圈尖刺 + 「刺」字
+## 尖刺陷阱：实体暗色底盘 + 一圈金属尖刺 + 「刺」字
 func _make_spike_pad(tile: Node3D) -> void:
 	var col := Color("ff7a6a")
-	_add_cyl(tile, 32.0, 34.0, 3.0, Vector3(0, 2.0, 0), _unshaded(Color("3a2a2a"), 0.4), 18).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for k in 5:
-		var a := TAU * float(k) / 5.0
-		_add_cyl(tile, 0.6, 5.0, 20.0, Vector3(cos(a) * 12.0, 12.0, sin(a) * 12.0),
-			_unshaded(col, 1.0), 6).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var base := _solid(Color("2C2224"), 0.62, 0.45)
+	var steel := _solid(Color("B8BEC8"), 0.28, 0.8)
+	_add_cyl(tile, 35.0, 38.0, 6.0, Vector3(0, 3.0, 0), base, 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for k in 6:
+		var a := TAU * float(k) / 6.0
+		var spike := _add_cyl(tile, 0.0, 6.5, 26.0, Vector3(cos(a) * 13.0, 19.0, sin(a) * 13.0),
+			steel, 6)
+		spike.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		spike.rotation.z = cos(a) * 0.16
+		spike.rotation.x = sin(a) * 0.16
 	var lbl := _billboard_label("刺", col, 32.0)
-	lbl.position = Vector3(0, 40.0, 0)
+	lbl.position = Vector3(0, 46.0, 0)
 	tile.add_child(lbl)
+
+
+# ---------------------------------------------------------------- 雷域 · 天雷 / 雷坑 / 麻痹
+
+## 炸雷坑：暗色焦土 + 内凹坑洞 + 碎石环 + 电光余烬，坑上标剩余回合
+func show_crater(ring_idx: int, rounds: int) -> void:
+	hide_crater(ring_idx)
+	if not _tile_nodes.has(ring_idx):
+		return
+	var tile: Node3D = _tile_nodes[ring_idx]
+	var root := Node3D.new()
+	root.name = "ThunderCrater"
+	tile.add_child(root)
+	var scorch := _solid(Color("0B0809"), 0.95, 0.0)
+	var ash := _solid(Color("231C2A"), 0.9, 0.0)
+	var rim := _solid(Color("3A3040"), 0.8, 0.1)
+	var ember := _solid(Color("9B8CFF"), 0.35, 0.2, 1.7)
+	_add_cyl(root, 46.0, 53.0, 3.0, Vector3(0, 1.8, 0), scorch, 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_cyl(root, 30.0, 36.0, 14.0, Vector3(0, -4.0, 0), _solid(Color("050405"), 1.0, 0.0), 18).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 9:
+		var a := TAU * float(k) / 9.0
+		var rr := 42.0 + sin(float(k) * 2.7) * 7.0
+		var rock := _add_box(root, Vector3(9.0, 8.0, 12.0), Vector3(cos(a) * rr, 5.0, sin(a) * rr), rim)
+		rock.rotation.y = -a
+		rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_torus(root, 31.0, 35.0, Vector3(0, 4.5, 0), ember)
+	for k in 4:
+		var a2 := TAU * float(k) / 4.0 + 0.4
+		_add_box(root, Vector3(3.0, 16.0, 3.0), Vector3(cos(a2) * 25.0, 16.0, sin(a2) * 25.0), ember)
+	var lbl := _billboard_label("雷坑 %d" % rounds, Color("c8bcff"), 30.0)
+	lbl.name = "CraterLabel"
+	lbl.position = Vector3(0, 58.0, 0)
+	root.add_child(lbl)
+	# 余烬呼吸：让实体坑口有电光，但不变成整块透明光斑
+	var t := root.create_tween().set_loops()
+	t.tween_property(root, "scale", Vector3(1.02, 1.0, 1.02), 0.8).set_trans(Tween.TRANS_SINE)
+	t.tween_property(root, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_SINE)
+	_craters[ring_idx] = root
+
+
+func update_crater(ring_idx: int, rounds: int) -> void:
+	if not _craters.has(ring_idx):
+		return
+	var root: Node3D = _craters[ring_idx]
+	if not is_instance_valid(root):
+		return
+	var lbl: Label3D = root.get_node_or_null("CraterLabel")
+	if lbl != null:
+		lbl.text = "雷坑 %d" % rounds
+
+
+func hide_crater(ring_idx: int) -> void:
+	if _craters.has(ring_idx):
+		var root: Node3D = _craters[ring_idx]
+		if is_instance_valid(root):
+			root.queue_free()
+		_craters.erase(ring_idx)
+
+
+func clear_craters() -> void:
+	for ri in _craters.keys():
+		hide_crater(int(ri))
+	_craters.clear()
+
+
+## 麻痹标牌：紫色电环 + 头顶「麻 N」，与捕兽夹的「困 N」区分
+func stun_piece(node: Node3D, turns: int) -> void:
+	if not is_instance_valid(node):
+		return
+	unstun_piece(node)
+	node.set_meta("stun_n", turns)
+	var root := Node3D.new()
+	root.name = "StunBadge"
+	node.add_child(root)
+	var col := Color("b9a8ff")
+	var lbl := _billboard_label("麻 %d" % turns, col, 34.0)
+	lbl.name = "StunLabel"
+	lbl.position = Vector3(0, 96.0, 0)
+	root.add_child(lbl)
+	var ring := _add_torus(root, 19.0, 25.0, Vector3(0, 3.0, 0), _unshaded(col, 1.9))
+	ring.name = "StunRing"
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 3:
+		var a := TAU * float(k) / 3.0
+		_add_box(root, Vector3(4.0, 12.0, 4.0), Vector3(cos(a) * 20.0, 14.0, sin(a) * 20.0),
+			_unshaded(Color("e8e0ff"), 2.4)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func stun_tick(node: Node3D, turns: int) -> void:
+	var lbl: Label3D = node.get_node_or_null("StunBadge/StunLabel") if is_instance_valid(node) else null
+	if lbl != null:
+		lbl.text = "麻 %d" % turns
+
+
+func unstun_piece(node: Node3D) -> void:
+	if not is_instance_valid(node):
+		return
+	node.remove_meta("stun_n")
+	var badge: Node3D = node.get_node_or_null("StunBadge")
+	if badge != null:
+		badge.free()
+
+
+## 天雷：从天而降的折线雷柱 + 地面电弧 + 碎屑。实体场景里也读得清劈落方向。
+func thunder_bolt(pos: Vector3, power := 1.0) -> void:
+	flash_screen(Color(1.0, 1.0, 1.0), 0.42 * power)
+	fx_sound("th_strike", -2.0, randf_range(0.94, 1.06))
+	var base := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
+	var top := base + Vector3(randf_range(-50.0, 50.0), 980.0 * power, randf_range(-50.0, 50.0))
+	var pts: Array = [base]
+	for k in 7:
+		var t := float(k + 1) / 7.0
+		pts.append(base.lerp(top, t) + Vector3(randf_range(-38.0, 38.0) * (1.0 - t), 0.0,
+			randf_range(-38.0, 38.0) * (1.0 - t)))
+	var mat := _unshaded(Color("eef6ff"), 4.6)
+	for k in pts.size() - 1:
+		_bolt_segment(_fx, pts[k], pts[k + 1], 5.0 * power, mat)
+	# 分叉：从主雷柱中段甩出两道短雷
+	for b in 2:
+		var idx := 2 + b * 2
+		if idx >= pts.size() - 1:
+			break
+		var from: Vector3 = pts[idx]
+		var to := from + Vector3(randf_range(-260.0, 260.0), -randf_range(130.0, 320.0),
+			randf_range(-260.0, 260.0))
+		_bolt_segment(_fx, from, to, 3.0, mat)
+	var core := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 22.0 * power
+	sm.height = 44.0 * power
+	sm.radial_segments = 8
+	sm.rings = 4
+	core.mesh = sm
+	core.material_override = _unshaded(Color(1.0, 1.0, 1.0), 5.0)
+	core.position = base + Vector3(0, 18.0, 0)
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(core)
+	_shockwave(base, Color("b9a8ff"), 0.0, 3.2, 0.4)
+	_fx_shards(base, Color("d8ccff"), 12, 90.0, 140.0, 5.0, 0.45)
+	var t := create_tween()
+	t.tween_property(mat, "albedo_color:a", 0.0, 0.45).set_delay(0.16)
+	t.tween_callback(func() -> void:
+		if is_instance_valid(core):
+			core.queue_free())
+	t.tween_interval(0.2)
+	t.tween_callback(func() -> void:
+		for child in _fx.get_children():
+			if child is MeshInstance3D and child.material_override == mat:
+				child.queue_free())
+
+
+func _bolt_segment(parent: Node3D, a: Vector3, b: Vector3, width: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = width * 0.6
+	cm.bottom_radius = width
+	cm.height = a.distance_to(b)
+	cm.radial_segments = 6
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = (a + b) * 0.5
+	var dir := (b - a).normalized()
+	mi.quaternion = Quaternion(Vector3(0, 1, 0), dir)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+## 电离传导：两枚棋子之间的紫白电弧
+func thunder_ion(from: Vector3, to: Vector3, color := Color("b9a8ff")) -> void:
+	fx_sound("th_ion", -5.0, randf_range(0.92, 1.08))
+	var a := Vector3(from.x, TILE_TOP + 26.0, from.z)
+	var b := Vector3(to.x, TILE_TOP + 26.0, to.z)
+	var mat := _unshaded(color.lightened(0.35), 3.2)
+	var prev := a
+	for k in 5:
+		var t := float(k + 1) / 5.0
+		var nxt := a.lerp(b, t) + Vector3(randf_range(-18.0, 18.0), randf_range(-8.0, 22.0),
+			randf_range(-18.0, 18.0))
+		_bolt_segment(_fx, prev, nxt, 3.0, mat)
+		prev = nxt
+	var tw := create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.3).set_delay(0.08)
+	tw.tween_callback(func() -> void:
+		for child in _fx.get_children():
+			if child is MeshInstance3D and child.material_override == mat:
+				child.queue_free())
+
+
+## 棋子遭雷劈：身体白色过电、猛烈抽搐，再由 Main 统一送回基地
+func piece_electrocute(node: Node3D) -> void:
+	var d := _drive_of(node)
+	if d != null:
+		d.play_electrocute()
 
 
 func boost_fx(pos: Vector3, color: Color) -> void:
@@ -2473,6 +2717,11 @@ func _build_motes() -> void:
 ## 主题专属环境粒子：8 个场景各有一套形状与运动语言
 func _build_theme_fx() -> void:
 	_theme_kind = theme_id
+	if _storm_root != null and is_instance_valid(_storm_root):
+		_storm_root.queue_free()
+	_storm_root = null
+	_storm_rain = null
+	_storm_flash_light = null
 	if DisplayServer.get_name() == "headless":
 		return
 	var count := 44
@@ -2522,6 +2771,12 @@ func _build_theme_fx() -> void:
 			cm2.radial_segments = 5
 			cm2.rings = 3
 			mesh = cm2
+		"leiyu":
+			# 电火花：细长棱柱，沿电场抖动
+			count = 56
+			var lm2 := BoxMesh.new()
+			lm2.size = Vector3(2.2, 2.2, 13.0)
+			mesh = lm2
 		_:
 			var sm := SphereMesh.new()
 			sm.radius = 2.2
@@ -2549,6 +2804,8 @@ func _build_theme_fx() -> void:
 			col = Color(1.0, 0.87, 0.62)
 		"clock":
 			col = Color(1.0, 0.83, 0.52)
+		"leiyu":
+			col = Color(THEMES[theme_id]["motes"])
 	mat.albedo_color = Color(col.r, col.g, col.b, 0.5)
 	mat.emission_enabled = true
 	mat.emission = col
@@ -2584,6 +2841,124 @@ func _build_theme_fx() -> void:
 	_theme_mm.multimesh = mm
 	_theme_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_theme_mm)
+	if theme_id == "leiyu":
+		_build_storm_fx()
+
+
+## 雷域持续氛围：斜雨幕 + 高空冷光闪电。只在 leiyu 场景创建，切场景时随 _storm_root 释放。
+func _build_storm_fx() -> void:
+	_storm_root = Node3D.new()
+	_storm_root.name = "LeiyuStorm"
+	add_child(_storm_root)
+	var rain_c := Color(0.72, 0.86, 0.96, 0.40)
+	var rain_mat := StandardMaterial3D.new()
+	rain_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rain_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rain_mat.albedo_color = rain_c
+	rain_mat.emission_enabled = true
+	rain_mat.emission = Color(rain_c.r, rain_c.g, rain_c.b)
+	rain_mat.emission_energy_multiplier = 0.8
+	rain_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var rain_mesh := BoxMesh.new()
+	rain_mesh.size = Vector3(2.8, 132.0, 2.8)
+	rain_mesh.material = rain_mat
+	var rain := CPUParticles3D.new()
+	rain.name = "StormRain"
+	rain.amount = 860
+	rain.lifetime = 1.15
+	rain.preprocess = 1.15
+	rain.local_coords = false
+	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents = Vector3(4200.0 * _board_scale, 40.0, 4200.0 * _board_scale)
+	rain.position = Vector3(0, 1500.0, 0)
+	rain.direction = Vector3(0.42, -1.0, 0.22)
+	rain.spread = 4.0
+	rain.initial_velocity_min = 980.0
+	rain.initial_velocity_max = 1420.0
+	rain.gravity = Vector3(0, -320.0, 0)
+	rain.scale_amount_min = 0.55
+	rain.scale_amount_max = 1.35
+	rain.mesh = rain_mesh
+	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_storm_root.add_child(rain)
+	_storm_rain = rain
+	# 闪电天光：不投影，只负责一瞬间把整片棋盘从冷紫暗部里照亮
+	var flash := DirectionalLight3D.new()
+	flash.name = "StormFlash"
+	flash.rotation_degrees = Vector3(-58.0, -118.0, 0.0)
+	flash.light_color = Color("7EC4F0")
+	flash.light_energy = 0.0
+	flash.shadow_enabled = false
+	_storm_root.add_child(flash)
+	_storm_flash_light = flash
+	_storm_flash_t = randf_range(0.8, 1.8)
+
+
+func _update_storm_fx(delta: float) -> void:
+	if theme_id != "leiyu" or _storm_root == null or not is_instance_valid(_storm_root):
+		return
+	_storm_flash_t -= delta
+	if _storm_flash_t > 0.0:
+		return
+	_storm_flash_t = randf_range(1.5, 3.8)
+	_storm_remote_bolt()
+
+
+## 远景闪电：在相机正前方的高空劈落，配天光脉冲和远处滚雷，不参与任何玩法判定。
+func _storm_remote_bolt(center := false) -> void:
+	if _fx == null or not is_instance_valid(_fx):
+		return
+	var cam := get_viewport().get_camera_3d()
+	var far_a := 0.6
+	if cam != null:
+		var fwd := -cam.global_transform.basis.z
+		far_a = atan2(fwd.z, fwd.x)
+	var jitter := 0.16 if center else 0.62
+	var a := far_a + randf_range(-jitter, jitter)
+	var dist := randf_range(3200.0, 5600.0) * _board_scale
+	var base := Vector3(cos(a) * dist, 60.0, sin(a) * dist)
+	var top := base + Vector3(randf_range(-260.0, 260.0), randf_range(2100.0, 3400.0),
+		randf_range(-260.0, 260.0))
+	var bolt_c := Color(0.66, 0.92, 1.0, 0.95)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = bolt_c
+	mat.emission_enabled = true
+	mat.emission = Color(0.55, 0.86, 1.0)
+	mat.emission_energy_multiplier = 2.9
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# 落雷画在悬浮石冠之前，避免被石块切碎
+	mat.render_priority = 8
+	var prev := base
+	var segs := 9
+	for k in segs:
+		var t := float(k + 1) / float(segs)
+		var nxt := base.lerp(top, t) + Vector3(randf_range(-170.0, 170.0) * (1.0 - t), 0.0,
+			randf_range(-170.0, 170.0) * (1.0 - t))
+		_bolt_segment(_fx, prev, nxt, randf_range(44.0, 68.0), mat)
+		prev = nxt
+	for b in 3:
+		var at := base.lerp(top, randf_range(0.35, 0.8))
+		_bolt_segment(_fx, at, at + Vector3(randf_range(-1300.0, 1300.0), randf_range(-800.0, 600.0),
+			randf_range(-1300.0, 1300.0)), randf_range(20.0, 34.0), mat)
+	var tw := create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.90).set_delay(0.20)
+	tw.tween_callback(func() -> void:
+		for child in _fx.get_children():
+			if child is MeshInstance3D and child.material_override == mat:
+				child.queue_free())
+	if _storm_flash_light != null and is_instance_valid(_storm_flash_light):
+		var lt := create_tween()
+		lt.tween_property(_storm_flash_light, "light_energy", 1.0, 0.045)
+		lt.tween_property(_storm_flash_light, "light_energy", 0.0, 0.30).set_trans(Tween.TRANS_SINE)
+	if _env != null and is_instance_valid(_env):
+		# 天空整体闪一下：云墙被照亮，而不是只有一道孤立的白线
+		var et := create_tween()
+		et.tween_property(_env, "background_energy_multiplier", 1.10, 0.045)
+		et.tween_property(_env, "background_energy_multiplier", 1.0, 0.34).set_trans(Tween.TRANS_SINE)
+	fx_sound("th_far", -7.0, randf_range(0.82, 1.08))
 
 
 func _animate_theme_fx(delta: float) -> void:
@@ -2646,6 +3021,13 @@ func _animate_theme_fx(delta: float) -> void:
 				p.z += cos(_time * 0.4 + ph) * delta * 8.0
 				if p.y > 620.0:
 					p.y = 12.0
+			"leiyu":
+				# 电离火花：忽快忽慢地向上窜，横向抖动像被电场拉扯
+				p.y += delta * (90.0 + 180.0 * absf(sin(_time * 2.6 + ph))) * sp
+				p.x += sin(_time * 7.0 + ph) * delta * 46.0
+				p.z += cos(_time * 6.0 + ph * 1.7) * delta * 38.0
+				if p.y > 900.0:
+					p.y = 4.0
 			_:
 				# 暮色余烬：缓慢上升 + 盘旋
 				p.y += delta * 16.0 * sp
@@ -2663,8 +3045,10 @@ func _animate_theme_fx(delta: float) -> void:
 				s = 0.6 + 0.6 * absf(sin(_time * 1.3 + ph))
 			"jade":
 				s = 0.85 + 0.3 * absf(sin(_time * 2.1 + ph))
-		if _theme_kind == "cozy" or _theme_kind == "jade":
-			# 叶片自身翻转，避免看起来像静止的薄片
+			"leiyu":
+				s = 0.45 + 0.9 * absf(sin(_time * 5.0 + ph))
+		if _theme_kind == "cozy" or _theme_kind == "jade" or _theme_kind == "leiyu":
+			# 叶片 / 电火花自身翻转，避免看起来像静止的薄片
 			basis_extra = Basis().rotated(Vector3.UP, _time * 0.9 + ph) \
 				.rotated(Vector3.RIGHT, sin(_time * 1.3 + ph) * 0.9)
 		else:
@@ -5199,6 +5583,21 @@ func _unshaded(color: Color, energy: float) -> StandardMaterial3D:
 	return mat
 
 
+## 实体材质：不透明、受光照、可投影。特殊地形必须用这个，避免只剩一层发光光影。
+func _solid(color: Color, rough := 0.72, metal := 0.0, emission := 0.0) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	mat.albedo_color = color
+	mat.roughness = rough
+	mat.metallic = metal
+	if emission > 0.0:
+		mat.emission_enabled = true
+		mat.emission = color
+		mat.emission_energy_multiplier = emission
+	return mat
+
+
 ## 吃棋：双层冲击波 + 碎片飞散 + 中心闪光
 func capture_blast(pos: Vector3, color: Color) -> void:
 	_shockwave(pos, color, 0.0, 3.2, 0.55)
@@ -5956,16 +6355,10 @@ func event_fx(id: String, pos: Vector3, color: Color) -> void:
 		"basalt_echo":
 			_fx_quake(g, color)
 			_fx_shards(g, color, 16, 90.0, 120.0, 6.0, 0.6)
-		"sakura_drift":
-			_fx_wind(g, color, 26)
-			_fx_stars(g, color, 14)
-			_fx_runes(g, color, 42.0, 6)
+		# ---- 引导 / 风压类 ----
 		"firefly_guide":
 			_fx_stars(g, color, 20)
 			_fx_spiral(g, color, 12, 50.0, 110.0, true)
-		"mill_gale":
-			_fx_wind(g, color, 30)
-			_shockwave(g, color, 0.0, 2.8, 0.45)
 		# ---- 转向类：反向旋涡 + 风线 + 冲击波 ----
 		"turn_about", "horse_back", "magnet_spin", "time_reverse":
 			_fx_spiral(g, color, 18, 52.0, 128.0, true)

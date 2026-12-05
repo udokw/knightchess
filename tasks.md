@@ -1,24 +1,32 @@
-# 1.0.5 实施任务
+# 12 职业接入 / 语音 / 技能表现实施任务
 
-## T1 行动凸显（快照驱动）
-- [x] T1.1 `_show_move_pick`：当前队伍硬过滤 + option 写入 `dest`。
-- [x] T1.2 `_net_payload`：pick 项带 `dest`。
-- [x] T1.3 `_apply_net`：客机按快照补绘 `show_movable`/`mark_tiles`，非 pick 状态清理陈旧箭头与光点。
-- [x] T1.4 检查无其他按 0 队/本地座位绘制行动标记的路径（`_setup_showcase` 除外）。
+## T1 语音资源
+- [ ] T1.1 用 MiniMax 生成 12 条普通话台词到 `assets/voice/00_jianke.wav` … `11_yulong.wav`（音色见 spec A 表）。
+- [ ] T1.2 `PieceRig.gd` 增加 `VOICE_FILES` 与 `voice_path(kind)`。
+- [ ] T1.3 Godot 导入后逐个试听，确认无静音/截断/爆音。
 
-## T2 轮盘双端同步
-- [x] T2.1 Hud：`roulette_spin_request` 信号、`can_spin/actor_name` 参数、`lock_roulette(text)`、`request_hide_roulette()`。
-- [x] T2.2 Main：`_run_roulette` 重写为权威选值、先广播后按起播延迟对齐、等待点击/ intent、20s 兜底。
-- [x] T2.3 Main：`_on_roulette_spin_pressed` 与 `_on_lan_intent "spin"`。
-- [x] T2.4 Main：`_on_lan_fx` 的 `roulette / roulette_result / roulette_hide` 按 actor/delay 处理。
-- [x] T2.5 testplay 自动起转，避免自测等待。
+## T2 PieceRig 表现补齐
+- [ ] T2.1 12 职业 attack 关键帧回归（0-7 挥击、8-11 独立动作）无错位。
+- [ ] T2.2 国风/黏土两系列均能 build 且在 60px 视角可读。
 
-## T3 自测
-- [x] T3.1 扩展 `--selftest-lanfix`（座位/可点/凸显归属断言）。
-- [x] T3.2 headless 跑 lanfix/rules/swap/duel/save。
-- [x] T3.3 双进程 testplay 对拍：状态签名互为子序列、无卡死、无 SCRIPT ERROR。
+## T3 Arena 接入
+- [ ] T3.1 顶部 preload PieceRig；`PIECE_STYLE_NAMES` 扩到 12；`KILL_STYLE` 扩到 12。
+- [ ] T3.2 `make_piece` 换成 rig holder（保留底座/光环/接触阴影），清理旧积木 body 与专用 helper。
+- [ ] T3.3 `_process` 按 `rig` 分支播放 idle，其余 actor 字段置 null 不报错。
+- [ ] T3.4 `_rig_action` 协程；lunge/hit/celebrate/capture_stomp 触发 attack/hit 姿态。
+- [ ] T3.5 单例 `AudioStreamPlayer` + `play_voice(style)`；吃子蓄力帧播放，停止上一条。
+- [ ] T3.6 `skill_burst(pos, style)`：技能色光环 + 冲击波 + 碎屑 + Label3D 技能名上浮淡出；吃子/出剑触发，0.35s 冷却。
+- [ ] T3.7 `set_piece_series(name)` 支持国风/黏土切换且不丢棋子状态。
 
-## T4 版本与发布
-- [x] T4.1 project.godot / export_presets.cfg / workflow 升到 1.0.5 (6)。
-- [x] T4.2 提交并推送 main。
-- [x] T4.3 `gh workflow run` 出 APK+IPA，核验 Release 产物（v1.0.5：KnightChess.apk / KnightChess-unsigned.ipa）。
+## T4 12 职业扩面
+- [ ] T4.1 Hud `CHAR_NAMES` 12 项、角色网格 2×6、面板高度校验。
+- [ ] T4.2 Main `_spawn_pieces` / `_start_match` 的 0..7 clamp 改为按 `Arena.PIECE_STYLE_NAMES.size()`。
+- [ ] T4.3 存档/读档/局域网同步回归 8-11 职业。
+- [ ] T4.4 PiecePreview 增加 `V` 试听、攻击时触发技能表现与语音。
+
+## T5 验证
+- [ ] T5.1 `--check-only`：PieceRig / PiecePreview / Arena / Hud / Main。
+- [ ] T5.2 主场景 headless 启动 300 帧，无 SCRIPT ERROR / 无 push_error。
+- [ ] T5.3 PiecePreview `--shots` 重新生成两系列 12 职业截图并核对。
+- [ ] T5.4 主场景 60px 棋盘实战截图：棋子比例/剪影/配色对得上设定图；必要时只调 holder.scale。
+- [ ] T5.5 24 枚棋子同屏帧率抽查（无 headless 报错、无卡顿证据）。

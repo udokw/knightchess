@@ -1,80 +1,94 @@
-# 1.0.5 局域网表现归属修复 Spec
+# 12 职业棋子引擎接入 / 双系列 / 语音 / 技能表现 Spec
 
-## 背景
-1.0.4 真机联机复测发现两处“表现归属”问题：
-1. 当前行动棋子的凸显标记在客机端落到了主机一方棋子上，两端不一致。
-2. 命运事件转盘在客机端起播严重滞后/被整段吞掉；房主代替客机显示并操作转盘。
+## 目标
+把已完成的 12 职业 Q 版棋子（国风 + 黏土 Q 版两系列）真正接入棋盘，补齐每个角色的语音与技能表现，并在 60px 格子的实战视角下校验可读性，不改变任何玩法数值。
 
-## 现状与根因（代码事实）
-### 1. 行动凸显
-- 棋子头顶“旋转箭头 + 脚下光环”由 `Arena.show_movable(nodes, color)` 生成（[Arena.gd#L3579](file:///g:/AI/app%E9%80%86%E5%90%91/KnightChessGodot/src/Arena.gd#L3579)）。
-- 唯一玩法调用点是 `Main._show_move_pick(legal, total)`（[Main.gd#L2977](file:///g:/AI/app%E9%80%86%E5%90%91/KnightChessGodot/src/Main.gd#L2977)），只在**权威端**执行；客机 `_apply_net` 只同步 HUD 选项，不生成 3D 凸显。
-- `_show_move_pick` 未校验 `p["team"] == current_team`，`_pick_pool` 若含陈旧索引，箭头会挂到别队棋子；客机端无“清箭头”路径，状态变化后可能残留。
-- 两端共同的“当前回合”信息只有 `current_team`（客机来自快照 `net.team`），`Arena.set_active_team` 只影响基地灯光。
-
-### 2. 命运轮盘
-- 轮盘结果 `roulette_result` 在房主**本地动画播放完毕**后才广播（[Main.gd#L4703-L4713](file:///g:/AI/app%E9%80%86%E5%90%91/KnightChessGodot/src/Main.gd#L4703-L4713)），客机因此晚 3.3s 才起播。
-- 客机收到 `roulette_hide` 后固定等 2.4s 直接隐藏（[Main.gd#L1885-L1889](file:///g:/AI/app%E9%80%86%E5%90%91/KnightChessGodot/src/Main.gd#L1885-L1889)），会砍断客机刚开始的 2.5s 旋转 → 只剩音效。
-- 客机轮盘按钮被 `hud.lock_roulette()` 永久禁用（[Main.gd#L1882](file:///g:/AI/app%E9%80%86%E5%90%91/KnightChessGodot/src/Main.gd#L1882)），且点击不会向房主发意图。
-- `_run_roulette` 只在房主端运行，房主无论轮到谁都自己点。
+## 已确认现状（代码事实）
+- `src/PieceRig.gd`
+  - `build(team, kind, tc, series := "guofeng", with_base := true)` 已支持 12 职业与两系列；`SERIES=["guofeng","clay"]`、`SERIES_NAMES=["国风","黏土Q版"]`。
+  - `SKILLS` 12 条（名称/元素色/简述），`skill_meta(kind)`；`apply_pose(rig, action, t)` 支持 idle/run/attack/hit，8-11 有独立攻击关键帧，0-7 共用挥击。
+  - 尺寸：底座半径 46-48、基础盘高 8；身体枢轴 y=52，头顶约 y=152，与旧程序化棋子（gem y≈146-152、底座 47-49）同量级。
+  - 脚部最低约 y=9（body 52 → knee -24 → boot -19），与底座顶面 y=8 对齐，`with_base=false` 时 holder 放在 y=0 即可“踩”在底座上。
+- `src/Arena.gd`
+  - `make_piece(team, style)`（L2433）仍用旧程序化积木棋子；`PIECE_STYLE_NAMES`（L517）只有 8 项；`KILL_STYLE`（L2826）只有 8 项。
+  - `_process`（L561）对 `_actors` 直接索引 `cape/plume/banner/gem/orbit`；`a["anim"]>0` 时让位给 tween。
+  - `piece_lunge`（L2750）/`piece_hit`（L2763）/`piece_celebrate`（L2810）/`capture_stomp`（L2837）通过 body（holder）做 tween。
+  - 已有 `fx_sound`、`event_ring`、`_shockwave`、`_fx_shards`、`_fx_meshes` 等表现原语可复用。
+- `src/Hud.gd`
+  - `CHAR_NAMES`（L78）8 项；角色选择 `for i in 8`（L1916），`char_grid.columns = 4`（L1912）；`_char_styles` 默认 `[0,1,2,3]`；`clampi` 已按 `CHAR_NAMES.size()`。
+- `src/Main.gd`
+  - `_spawn_pieces`（L1300）`clampi(..., 0, 7)`；`_start_match`（L3674）`clampi(s, 0, 7)`；`char_styles` 默认 `[0,1,2,3]`。
+- 语音：`G:\AI\麻将\tools\sfx\minimax_mcp_server.py` 的 `synthesize_speech(text, voice_id, language, out_path=...)` 可用，密钥 `G:\AI\minimax.local`，解释器 `C:\Python314\python.exe`。
 
 ## 方案
-### A. 行动凸显改为“快照驱动 + 双方渲染”
-文件：`src/Main.gd`
-1. `_show_move_pick`：
-   - 计算 `dest` 时保留到 option（新增 `"dest": dest`），并对 `legal` 做硬过滤：仅接受 `pieces[i]["team"] == current_team` 的棋子。
-   - 继续在权威端绘制箭头/落点；客机端由快照补绘。
-2. `_net_payload`：`pick` 每条增加 `"dest": int(o.get("dest", 0))`。
-3. `_apply_net`：
-   - 解析 `pick` 时同步收集 `nodes` / `dests`（`_pt_pos(_path_point(p["team"], dest))`，仅取 `p["team"] == current_team`）。
-   - 当 `current_team == net_guest_team && awaiting_pick && !_pick_pool.is_empty()`：`arena.show_movable(nodes, TEAM_COLORS[current_team])` + `arena.mark_tiles(dests, TEAM_COLORS[current_team])`。
-   - 否则：`arena.clear_movable()` + `arena.clear_marks()`，避免陈旧箭头留在别队棋子上。
-   - 凸显颜色/对象只由快照 `current_team` 决定，不使用 `net_guest_team`、不写死 0。
-4. `_update_all` 已按快照 `current_team` 调 `arena.set_active_team`，保持不变。
 
-### B. 轮盘双端同步起播 + 当前回合玩家点击
-文件：`src/Hud.gd`
-1. 新增 `signal roulette_spin_request`；按钮 pressed 改为 `_request_spin()`，只发信号，不本地起转。
-2. `show_roulette(segments, kind, can_spin := true, actor_name := "")`：按 `can_spin` 决定按钮可用与提示文案；不变的部分保持原样。
-3. `lock_roulette(text := "等待对手转动轮盘…")`：禁用按钮 + 文案。
-4. 隐藏改为可延迟：新增 `_roulette_hide_pending` 与 `request_hide_roulette()`；旋转中只记标记，在 `_roulette_reveal` 的 0.8s 亮相结束后再隐藏，保证不中断。
-5. `spin_roulette(force)` 保持动画（2.5s 旋转 + 0.8s 亮相），重复调用在旋转中直接忽略。
+### A. 语音资源（先产出）
+1. 用 MiniMax 生成 12 条普通话台词到 `assets/voice/`，Godot 启动自动导入：
+   `00_jianke` 剑出如风，谁敢挡我！ / male-qn-badao
+   `01_daoshi` 天地无极，乾坤借法。 / male-qn-qingse
+   `02_gongshou` 看箭！ / female-shaonv
+   `03_diwang` 朕言即天命。 / male-qn-jingying
+   `04_anqi` 出手，从不落空。 / clever_boy
+   `05_biaoshi` 镖在人在，镖亡人亡！ / male-qn-jingying
+   `06_nvjiang` 随我破阵！ / female-yujie
+   `07_jiguan` 机关启动，碾碎他们。 / male-qn-badao
+   `08_danshi` 丹火既成，百病皆除。 / female-chengshu
+   `09_yueshi` 一曲清音，送君上路。 / female-tianmei
+   `10_yingwei` 影随形，命随刃。 / male-qn-daxuesheng
+   `11_yulong` 龙吟九天，听我号令！ / male-qn-jingying
+2. 失败音色立即用 `list_voices` 结果替换，文件名不变。
+3. `PieceRig.gd` 新增 `const VOICE_FILES := [...]` 与 `static func voice_path(kind) -> String`（`res://assets/voice/%02d_%s.wav`）。
 
-文件：`src/Main.gd`
-1. 新增 `var _roulette_spin_pending := false`。
-2. `_run_roulette(kind, p)` 重写为“房主权威 + 统一发令”：
-   - 先 `hud.show_roulette(segments, kind, can_spin, TEAM_NAMES[actor])`，`can_spin = _is_local_actor(actor) and not _is_ai(actor)`。
-   - `_net_fx("roulette", {"kind", "segs", "actor"})`。
-   - 等待起转：AI/auto/`_lan_testplay>0` 自动；否则轮询 `_roulette_spin_pending`（本地点击或客机 intent 置位），20s 超时兜底自动起转，避免断线卡死。
-   - 房主用 `randi() % n` 选结果，先广播 `roulette_result {"idx","delay":260}`，再按同一延迟本地起播；客机收到后同样延迟 260ms 起播 → 两端同一起播点（误差≈单程网络延迟）、时长一致。
-   - **不能广播绝对时间戳**：两端进程的 `Time.get_ticks_msec()` 各自从启动计时、不同源，客机会算成几十秒的等待。
-   - `await hud.roulette_done` 后再发 `roulette_hide`（客机不再用固定 2.4s）。
-3. 新增 `_on_roulette_spin_pressed()` 并连接 `hud.roulette_spin_request`：
-   - 客机：`lan.send_intent({"a":"spin"})` 并 `hud.lock_roulette()`；
-   - 房主/单机：`_roulette_spin_pending = true`。
-4. `_on_lan_intent` 新增 `"spin"`：`actor == current_team && roulette_open` 时置位 `_roulette_spin_pending`。
-5. `_on_lan_fx`：
-   - `"roulette"`：按 `actor` 判断客机是否可点（`actor == net_guest_team` 则不禁用），否则 `lock_roulette(TEAM_NAMES[actor])`。
-   - `"roulette_result"`：按 `delay` 延迟后 `hud.spin_roulette(idx)`。
-   - `"roulette_hide"`：`hud.request_hide_roulette()`（不再定时器硬切）。
+### B. Arena 接入（src/Arena.gd）
+1. 顶部新增 `const PR := preload("res://src/PieceRig.gd")`。
+2. `PIECE_STYLE_NAMES` 扩到 12：骑士/法师/弓手/国王/刺客/守卫/女武神/机械兵/炼金术士/吟游诗人/忍者/龙骑士。
+3. `KILL_STYLE` 增加 8-11：丹师 lift1.10/fly1.05/squash0.95/fx"rune"；乐师 lift1.15/fly1.10/squash0.90/fx"star"；影卫 lift0.75/fly0.80/squash0.82/fx"slash"；御龙 lift1.20/fly1.18/squash1.30/fx"dome"。
+4. `make_piece` 重写人物部分（保留底座/队伍光环/接触阴影）：
+   - 删除旧程序化 body 及其专用 helper（`_add_cape_sheet`/`_add_banner`，如无其他调用点；`_build_pawn_mesh` 同查）。
+   - 新增 holder：
+     ```gdscript
+     var holder := Node3D.new()
+     holder.name = "Body"
+     holder.scale = Vector3(1.12, 1.12, 1.12)
+     root.add_child(holder)
+     var rig := PR.build(team, style, _team_color(team), "guofeng", false)
+     holder.add_child(rig["root"])
+     ```
+   - `_actors.append({"root": root, "body": holder, "cape": null, "plume": null, "banner": null, "gem": null, "orbit": null, "phase": randf()*TAU, "style": style, "rig": rig})`。
+5. `_process`：在 `anim` 判断后新增
+   ```gdscript
+   if a.has("rig"):
+       if int(a.get("anim", 0)) > 0:
+           continue
+       PR.apply_pose(a["rig"], "idle", _time + ph)
+       continue
+   ```
+6. 新增协程 `_rig_action(node, action, dur)`：`_anim_begin` → `create_tween().tween_method(func(v): PR.apply_pose(rig, action, v), 0, 1, dur)` → 结束回 idle → `_anim_end`。
+   - `piece_lunge` → attack 0.55s；`piece_hit` → hit 0.5s；`piece_celebrate` → attack 0.9s；`capture_stomp` 在砸落命中帧后 → attack 0.9s。
+7. 语音：`build()` 里创建单例 `AudioStreamPlayer`（`_voice_player`）；`play_voice(style)` 先 `stop()` 再播 `PR.voice_path(style)`；`capture_stomp` 蓄力阶段调用，`piece_lunge` 不去重叠加。
+8. 技能表现：新增 `skill_burst(pos, style)`：
+   - 取 `PR.skill_meta(style)` 颜色 → `event_ring` + 两圈 `_shockwave` + `_fx_shards`；
+   - `Label3D` 显示技能名，billboard、描边、上浮 40u 并淡出 0.9s 后 `queue_free`；
+   - 在 `capture_stomp` 溅开阶段与 `piece_lunge` 各调用一次（冷却 0.35s 防刷屏）。
+9. 黏土/国风切换：Arena 默认国风；新增 `set_piece_series(name)`，重建现有棋子的 `rig` 材质即可（不重建位置/状态），供 HUD 设置项选用；至少保证两套 series 都能通过 `PR.build` 正常构建。
 
-### C. 自测
-- 新增/扩展 `--selftest-lanfix`：校验 `net_role="guest"/net_guest_team=1` 时，`current_team=1` 的凸显与轮盘可点归属为客机、`current_team=0` 不可点；`_is_local_actor` 在两端座位映射正确。
-- 运行 `--selftest-lanfix / --selftest-rules / --selftest-swap / --selftest-duel / --selftest-save`。
-- 双进程 `--lan-host/--lan-join --lan-testplay=8 --lan-autoquit` 对拍：状态签名一致、无卡死；轮盘用例两端都能走完。
+### C. 12 职业扩面
+1. `src/Hud.gd`：`CHAR_NAMES` 追加 4 项；L1916 `for i in 8` → `for i in CHAR_NAMES.size()`；`char_grid.columns` 改 6（2 行 ×6）；检查角色面板高度/滚动容器可容纳。
+2. `src/Main.gd`：`_spawn_pieces` 与 `_start_match` 的 `clampi(..., 0, 7)` 全部改为 `clampi(..., 0, Arena.PIECE_STYLE_NAMES.size() - 1)`；确认局域网/存档路径只按数组 size 处理，无写死 8。
+3. `src/PiecePreview.gd`：`V` 键试听当前职业语音；切系列/切职业时停止当前语音；攻击时触发技能表现与语音，供棋盘复用同一表现参数。
 
-### D. 版本与发布
-- `project.godot` → 1.0.5；`export_presets.cfg` → name 1.0.5 / code 6（iOS short_version 1.0.5 / version 6）。
-- `.github/workflows/build-mobile.yml` → `VERSION_NAME 1.0.5`、`VERSION_CODE 6`、Release 说明更新。
-- 提交推送后 `gh workflow run`（移除 `GH_TOKEN`，用 keyring 凭据），核验 APK/IPA 与 Release。
+### D. 60px 视角校验
+- 生成主场景实战截图（1280×720，棋盘 40 格），核对：棋子高度约 1.4-1.7 格、武器/头饰剪影可辨、与设定图配色一致、无穿插底座。
+- 如偏大/偏小，只调 `holder.scale`（初值 1.12，允许 0.95-1.25）。
+- 截图输出到 `.screenshots/piece_preview/` 与现有主场景截图目录，不新增文档。
 
 ## 影响面
-- 存档：无字段变化。
-- 联机协议：`net.pick[]` 增加 `dest`；新增 intent `spin` 与 fx 字段 `actor`/`delay`。旧版本客机与新主机混用不在支持范围（双端同包发布）。
-- 单机/热座：轮盘改为“点击后房主统一发令”，本地行为不变。
+- 玩法数值、规则、联机协议、存档字段：无变化。
+- 渲染：Arena 棋子从程序化积木替换为 PieceRig；棋子节点数上升，需确认 24 枚棋子下帧率无明显下降。
+- 语音为新增可选资源，缺失时静默跳过，不阻塞开局。
 
 ## 验收
-1. 客机回合：两端箭头都只出现在客机（蓝队）可行动棋子上。
-2. 客机踩事件格：轮盘两端同时出现、同时起转、时长一致；客机可点击；房主端只展示不可点，结算由房主广播。
-3. 房主回合：反向成立。
-4. headless 自测与双进程对拍全绿；双端包版本 1.0.5/6。
+1. 12 个职业在主场景 60px 棋盘上均能正确显示国风/黏土两系列，外观与 `cn_*.jpg` 设定图对应，不再是方块/塑料/纸皮感。
+2. 棋子待机呼吸、跑动/攻击/受击姿态正常；吃子时触发出招姿态、技能光圈 + 技能名、对应职业语音，且同一时间只有一条语音。
+3. 主菜单可选中 12 个职业并带入对局；局内存档/读档/局域网同步后职业不丢失。
+4. `--check-only` 对 PieceRig/PiecePreview/Arena/Hud/Main 全通过；主场景 headless 启动无 SCRIPT ERROR；截图核对通过。

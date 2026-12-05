@@ -47,6 +47,11 @@ const THEME_ITEM := {
 	"dusk": "moonstep", "frost": "frostlock", "ember": "inferno",
 	"jade": "jadeguard", "void": "voidstep", "cozy": "gale",
 }
+## 道具抽取权重：未列出的默认 1.0。换位 / 传送过强，权重下调到 0.4。
+## 同时作用于两条获取途径：_draw_card（道具卡）与 _roulette_item_pool（道具轮盘）。
+const ITEM_WEIGHTS := {
+	"swap": 0.4, "teleport": 0.4,
+}
 
 const EVENT_TITLES := {
 	"treasure": "秘 宝", "meteor": "陨 石", "tailwind": "顺 风", "trap": "陷 阱",
@@ -59,7 +64,7 @@ const EVENT_TITLES := {
 	"lotus_drift": "荷 风 送 香", "dragon_roar": "龙 吟 九 霄",
 	"rain_lantern": "雨 打 灯 笼", "neon_surge": "霓 虹 脉 冲",
 	"tide_call": "潮 汐 召 唤", "basalt_echo": "玄 武 回 响",
-	"sakura_drift": "樱 吹 雪", "firefly_guide": "萤 火 引 路", "mill_gale": "风 车 疾 风",
+	"firefly_guide": "萤 火 引 路",
 	"turn_about": "斗 转 星 移", "horse_back": "回 马 枪",
 	"magnet_spin": "磁 极 倒 转", "time_reverse": "时 光 倒 流",
 	"vine_bind": "盘 根 定 身", "chrono_lock": "时 之 枷 锁",
@@ -76,7 +81,7 @@ const EVENT_COLORS := {
 	"lotus_drift": Color("9fe0b8"), "dragon_roar": Color("ffd166"),
 	"rain_lantern": Color("ffb066"), "neon_surge": Color("66e0ff"),
 	"tide_call": Color("7fd8d0"), "basalt_echo": Color("b8c8d8"),
-	"sakura_drift": Color("ff9ec4"), "firefly_guide": Color("bff0a0"), "mill_gale": Color("ffe066"),
+	"firefly_guide": Color("bff0a0"),
 	"turn_about": Color("ffe07a"), "horse_back": Color("ff9a6a"),
 	"magnet_spin": Color("8fd0ff"), "time_reverse": Color("c9b8ff"),
 	"vine_bind": Color("7fe0a8"), "chrono_lock": Color("a8c8ff"),
@@ -91,7 +96,7 @@ const EVENT_SYMBOLS := {
 	"wanfo_chao": "梵", "xianglong_youhui": "龙",
 	"lotus_drift": "荷", "dragon_roar": "龙", "rain_lantern": "灯",
 	"neon_surge": "霓", "tide_call": "潮", "basalt_echo": "玄",
-	"sakura_drift": "樱", "firefly_guide": "萤", "mill_gale": "风",
+	"firefly_guide": "萤",
 	"turn_about": "转", "horse_back": "回",
 	"magnet_spin": "磁", "time_reverse": "溯",
 	"vine_bind": "缚", "chrono_lock": "锁",
@@ -110,7 +115,7 @@ const THEME_EVENT := {
 	"jade": "jadeserpent", "void": "voidrift", "cozy": "goldrain",
 	"suzhou": "lotus_drift", "taihe": "dragon_roar", "pingyao": "rain_lantern",
 	"lujiazui": "neon_surge", "venice": "tide_call", "iceland": "basalt_echo",
-	"sakura": "sakura_drift", "camp": "firefly_guide", "windmill": "mill_gale",
+	"camp": "firefly_guide",
 }
 ## 天罚事件：全局进入事件轮盘，不属于任何主题独占（因此不写进 THEME_EVENT）
 const SMITE_EVENTS := ["god_hand", "buddha_palm", "wanfo_chao", "xianglong_youhui"]
@@ -124,9 +129,8 @@ const THEME_LABELS := {
 	"lujiazui": "陆家嘴·滨江夜色",
 	"venice": "威尼斯·晨运河",
 	"iceland": "冰岛·黑沙滩",
-	"sakura": "樱花小镇",
 	"camp": "星辉营地",
-	"windmill": "风车麦田",
+	"leiyu": "雷域",
 }
 
 ## 空投类型：道具 / 未知事件 / 弹簧陷阱
@@ -174,12 +178,10 @@ const THEME_WEATHER := {
 	"venice": ["flood", "storm", "geyser", "aurora", "starlight", "tornado", "meteor"],
 	# 黑沙滩：风暴海岸，暴风雪/狂风/极光/地热并存
 	"iceland": ["blizzard", "storm", "tornado", "aurora", "starlight", "meteor", "geyser"],
-	# 樱花小镇：春日晴空，狂风/雷雨/极光/流星与落樱共舞
-	"sakura": ["storm", "tornado", "aurora", "starlight", "meteor", "goldwind"],
 	# 星辉营地：夜空下的林地，星辉/极光/流星/雷雨/热泉
 	"camp": ["starlight", "aurora", "meteor", "storm", "tornado", "geyser"],
-	# 风车麦田：开阔田野，狂风/金风/雷雨/极光/流星
-	"windmill": ["storm", "tornado", "goldwind", "aurora", "starlight", "meteor"],
+	# 雷域：雷暴高原，雷暴/龙卷/流星/虚空风暴/极光
+	"leiyu": ["storm", "tornado", "meteor", "voidstorm", "aurora", "starlight"],
 }
 
 ## 吃棋小游戏：数据驱动，房主唯一判定
@@ -217,6 +219,17 @@ var _wave_seen: Array = []
 var _wave_round := 0
 ## 凑满 5轮、下一回合开始时要刷新空投
 var _wave_pending := false
+## 雷域天劫：每 3 轮劈落 3 道雷；雷坑持续 3 轮；麻痹禁止行动 2 个己方回合
+const THUNDER_THEME := "leiyu"
+const THUNDER_PERIOD := 3
+const THUNDER_BOLTS := 3
+const THUNDER_CRATER_ROUNDS := 3
+const THUNDER_STUN_TURNS := 2
+const THUNDER_ION_RANGE := 3
+## ring index → 剩余雷坑轮数
+var thunder_craters: Dictionary = {}
+var _thunder_round := 0
+var _thunder_pending := false
 ## 客机快照的棋盘签名：相同则不要重建空投节点，避免打断掉落动画
 var _board_sig := ""
 ## 天灾位移期间暂停状态推送，避免客机被快照瞬移打断
@@ -257,6 +270,10 @@ var _shot_cam_pitch := 0.0
 var _shot_cam_look := Vector3.ZERO
 var _shot_cam_yaw := 0.0
 var _shot_cam_yaw_set := false
+## 截图前等待帧数：特效抓拍时调小，避免雷柱/爆炸已经淡出
+var _shot_frames := 30
+## 场景截图模式：压掉居中事件横幅，避免遮挡构图
+var _shot_suppress_banner := false
 ## 真实拖拽验证：--drag-shot=目录，注入右键按下/移动/抬起事件，走玩家 _unhandled_input 路径
 var _drag_shot_dir := ""
 var _drag_yaws: Array = [0.0, 90.0, 180.0, 270.0]
@@ -286,9 +303,8 @@ const THEME_ACCENT := {
 	"lujiazui": Color("66e0ff"),
 	"venice": Color("f0d0a0"),
 	"iceland": Color("b8c8d8"),
-	"sakura": Color("ffa8c8"),
 	"camp": Color("bff0a0"),
-	"windmill": Color("ffe066"),
+	"leiyu": Color("9b8cff"),
 }
 ## 场景规则：每套场景一条独有、对双方一致的规则（M 批）
 const THEME_RULE_TEXT := {
@@ -306,9 +322,8 @@ const THEME_RULE_TEXT := {
 	"lujiazui": "江潮推送：停稳在 5 的倍数格再前进 2 格",
 	"venice": "运河顺流：停稳在 2 的倍数格再前进 1 格",
 	"iceland": "玄武岩脊：停稳在 7 的倍数格后退 1 格",
-	"sakura": "落樱小径：停稳在 8 的倍数格再前进 2 格",
 	"camp": "篝火庇护：停稳在 6 的倍数格获得护盾",
-	"windmill": "顺风起步：出基地直接落在第 3 格",
+	"leiyu": "雷域天劫：每 3 回合随机劈落 3 道天雷，雷坑持续 3 回合",
 }
 var showcase := false
 var menu_mode := false
@@ -444,6 +459,7 @@ var _auto_quit := false
 var _qa_fast := false
 var _selftest_save := false
 var _selftest_swap := false
+var _selftest_items := false
 var _selftest_save_slots := false
 var _selftest_duel := false
 var _selftest_input := false
@@ -473,6 +489,7 @@ var _selftest_pounce := false
 var _selftest_stack := false
 var _selftest_lanfix := false
 var _selftest_events := false
+var _selftest_thunder := false
 var _selftest_lan_duel := false
 var _dump_sfx := false
 var _selftest_audio := false
@@ -553,6 +570,8 @@ func _ready() -> void:
 				shot_path = _yaw_probe_dir + "/_probe.png"
 		elif a.begins_with("--shot-delay="):
 			_shot_delay = float(a.substr(13))
+		elif a.begins_with("--shot-frames="):
+			_shot_frames = clampi(int(a.substr(14)), 1, 120)
 		elif a.begins_with("--drag-shot="):
 			_drag_shot_dir = a.substr(12)
 		elif a.begins_with("--drag-yaws="):
@@ -610,6 +629,8 @@ func _ready() -> void:
 			_selftest_save = true
 		elif a == "--selftest-swap":
 			_selftest_swap = true
+		elif a == "--selftest-items":
+			_selftest_items = true
 		elif a == "--selftest-save-slots":
 			_selftest_save_slots = true
 		elif a == "--selftest-duel":
@@ -630,6 +651,8 @@ func _ready() -> void:
 			_selftest_lanfix = true
 		elif a == "--selftest-events":
 			_selftest_events = true
+		elif a == "--selftest-thunder":
+			_selftest_thunder = true
 		elif a == "--selftest-skills":
 			_selftest_skills = true
 		elif a.begins_with("--skillshot="):
@@ -777,6 +800,10 @@ func _ready() -> void:
 		_run_swap_selftest()
 		return
 
+	if _selftest_items:
+		_run_items_selftest()
+		return
+
 	if _selftest_save_slots:
 		_run_save_slots_selftest()
 		return
@@ -809,6 +836,9 @@ func _ready() -> void:
 		return
 	if _selftest_events:
 		_run_events_selftest()
+		return
+	if _selftest_thunder:
+		_run_thunder_selftest()
 		return
 	if _selftest_skills:
 		_run_skills_selftest()
@@ -924,6 +954,147 @@ func _ready() -> void:
 			p1["node"].position = _piece_cell_pos(p1)
 			_play_item_fx(p0, fxid, p1, {})
 			await _fx_frame_burst(shot_path, 8, 0.22)
+			return
+		if all_args.has("--fxdemo-terrain"):
+			# 截图调试：把镜头贴近某个固定地形，核验实体模型
+			_setup_showcase()
+			var tkind := ""
+			for ak in all_args:
+				if String(ak).begins_with("--terrain-kind="):
+					tkind = String(ak).substr(15)
+			var fixed2 := _fixed_terrain()
+			var target_ri := -1
+			for fri in fixed2.keys():
+				if tkind == "" or String(fixed2[fri]) == tkind:
+					target_ri = int(fri)
+					break
+			if target_ri >= 0:
+				var tpos := _pt_pos(paths[0][target_ri])
+				_shot_cam_custom = true
+				_shot_cam_look = tpos + Vector3(0, 18, 0)
+				_shot_cam_dist = 560.0
+				_shot_cam_pitch = deg_to_rad(40.0)
+				cam_target = _shot_cam_look
+				cam_dist = _shot_cam_dist
+				cam_pitch = _shot_cam_pitch
+				_update_camera()
+			await get_tree().create_timer(0.35).timeout
+			await _take_screenshot()
+			return
+		if all_args.has("--fxdemo-thunder"):
+			# 截图调试：摆好「直接击杀 + 电离传导 + 空地震出雷坑」的既定落雷
+			_setup_showcase()
+			var strike_ri := -1
+			var fixed3 := _fixed_terrain()
+			for ri4 in range(4, FIELDS - 4):
+				if not _is_safe_cell(ri4) and not fixed3.has(ri4):
+					strike_ri = ri4
+					break
+			if strike_ri < 0:
+				strike_ri = 6
+			var crater_ri := (strike_ri + 7) % FIELDS
+			while (crater_ri == strike_ri or _is_safe_cell(crater_ri) or fixed3.has(crater_ri)) \
+					and crater_ri != strike_ri:
+				crater_ri = (crater_ri + 1) % FIELDS
+			var c0 := _cell_for_ring(0, strike_ri)
+			var c1 := _cell_for_ring(1, (strike_ri + 2) % FIELDS)
+			if c0 >= 0:
+				pieces[0]["cell"] = c0
+				pieces[0]["node"].position = _piece_cell_pos(pieces[0])
+			if c1 >= 0:
+				pieces[4]["cell"] = c1
+				pieces[4]["node"].position = _piece_cell_pos(pieces[4])
+			# 另外两枚棋子分开站，避免干扰镜头
+			for kk in [1, 5]:
+				pieces[kk]["cell"] = 15 + kk
+				pieces[kk]["node"].position = _piece_cell_pos(pieces[kk])
+			_shot_cam_custom = true
+			_shot_cam_look = _pt_pos(paths[0][strike_ri]) + Vector3(0, 50, 0)
+			_shot_cam_dist = 1450.0
+			_shot_cam_pitch = deg_to_rad(32.0)
+			cam_target = _shot_cam_look
+			cam_dist = _shot_cam_dist
+			cam_pitch = _shot_cam_pitch
+			_update_camera()
+			arena.stun_piece(pieces[4]["node"], THUNDER_STUN_TURNS)
+			arena.show_crater(crater_ri, THUNDER_CRATER_ROUNDS)
+			var demo_strikes := [
+				{"r": strike_ri, "kill": [0], "stun": [4], "crater": false},
+				{"r": crater_ri, "kill": [], "stun": [], "crater": true},
+			]
+			_thunder_play(demo_strikes)
+			if all_args.has("--thunder-after"):
+				# 抓拍落雷结束后的雷坑与麻痹残留
+				_shot_frames = 8
+				await get_tree().create_timer(2.4).timeout
+				_shot_cam_look = _pt_pos(paths[0][crater_ri]) + Vector3(0, 24, 0)
+				cam_target = _shot_cam_look
+				cam_dist = 820.0
+				cam_pitch = deg_to_rad(38.0)
+				_update_camera()
+				await get_tree().create_timer(0.15).timeout
+			else:
+				Engine.time_scale = 0.3
+				_shot_frames = 3
+				await get_tree().create_timer(1.75, true, false, true).timeout
+			await _take_screenshot()
+			return
+		if all_args.has("--close-column") or all_args.has("--close-deck") or all_args.has("--close-wide"):
+			# 验收特写：柱顶断口 / 台面符文与湿石 / 全局俯视核对
+			_shot_suppress_banner = true
+			_setup_showcase()
+			_shot_cam_custom = true
+			_shot_frames = 20
+			if all_args.has("--close-column"):
+				_shot_cam_look = Vector3(-1594.0, 560.0, 1540.0)
+				_shot_cam_dist = 660.0
+				_shot_cam_pitch = deg_to_rad(4.0)
+			elif all_args.has("--close-wide"):
+				_shot_cam_look = Vector3(0.0, 0.0, 0.0)
+				_shot_cam_dist = 2600.0
+				_shot_cam_pitch = deg_to_rad(68.0)
+			else:
+				_shot_cam_look = Vector3(1540.5, 16.0, 306.4)
+				_shot_cam_dist = 430.0
+				_shot_cam_pitch = deg_to_rad(38.0)
+			cam_target = _shot_cam_look
+			cam_dist = _shot_cam_dist
+			cam_pitch = _shot_cam_pitch
+			arena._storm_flash_t = 99999.0
+			_update_camera()
+			await get_tree().create_timer(0.9).timeout
+			await _take_screenshot()
+			return
+		if all_args.has("--fxdemo-storm"):
+			# 截图调试：不上台面，只强制触发几道远景闪电，抓拍雷域风暴氛围
+			_shot_suppress_banner = true
+			_setup_showcase()
+			_shot_cam_custom = true
+			_shot_cam_look = Vector3(0, 200, 0)
+			_shot_cam_dist = 3550.0
+			_shot_cam_pitch = deg_to_rad(11.5)
+			cam_target = _shot_cam_look
+			cam_dist = _shot_cam_dist
+			cam_pitch = _shot_cam_pitch
+			_update_camera()
+			await get_tree().create_timer(0.15).timeout
+			if not all_args.has("--storm-calm"):
+				for k in 3:
+					arena._storm_remote_bolt(true)
+					await get_tree().create_timer(0.13).timeout
+				_shot_frames = 5
+				# 等闪光衰减、雷线仍在的半衰时刻抓拍，避免整屏被闪白
+				await get_tree().create_timer(0.22).timeout
+			else:
+				# 无闪电瞬间：拍常态雨幕/云层，方便对比画风底色
+				_shot_frames = 20
+				# 关掉自动环境落雷，避免抓拍时被一根雷柱挡住平台
+				arena._storm_flash_t = 99999.0
+				await get_tree().create_timer(0.9).timeout
+				# 抓拍常态时藏掉自动演示弹出的居中事件横幅，避免挡住平台
+				if hud != null and hud._event_overlay != null:
+					hud._event_overlay.visible = false
+			await _take_screenshot()
 			return
 		if all_args.has("--fxdemo-drop"):
 			_setup_showcase()
@@ -1184,9 +1355,8 @@ const THEME_PITCH := {
 	"lujiazui": 12.0,
 	"venice": 18.0,
 	"iceland": 11.0,
-	"sakura": 22.0,
 	"camp": 27.0,
-	"windmill": 24.0,
+	"leiyu": 20.0,
 }
 
 
@@ -1248,14 +1418,14 @@ func _fit_camera() -> void:
 		cam_pitch = deg_to_rad(11.0)
 		cam_target.y = 110.0
 		cam_yaw = 0.0
-	if theme_id == "sakura":
-		# 樱花小镇：低俯角越过环道看町屋与鸟居，上半部留天空与樱冠
+	if theme_id == "leiyu":
+		# 雷域：低俯角 + 广镜头，棋盘压在下半部，上半部留给风暴云墙、雷暴漏斗与远景闪电
 		if camera:
-			camera.fov = 40.0
-			camera.far = 60000.0
-		cam_dist = 3400.0 * grow
-		cam_pitch = deg_to_rad(22.0)
-		cam_target.y = 70.0
+			camera.fov = 46.0
+			camera.far = 90000.0
+		cam_dist = 3550.0 * grow
+		cam_pitch = deg_to_rad(11.5)
+		cam_target.y = 200.0
 	if theme_id == "camp":
 		# 星辉营地：略高一点看全帐篷与篝火，同时把星空留在画面上缘
 		if camera:
@@ -1264,14 +1434,6 @@ func _fit_camera() -> void:
 		cam_dist = 3400.0 * grow
 		cam_pitch = deg_to_rad(27.0)
 		cam_target.y = 100.0
-	if theme_id == "windmill":
-		# 风车麦田：低俯角让风车塔与麦浪同框，棋盘仍占画面主体
-		if camera:
-			camera.fov = 40.0
-			camera.far = 60000.0
-		cam_dist = 3400.0 * grow
-		cam_pitch = deg_to_rad(24.0)
-		cam_target.y = 80.0
 	if _shot_cam_custom:
 		cam_dist = _shot_cam_dist
 		cam_pitch = _shot_cam_pitch
@@ -1482,9 +1644,8 @@ func _setup_audio() -> void:
 		"lujiazui": load("res://assets/sounds/amb_lujiazui.wav"),
 		"venice": load("res://assets/sounds/amb_venice.wav"),
 		"iceland": load("res://assets/sounds/amb_iceland.wav"),
-		"sakura": load("res://assets/sounds/amb_sakura.wav"),
 		"camp": load("res://assets/sounds/amb_camp.wav"),
-		"windmill": load("res://assets/sounds/amb_windmill.wav"),
+		"leiyu": load("res://assets/sounds/amb_leiyu.wav"),
 	}
 	for k in _amb_streams.keys():
 		_prepare_loop(_amb_streams[k])
@@ -1579,6 +1740,8 @@ func _spawn_pieces(styles: Array = []) -> void:
 				"shield": false, "style": style, "node": node,
 				# 捕兽夹禁锢：>0 表示本方接下来这么多回合不能选中这枚棋子
 				"jail": 0,
+				# 雷域麻痹：>0 时这枚棋子接下来这么多己方回合不能行动
+				"stun": 0,
 			})
 	# 基地棋子统一面朝棋盘圆心
 	for p in pieces:
@@ -1970,6 +2133,7 @@ func _capture_state() -> Dictionary:
 			"f": fin, "s": bool(p["shield"]),
 			"l": int(p.get("lane", -1)), "ls": int(p.get("lslot", 0)),
 			"j": int(p.get("jail", 0)),
+			"st": int(p.get("stun", 0)),
 		})
 	var drop_rows: Array = []
 	for ri in drops.keys():
@@ -2009,7 +2173,9 @@ func _capture_state() -> Dictionary:
 			},
 			"pieces": piece_rows,
 			"board": {"drops": drop_rows, "events": event_rows,
-				"wave": {"seen": _wave_seen.duplicate(), "round": _wave_round, "pending": _wave_pending}},
+				"wave": {"seen": _wave_seen.duplicate(), "round": _wave_round, "pending": _wave_pending},
+				"craters": _thunder_crater_rows(),
+				"thunder": {"round": _thunder_round, "pending": _thunder_pending}},
 		},
 	}
 
@@ -2140,6 +2306,7 @@ func _apply_sections(sec: Dictionary) -> void:
 			p["lane"] = clampi(int(row.get("l", -1)), -1, 3)
 			p["lslot"] = clampi(int(row.get("ls", 0)), 0, PIECES_PER_TEAM)
 			p["jail"] = clampi(int(row.get("j", 0)), 0, 9)
+			p["stun"] = clampi(int(row.get("st", 0)), 0, 9)
 			# 旧存档没有 lane 字段：按 finished 推断回本方通道并分配空槽
 			if p["finished"] and int(p["lane"]) < 0:
 				p["lane"] = int(p["team"])
@@ -2232,6 +2399,27 @@ func _apply_sections(sec: Dictionary) -> void:
 		_wave_seen = seen.duplicate() if seen is Array else []
 		_wave_round = clampi(int(wave.get("round", 0)), 0, DROP_ROUNDS - 1)
 		_wave_pending = bool(wave.get("pending", false))
+	var thunder: Variant = board.get("thunder", {})
+	if thunder is Dictionary:
+		_thunder_round = maxi(0, int(thunder.get("round", _thunder_round)))
+		_thunder_pending = bool(thunder.get("pending", false))
+	var crater_rows: Variant = board.get("craters", [])
+	if crater_rows is Array:
+		var want: Dictionary = {}
+		for row in crater_rows:
+			if row is Dictionary:
+				var cri := int(row.get("r", -1))
+				var crn := int(row.get("n", 0))
+				if cri >= 0 and cri < ring_path.size() and crn > 0:
+					want[cri] = crn
+		# 客机/读档：只保留差异更新，避免重建整个棋盘
+		for cri2 in thunder_craters.keys():
+			if not want.has(cri2):
+				arena.hide_crater(int(cri2))
+		for cri3 in want.keys():
+			if int(thunder_craters.get(cri3, -1)) != int(want[cri3]):
+				arena.show_crater(int(cri3), int(want[cri3]))
+		thunder_craters = want
 
 	# 棋子外观与位置
 	for p in pieces:
@@ -2245,6 +2433,11 @@ func _apply_sections(sec: Dictionary) -> void:
 			arena.unjail_piece(node)
 			if jn > 0:
 				arena.jail_piece(node, jn)
+		var sn := int(p.get("stun", 0))
+		if int(node.get_meta("stun_n", 0)) != sn:
+			arena.unstun_piece(node)
+			if sn > 0:
+				arena.stun_piece(node, sn)
 		node.scale = Vector3.ONE
 		if int(p.get("lane", -1)) >= 0:
 			node.position = _goal_pos(int(p["lane"]), int(p.get("lslot", 1)))
@@ -2845,6 +3038,8 @@ func _toast(title: String, desc: String, color: Color) -> void:
 
 
 func _event_banner(title: String, desc: String, color: Color) -> void:
+	if _shot_suppress_banner:
+		return
 	hud.show_event(title, desc, color)
 	_net_fx("event", {"title": title, "desc": desc, "color": color.to_html(false)})
 
@@ -2998,6 +3193,10 @@ func _on_lan_fx(kind: String, d: Dictionary) -> void:
 				var moves: Variant = d.get("moves", [])
 				if moves is Array:
 					await _weather_apply_moves(moves)
+		"thunder":
+			var strikes: Variant = d.get("strikes", [])
+			if strikes is Array:
+				await _thunder_play(strikes)
 		"smite":
 			# 天罚：客机只播演出；目标棋子回基地由随后的状态快照同步
 			var si := int(d.get("i", -1))
@@ -3196,6 +3395,68 @@ func _report_swap_case(case_name: String, ok: bool) -> bool:
 	print("SWAP_CASE ", case_name, " ", "OK" if ok else "FAIL")
 	if not ok:
 		push_error("SWAP_CASE %s FAIL" % case_name)
+	return ok
+
+
+## 道具权重自测：验证 ITEM_WEIGHTS 同时作用于「道具卡抽取」和「道具轮盘 8 格」
+func _run_items_selftest() -> void:
+	var ok := true
+	ok = _report_item_case("weight_values",
+		is_equal_approx(_item_weight("swap"), 0.4) \
+		and is_equal_approx(_item_weight("teleport"), 0.4) \
+		and is_equal_approx(_item_weight("boost"), 1.0)) and ok
+	theme_id = "cozy"
+	var pool: Array = ITEM_POOL.duplicate()
+	pool.append(String(THEME_ITEM.get(theme_id, "")))
+	var n := 20000
+	var cnt := {}
+	for _i in n:
+		var id := _weighted_item_pick(pool)
+		cnt[id] = int(cnt.get(id, 0)) + 1
+	var swap_rate := float(cnt.get("swap", 0)) / float(n)
+	var tele_rate := float(cnt.get("teleport", 0)) / float(n)
+	var boost_rate := float(cnt.get("boost", 0)) / float(n)
+	# 权重 0.4 / 总量 10.8 ≈ 3.70%；普通道具 1 / 10.8 ≈ 9.26%
+	ok = _report_item_case("card_swap", swap_rate > 0.025 and swap_rate < 0.050) and ok
+	ok = _report_item_case("card_teleport", tele_rate > 0.025 and tele_rate < 0.050) and ok
+	ok = _report_item_case("card_normal", boost_rate > 0.080 and boost_rate < 0.110) and ok
+	# 轮盘：每次 8 格互不相同；换位/传送进入轮盘的概率约 39%
+	var rounds := 2000
+	var seg_ok := true
+	var swap_in := 0
+	var tele_in := 0
+	for _i in rounds:
+		var segs: Array = _build_roulette_segments("item")
+		if segs.size() != 8:
+			seg_ok = false
+			break
+		var seen := {}
+		for s in segs:
+			var sid := String(s.get("id", ""))
+			if seen.has(sid):
+				seg_ok = false
+			seen[sid] = true
+		if seen.has("swap"):
+			swap_in += 1
+		if seen.has("teleport"):
+			tele_in += 1
+	var inc_swap := float(swap_in) / float(rounds)
+	var inc_tele := float(tele_in) / float(rounds)
+	ok = _report_item_case("roulette_unique_8", seg_ok) and ok
+	ok = _report_item_case("roulette_swap_in", inc_swap > 0.28 and inc_swap < 0.52) and ok
+	ok = _report_item_case("roulette_teleport_in", inc_tele > 0.28 and inc_tele < 0.52) and ok
+	print("SELFTEST_ITEMS card swap=%.3f teleport=%.3f normal=%.3f wheel_in swap=%.3f teleport=%.3f" % [
+		swap_rate, tele_rate, boost_rate, inc_swap, inc_tele])
+	print("SELFTEST_ITEMS ", "OK" if ok else "FAIL")
+	if not ok:
+		push_error("SELFTEST_ITEMS FAIL")
+	get_tree().quit()
+
+
+func _report_item_case(case_name: String, ok: bool) -> bool:
+	print("ITEM_CASE ", case_name, " ", "OK" if ok else "FAIL")
+	if not ok:
+		push_error("ITEM_CASE %s FAIL" % case_name)
 	return ok
 
 
@@ -3738,6 +3999,7 @@ func _run_skills_selftest() -> void:
 			p["finished"] = false
 			p["shield"] = false
 			p["jail"] = 0
+			p["stun"] = 0
 			p["node"].position = _pt_pos("HM%d_%d" % [int(p["team"]) + 1, int(p["idx"]) + 1])
 		for row in placed:
 			var pp: Dictionary = pieces[int(row[0]) * PIECES_PER_TEAM + int(row[1])]
@@ -3767,7 +4029,8 @@ func _run_skills_selftest() -> void:
 			1: ok_style = int(frozen[1]) > 0
 			2: ok_style = int(pieces[4]["cell"]) == 8
 			3: ok_style = (int(skill_flag[0]) & 4) != 0
-			4: ok_style = int(pieces[0]["cell"]) == 20 and int(pieces[8]["cell"]) == 12
+			4: ok_style = _same_tile(0, int(pieces[0]["cell"]), 2, 20) \
+				and _same_tile(2, int(pieces[8]["cell"]), 0, 12)
 			5: ok_style = bool(pieces[0]["shield"]) and bool(pieces[1]["shield"])
 			6: ok_style = pending_total == 7
 			7: ok_style = pending_total == 3
@@ -4632,8 +4895,10 @@ func _orient_stage_cells(rows: Array) -> void:
 		p["lslot"] = 0
 		p["finished"] = false
 		p["jail"] = 0
+		p["stun"] = 0
 		p["node"].visible = false
 		arena.unjail_piece(p["node"])
+		arena.unstun_piece(p["node"])
 	for row in rows:
 		var idx := int(row[0])
 		var cell := int(row[1])
@@ -5010,6 +5275,74 @@ func _run_events_selftest() -> void:
 	get_tree().quit()
 
 
+## 雷域自测：直接击杀 / 电离传导 / 雷坑寿命 / 麻痹 2 回合 / 环形 3 格判定
+func _run_thunder_selftest() -> void:
+	var ok := true
+	var notes: Array = []
+	_start_match(0, 1, THUNDER_THEME, board_cells, char_styles)
+	if _thunder_ring_dist(0, FIELDS - 1) != 1 or _thunder_ring_dist(2, FIELDS - 2) != 4:
+		ok = false
+		notes.append("环形距离")
+	var fixed := _fixed_terrain()
+	var ring := -1
+	for r in range(4, FIELDS - 4):
+		if not _is_safe_cell(r) and not fixed.has(r):
+			ring = r
+			break
+	var crater_ring := (ring + 10) % FIELDS
+	while _is_safe_cell(crater_ring) or fixed.has(crater_ring) or crater_ring == ring:
+		crater_ring = (crater_ring + 1) % FIELDS
+	for q in pieces:
+		q["cell"] = -1
+		q["stun"] = 0
+		q["finished"] = false
+		q["node"].position = _pt_pos("HM%d_%d" % [int(q["team"]) + 1, int(q["idx"]) + 1])
+	var p0: Dictionary = pieces[0]
+	var p1: Dictionary = pieces[1]
+	var p4: Dictionary = pieces[4]
+	var c0 := _cell_for_ring(0, ring)
+	var c4 := _cell_for_ring(1, (ring + 2) % FIELDS)
+	var c1 := _cell_for_ring(0, (ring + 8) % FIELDS)
+	if c0 >= 0:
+		p0["cell"] = c0
+		p0["node"].position = _piece_cell_pos(p0)
+	if c4 >= 0:
+		p4["cell"] = c4
+		p4["node"].position = _piece_cell_pos(p4)
+	if c1 >= 0:
+		p1["cell"] = c1
+		p1["node"].position = _piece_cell_pos(p1)
+	thunder_craters.clear()
+	arena.clear_craters()
+	await _thunder_play([
+		{"r": ring, "kill": [0], "stun": [4], "crater": false},
+		{"r": crater_ring, "kill": [], "stun": [], "crater": true},
+	])
+	if int(p0["cell"]) != -1:
+		ok = false
+		notes.append("直接击杀")
+	if int(p4.get("stun", 0)) != THUNDER_STUN_TURNS:
+		ok = false
+		notes.append("电离麻痹值")
+	if int(thunder_craters.get(crater_ring, 0)) != THUNDER_CRATER_ROUNDS:
+		ok = false
+		notes.append("雷坑寿命")
+	if int(p1.get("stun", 0)) != 0:
+		ok = false
+		notes.append("范围外误伤")
+	_tick_stun(1)
+	if int(p4.get("stun", 0)) != THUNDER_STUN_TURNS - 1:
+		ok = false
+		notes.append("麻痹第 1 回合")
+	_tick_stun(1)
+	if int(p4.get("stun", 0)) != 0:
+		ok = false
+		notes.append("麻痹第 2 回合解除")
+	notes.append("OK" if ok else "FAIL")
+	print("SELFTEST_THUNDER ", "OK" if ok else "FAIL", " ", notes)
+	get_tree().quit()
+
+
 ## 音频自测：逐条构建 RECIPES，校验时长/峰值/层数，并确认新增天罚事件在事件池
 func _run_audio_selftest() -> void:
 	var ok := true
@@ -5048,7 +5381,7 @@ func _run_audio_selftest() -> void:
 		ok = false
 		notes.append("新天罚音效配方缺失")
 	# 六款写实场景的专属环境音：必须已加载且长度正常
-	for tid in ["suzhou", "taihe", "pingyao", "lujiazui", "venice", "iceland", "sakura", "camp", "windmill"]:
+	for tid in ["suzhou", "taihe", "pingyao", "lujiazui", "venice", "iceland", "camp", "leiyu"]:
 		var amb: AudioStream = _amb_streams.get(tid, null)
 		if amb == null or amb.get_length() < 1.0:
 			ok = false
@@ -5145,12 +5478,7 @@ func _run_rules_selftest() -> void:
 	p["cell"] = 7
 	await _theme_settle(p)
 	notes.append(["iceland", int(p["cell"]) == 6])
-	# 三套 Q 版主题：樱花 8 倍数 +2 / 营地 6 倍数护盾 / 风车出基地第 3 格
-	theme_id = "sakura"
-	p["lane"] = -1
-	p["cell"] = 8
-	await _theme_settle(p)
-	notes.append(["sakura", int(p["cell"]) == 10])
+	# Q 版主题：营地 6 倍数护盾
 	theme_id = "camp"
 	p["shield"] = false
 	p["cell"] = 12
@@ -5158,11 +5486,6 @@ func _run_rules_selftest() -> void:
 	var camp_ok: bool = int(p["cell"]) == 12 and bool(p["shield"])
 	await _theme_settle(p)
 	notes.append(["camp", camp_ok and int(p["cell"]) == 12 and bool(p["shield"])])
-	theme_id = "windmill"
-	p["cell"] = -1
-	p["lane"] = -1
-	await _advance(p, 0)
-	notes.append(["windmill", int(p["cell"]) == 2])
 	theme_id = "dusk"
 	p["cell"] = -1
 	p["lane"] = -1
@@ -5397,6 +5720,8 @@ func _home_piece_visual(q: Dictionary) -> void:
 	q["lane"] = -1
 	q["lslot"] = 0
 	q["finished"] = false
+	q["stun"] = 0
+	arena.unstun_piece(q["node"])
 	q["node"].position = _pt_pos("HM%d_%d" % [int(q["team"]) + 1, int(q["idx"]) + 1])
 	q["node"].scale = Vector3.ONE
 	q["node"].visible = true
@@ -5669,6 +5994,14 @@ func _ring_idx(p: Dictionary) -> int:
 	return int(ring_index.get(_path_point(p["team"], p["cell"]), -1))
 
 
+## 反查：某队要站在物理环道第 ri 格，需要把 cell 设成多少
+func _cell_for_ring(team: int, ri: int) -> int:
+	for c in FIELDS:
+		if int(ring_index.get(_path_point(team, c), -1)) == ri:
+			return c
+	return -1
+
+
 func _team_progress(team: int) -> int:
 	var best := -1
 	for p in pieces:
@@ -5685,8 +6018,8 @@ func _legal_moves(total: int, leave_base_ok := false) -> Array:
 		var p: Dictionary = pieces[i]
 		if p["team"] != current_team or p["finished"] or int(p.get("lane", -1)) >= 0:
 			continue
-		# 被捕兽夹夹住的棋子不能选中
-		if int(p.get("jail", 0)) > 0:
+		# 被捕兽夹夹住 / 被雷域麻痹的棋子不能选中
+		if int(p.get("jail", 0)) > 0 or int(p.get("stun", 0)) > 0:
 			continue
 		# 九转还魂复活的棋子本回合不能再移动
 		if i == int(skill_locked[current_team]):
@@ -5900,10 +6233,6 @@ func _advance(p: Dictionary, steps: int) -> bool:
 		if rules_enabled and theme_id == "dusk" and FIELDS > 1:
 			p["cell"] = 1
 			_log("场景规则 · 云梯：%s 直接落在第 2 格" % TEAM_NAMES[p["team"]])
-		# 场景规则：顺风起步 —— 出基地直接踩到第 3 格
-		elif rules_enabled and theme_id == "windmill" and FIELDS > 2:
-			p["cell"] = 2
-			_log("场景规则 · 顺风起步：%s 直接落在第 3 格" % TEAM_NAMES[p["team"]])
 		await _hop_to(p, _piece_cell_pos(p), true)
 		arena.pulse(_piece_cell_pos(p), TEAM_COLORS[p["team"]])
 	else:
@@ -5996,10 +6325,6 @@ func _theme_settle(p: Dictionary) -> void:
 			if int(p["cell"]) > 0 and int(p["cell"]) % 7 == 0:
 				reason = "玄武岩脊"
 				delta = -1
-		"sakura":
-			if int(p["cell"]) > 0 and int(p["cell"]) % 8 == 0:
-				reason = "落樱小径"
-				delta = 2
 		"camp":
 			if int(p["cell"]) > 0 and int(p["cell"]) % 6 == 0 and not bool(p.get("shield", false)):
 				reason = "篝火庇护"
@@ -6436,6 +6761,12 @@ func _on_land(p: Dictionary, depth: int) -> void:
 			if p["finished"] or p["cell"] < 0:
 				return
 			ri = _ring_idx(p)
+	# 雷域雷坑：踩中立即麻痹，雷坑仍按自身寿命持续
+	if ri >= 0 and thunder_craters.has(ri):
+		_thunder_crater_hit(p, ri)
+		if p["finished"] or p["cell"] < 0:
+			return
+		ri = _ring_idx(p)
 	if ri >= 0 and drops.has(ri):
 		await _collect_drop(p, ri)
 		if p["finished"] or p["cell"] < 0:
@@ -6560,6 +6891,207 @@ func _tick_jail(team: int) -> void:
 			_log("%s 的 %d 号棋子挣脱捕兽夹" % [TEAM_NAMES[team], q["idx"] + 1])
 		else:
 			arena.jail_tick(q["node"], int(q["jail"]))
+
+
+# ---------------------------------------------------------------- 雷域 · 天劫
+
+func _thunder_crater_rows() -> Array:
+	var out: Array = []
+	for ri in thunder_craters.keys():
+		out.append({"r": int(ri), "n": int(thunder_craters[ri])})
+	out.sort_custom(func(a, b) -> bool: return int(a["r"]) < int(b["r"]))
+	return out
+
+
+## 每完成一整轮：雷坑寿命 -1，并累计天劫轮数
+func _thunder_round_step() -> void:
+	for ri in thunder_craters.keys():
+		var n := int(thunder_craters[ri]) - 1
+		if n <= 0:
+			thunder_craters.erase(ri)
+			arena.hide_crater(int(ri))
+		else:
+			thunder_craters[ri] = n
+			arena.update_crater(int(ri), n)
+	_thunder_round += 1
+	if _thunder_round % THUNDER_PERIOD == 0:
+		_thunder_pending = true
+
+
+func _thunder_ring(p: Dictionary) -> int:
+	if bool(p.get("finished", false)) or int(p.get("cell", -1)) < 0:
+		return -1
+	if int(p.get("lane", -1)) >= 0:
+		return -1
+	return _ring_idx(p)
+
+
+func _thunder_ring_dist(a: int, b: int) -> int:
+	var d := absi(a - b)
+	return mini(d, FIELDS - d)
+
+
+## 随机 3 个环道格：避开安全格、固定地形和已有雷坑；不足时回退到任意非安全格
+func _thunder_pick_cells() -> Array:
+	var fixed := _fixed_terrain()
+	var out: Array = []
+	for ri in FIELDS:
+		if _is_safe_cell(ri) or fixed.has(ri) or thunder_craters.has(ri):
+			continue
+		out.append(ri)
+	out.shuffle()
+	if out.size() >= THUNDER_BOLTS:
+		return out.slice(0, THUNDER_BOLTS)
+	var extra: Array = []
+	for ri2 in FIELDS:
+		if _is_safe_cell(ri2) or out.has(ri2):
+			continue
+		extra.append(ri2)
+	extra.shuffle()
+	for ri3 in extra:
+		if out.size() >= THUNDER_BOLTS:
+			break
+		out.append(ri3)
+	return out.slice(0, THUNDER_BOLTS)
+
+
+## 先把落雷结果算好（击杀 / 电离传导 / 雷坑），房主与客机按同一份结果演出
+func _thunder_build_strikes() -> Array:
+	var strikes: Array = []
+	for ri in _thunder_pick_cells():
+		var kill: Array = []
+		for i in pieces.size():
+			if _thunder_ring(pieces[i]) == int(ri):
+				kill.append(i)
+		var stun: Array = []
+		if not kill.is_empty():
+			for ki in kill:
+				var kt := int(pieces[int(ki)]["team"])
+				for qi in pieces.size():
+					if kill.has(qi):
+						continue
+					var q: Dictionary = pieces[qi]
+					if int(q["team"]) == kt:
+						continue
+					var qr := _thunder_ring(q)
+					if qr < 0:
+						continue
+					var d := _thunder_ring_dist(qr, int(ri))
+					if d > 0 and d <= THUNDER_ION_RANGE and not stun.has(qi):
+						stun.append(qi)
+		strikes.append({"r": int(ri), "kill": kill, "stun": stun, "crater": kill.is_empty()})
+	return strikes
+
+
+func _thunder_run() -> void:
+	var strikes := _thunder_build_strikes()
+	if strikes.is_empty():
+		return
+	_toast("雷 域 天 劫", "三道天雷随机劈落棋盘", Color("9b8cff"))
+	_log("雷域天劫：%d 道天雷劈落" % strikes.size())
+	_net_fx("thunder", {"strikes": strikes})
+	await _thunder_play(strikes)
+
+
+## 落雷演出 + 状态结算。房主与客机都走这里，保证两端位置/麻痹/雷坑一致。
+func _thunder_play(strikes: Array) -> void:
+	for s in strikes:
+		if not (s is Dictionary):
+			continue
+		var ri := int(s.get("r", -1))
+		if ri < 0 or ri >= FIELDS:
+			continue
+		var pos := _pt_pos(paths[0][ri]) if not paths.is_empty() else Vector3.ZERO
+		var base := Vector3(pos.x, BOARD_Y, pos.z)
+		arena.thunder_bolt(base, 1.0)
+		_shake(0.34, 18.0)
+		await get_tree().create_timer(0.30).timeout
+		var kill: Variant = s.get("kill", [])
+		if kill is Array:
+			for ki in kill:
+				var idx := int(ki)
+				if idx < 0 or idx >= pieces.size():
+					continue
+				var q: Dictionary = pieces[idx]
+				var qpos: Vector3 = q["node"].position
+				arena.piece_electrocute(q["node"])
+				if net_role != "guest":
+					_toast("天 雷 贯 顶", "%s的 %d 号棋子被雷劈中，直接回基地" % [
+						TEAM_NAMES[int(q["team"])], int(q["idx"]) + 1], Color("9b8cff"))
+					_log("%s 的 %d 号棋子被天雷劈中，直接回基地" % [
+						TEAM_NAMES[int(q["team"])], int(q["idx"]) + 1])
+					hud.screen_flash(Color(1.0, 0.96, 1.0), 0.5)
+				await get_tree().create_timer(0.46).timeout
+				_home_piece_visual(q)
+				arena.piece_soul(qpos, _pt_pos("HM%d_%d" % [int(q["team"]) + 1, int(q["idx"]) + 1]),
+					TEAM_COLORS[int(q["team"])])
+				_net_piece_sync(q)
+		var stun: Variant = s.get("stun", [])
+		if stun is Array:
+			for si in stun:
+				var q2idx := int(si)
+				if q2idx < 0 or q2idx >= pieces.size():
+					continue
+				var q2: Dictionary = pieces[q2idx]
+				_thunder_stun_piece(q2, base)
+				await get_tree().create_timer(0.07).timeout
+		if bool(s.get("crater", false)):
+			thunder_craters[ri] = THUNDER_CRATER_ROUNDS
+			arena.show_crater(ri, THUNDER_CRATER_ROUNDS)
+			if net_role != "guest":
+				_toast("炸 雷 坑", "第 %d 格留下雷坑，持续 %d 回合" % [
+					ri + 1, THUNDER_CRATER_ROUNDS], Color("b9a8ff"))
+				_log("第 %d 格被劈出雷坑，持续 %d 回合" % [ri + 1, THUNDER_CRATER_ROUNDS])
+		await get_tree().create_timer(0.16).timeout
+	if net_role != "guest" and shot_path == "" and not _selftest_thunder:
+		_update_all()
+		_net_push_now()
+		_auto_save()
+
+
+func _thunder_stun_piece(p: Dictionary, from_pos: Vector3) -> void:
+	p["stun"] = maxi(int(p.get("stun", 0)), THUNDER_STUN_TURNS)
+	arena.stun_piece(p["node"], int(p["stun"]))
+	arena.thunder_ion(from_pos, p["node"].position, Color("b9a8ff"))
+	if net_role != "guest":
+		_toast("电 离 传 导", "%s的 %d 号棋子被电离波及，麻痹 %d 回合" % [
+			TEAM_NAMES[int(p["team"])], int(p["idx"]) + 1, THUNDER_STUN_TURNS], Color("b9a8ff"))
+		_log("%s 的 %d 号棋子被电离传导，麻痹 %d 回合" % [
+			TEAM_NAMES[int(p["team"])], int(p["idx"]) + 1, THUNDER_STUN_TURNS])
+	_net_piece_sync(p)
+
+
+## 踩中雷坑：麻痹 2 个己方回合，立即播放雷击与麻痹反馈
+func _thunder_crater_hit(p: Dictionary, ri: int) -> void:
+	var node: Node3D = p["node"]
+	var pos := Vector3(node.position.x, BOARD_Y, node.position.z)
+	arena.thunder_bolt(pos, 0.62)
+	arena.piece_hit(node)
+	_shake(0.24, 13.0)
+	p["stun"] = maxi(int(p.get("stun", 0)), THUNDER_STUN_TURNS)
+	arena.stun_piece(node, int(p["stun"]))
+	_toast("雷 坑", "%s的 %d 号棋子踩中雷坑，麻痹 %d 回合" % [
+		TEAM_NAMES[int(p["team"])], int(p["idx"]) + 1, THUNDER_STUN_TURNS], Color("b9a8ff"))
+	hud.screen_flash(Color("b9a8ff"), 0.18)
+	_log("%s 的 %d 号棋子踩中雷坑，麻痹 %d 回合" % [
+		TEAM_NAMES[int(p["team"])], int(p["idx"]) + 1, THUNDER_STUN_TURNS])
+	_net_piece_sync(p)
+
+
+## 队伍回合结束：麻痹倒计时 -1；归零恢复行动
+func _tick_stun(team: int) -> void:
+	for q in pieces:
+		if int(q["team"]) != team or int(q.get("stun", 0)) <= 0:
+			continue
+		q["stun"] = maxi(0, int(q["stun"]) - 1)
+		if int(q["stun"]) <= 0:
+			arena.unstun_piece(q["node"])
+			_toast("麻 痹 解 除", "%s的 %d 号棋子恢复行动" % [TEAM_NAMES[team], int(q["idx"]) + 1],
+				Color("b9a8ff"))
+			_log("%s 的 %d 号棋子麻痹解除" % [TEAM_NAMES[team], int(q["idx"]) + 1])
+		else:
+			arena.stun_tick(q["node"], int(q["stun"]))
+		_net_piece_sync(q)
 
 
 ## 疾风踏板：向前推进 3 格（不连锁固定地形），落点由外层继续结算
@@ -6794,6 +7326,7 @@ func _wave_advance(t: int) -> void:
 		return
 	_wave_seen.clear()
 	_wave_round += 1
+	_thunder_round_step()
 	if _wave_round >= DROP_ROUNDS:
 		_wave_round = 0
 		_wave_pending = true
@@ -6803,6 +7336,11 @@ func _reset_wave_counter() -> void:
 	_wave_seen = []
 	_wave_round = 0
 	_wave_pending = false
+	_thunder_round = 0
+	_thunder_pending = false
+	thunder_craters.clear()
+	if arena != null:
+		arena.clear_craters()
 
 
 ## 回合开始阶段：每 5 轮（4 队各走 5 次）刷新一波空投，其余回合不动盘面
@@ -6818,6 +7356,11 @@ func _begin_turn_phase() -> void:
 	_tick_jail(current_team)
 	_update_all()
 	_wave_advance(current_team)
+	# 雷域天劫：每 3 轮在回合开始劈落 3 道雷
+	var thunder_due := _thunder_pending and theme_id == THUNDER_THEME
+	_thunder_pending = false
+	if thunder_due:
+		await _thunder_run()
 	if not _wave_pending:
 		busy = false
 		_update_all()
@@ -7096,7 +7639,8 @@ func _use_skill(team := -1) -> void:
 		arena.skill_burst(ap["node"].position, int(info.get("style", 0)))
 		arena.play_voice(int(info.get("style", 0)), "skill", -3.0)
 	arena.fx_sound(String(info.get("sfx", "it_boost")))
-	hud.show_item_toast(String(info.get("name", "技能")), desc, SkillKitScript.color(_role_style(t)))
+	if not _shot_suppress_banner:
+		hud.show_item_toast(String(info.get("name", "技能")), desc, SkillKitScript.color(_role_style(t)))
 	_net_fx("skill", {"team": t, "style": _role_style(t),
 		"name": String(info.get("name", "技能")), "desc": desc})
 	_update_all()
@@ -7234,8 +7778,18 @@ func _skill_apply(team: int, info: Dictionary) -> Dictionary:
 			skill_flag[team] = int(skill_flag[team]) | 4
 			return {"ok": true, "desc": "本回合获得 1 次额外掷骰"}
 		"yingwei":
-			if me.is_empty():
-				return {"ok": false, "desc": "没有在场棋子"}
+			# 换位双方都必须是环道上的棋子；基地与终点通道（lane>=0）不参与
+			var me_i := -1
+			for i in pieces.size():
+				var q0: Dictionary = pieces[i]
+				if int(q0["team"]) != team or q0["finished"] or int(q0["cell"]) < 0 \
+						or int(q0.get("lane", -1)) >= 0:
+					continue
+				if me_i < 0 or int(q0["cell"]) > int(pieces[me_i]["cell"]):
+					me_i = i
+			if me_i < 0:
+				return {"ok": false, "desc": "没有在环道上的己方棋子"}
+			me = pieces[me_i]
 			var candidates := _enemy_active(team)
 			if candidates.is_empty():
 				return {"ok": false, "desc": "没有可交换的敌子"}
@@ -7243,16 +7797,26 @@ func _skill_apply(team: int, info: Dictionary) -> Dictionary:
 			for q in candidates:
 				if int(q["cell"]) > int(enemy["cell"]):
 					enemy = q
-			var my_cell := int(me["cell"])
-			var en_cell := int(enemy["cell"])
-			me["cell"] = en_cell
-			enemy["cell"] = my_cell
+			# 真换位：换的是棋盘上的实际占用格。各队环道起点不同，cell 索引不能直接对调，
+			# 必须经 _swap_plan 按点名校准（与「换位」道具同一套落点计算）。
+			var plan := _swap_plan(me, enemy)
+			if String(plan["mode"]) != "full":
+				return {"ok": false, "desc": "目标不在可换位的环道格上"}
+			await arena.piece_swap_arc(me["node"], enemy["node"], col,
+				_swap_slot_pos(me, plan["a"]), _swap_slot_pos(enemy, plan["b"]))
+			me["cell"] = int(plan["a"]["cell"])
+			me["lane"] = int(plan["a"]["lane"])
+			me["lslot"] = int(plan["a"]["lslot"])
+			enemy["cell"] = int(plan["b"]["cell"])
+			enemy["lane"] = int(plan["b"]["lane"])
+			enemy["lslot"] = int(plan["b"]["lslot"])
+			# 落点不触发地形/空投/吃棋，只对齐位置与朝向
+			me["node"].position = _piece_cell_pos(me)
+			enemy["node"].position = _piece_cell_pos(enemy)
+			_face_piece_default(me)
+			_face_piece_default(enemy)
 			_net_piece_sync(me)
 			_net_piece_sync(enemy)
-			arena.piece_soul(me["node"].position, _piece_cell_pos(me), col)
-			arena.piece_soul(enemy["node"].position, _piece_cell_pos(enemy), col)
-			await _hop_to(me, _piece_cell_pos(me))
-			await _hop_to(enemy, _piece_cell_pos(enemy))
 			return {"ok": true, "desc": "与 %s 的 %d 号棋子交换位置" % [TEAM_NAMES[int(enemy["team"])], int(enemy["idx"]) + 1]}
 		"biaoshi":
 			var n := 0
@@ -7399,6 +7963,7 @@ func _finish_turn(extra: bool) -> void:
 	if extra:
 		_log("%s 再掷一次" % _team_display(current_team))
 	else:
+		_tick_stun(ended_team)
 		current_team = _next_team(current_team)
 		_skip_frozen()
 		turn_count += 1
@@ -7418,11 +7983,42 @@ func _skip_frozen() -> void:
 		_event_banner("冰 冻", "%s 本回合被冻结，无法行动" % TEAM_NAMES[current_team], Color("7fe6ff"))
 		# 被冻结的队伍也算「轮到过」，空投节奏照常推进
 		if net_role != "guest":
+			_tick_stun(current_team)
 			_wave_advance(current_team)
 		current_team = _next_team(current_team)
 
 
 # ---------------------------------------------------------------- 道具卡
+
+func _item_weight(id: String) -> float:
+	return maxf(0.0, float(ITEM_WEIGHTS.get(id, 1.0)))
+
+
+## 加权抽一张（可重复命中），返回 pool 中的 id
+func _weighted_item_pick(pool: Array) -> String:
+	var total := 0.0
+	for id in pool:
+		total += _item_weight(String(id))
+	if total <= 0.0:
+		return String(pool[randi() % pool.size()])
+	var roll := randf() * total
+	for id in pool:
+		roll -= _item_weight(String(id))
+		if roll < 0.0:
+			return String(id)
+	return String(pool[pool.size() - 1])
+
+
+## 加权不放回抽样：给道具轮盘凑互不相同的 8 格
+func _weighted_item_sample(pool: Array, count: int) -> Array:
+	var remain: Array = pool.duplicate()
+	var out: Array = []
+	while out.size() < count and not remain.is_empty():
+		var id := _weighted_item_pick(remain)
+		out.append(id)
+		remain.erase(id)
+	return out
+
 
 func _draw_card(team: int, quiet := false, at := Vector3(INF, INF, INF)) -> bool:
 	if cards[team].size() >= 4:
@@ -7431,11 +8027,11 @@ func _draw_card(team: int, quiet := false, at := Vector3(INF, INF, INF)) -> bool
 	var exclusive: String = THEME_ITEM.get(theme_id, "")
 	if exclusive != "":
 		pool.append(exclusive)
-	var id: String = pool[randi() % pool.size()]
+	var id: String = _weighted_item_pick(pool)
 	cards[team].append(id)
 	# 丹师·药香：每轮第一次抽道具额外抽 1 张（手牌上限仍为 4）
 	if _role_id(team) == "danshi" and cards[team].size() < 4 and _passive_once(team, PB_TURN):
-		var extra_id: String = pool[randi() % pool.size()]
+		var extra_id: String = _weighted_item_pick(pool)
 		cards[team].append(extra_id)
 		_log("丹师·药香：额外抽到「%s」" % ITEM_NAMES.get(extra_id, "道具"))
 	var col: Color = ITEM_COLORS.get(id, Color.WHITE)
@@ -8984,27 +9580,6 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 				rock_n += 1
 			_shake(0.38, 20.0)
 			desc = "玄武回响，%d 枚对手棋子被震退 2 格" % rock_n
-		"sakura_drift":
-			var sakura_n := 0
-			for q in pieces:
-				if q["team"] == team or q["finished"] or q["cell"] <= 0:
-					continue
-				var skb: int = q["cell"]
-				await _event_move(q, -1)
-				if int(q["cell"]) != skb:
-					sakura_n += 1
-			var lead: Dictionary = {}
-			var lead_cell := -1
-			for q in pieces:
-				if q["team"] == team and not q["finished"] and int(q["cell"]) >= 0 \
-						and int(q["cell"]) < FIELDS - 1 and int(q["cell"]) > lead_cell:
-					lead = q
-					lead_cell = int(q["cell"])
-			if not lead.is_empty():
-				await _event_move(lead, 1)
-				if int(lead["cell"]) >= FIELDS - 1:
-					await _finish_piece(lead)
-			desc = "樱吹雪落，%d 枚对手棋子后退 1 格，己方领跑棋子前进 1 格" % sakura_n
 		"firefly_guide":
 			var lead2: Dictionary = {}
 			var lead_cell2 := -1
@@ -9022,23 +9597,6 @@ func _trigger_event(p: Dictionary, forced := "", dramatic := false) -> void:
 					TEAM_NAMES[team], int(lead2["idx"]) + 1, int(lead2["cell"]) - fgb]
 			else:
 				desc = "萤火绕林一圈，己方没有可引路的棋子"
-		"mill_gale":
-			var own3: Array = []
-			for q in pieces:
-				if q["team"] == team and not q["finished"] and int(q["cell"]) >= 0 \
-						and int(q["cell"]) < FIELDS - 1:
-					own3.append(q)
-			own3.shuffle()
-			var gale_n := 0
-			for k in mini(2, own3.size()):
-				var q5: Dictionary = own3[k]
-				var mb: int = q5["cell"]
-				await _event_move(q5, 2)
-				if int(q5["cell"]) != mb:
-					gale_n += 1
-				if int(q5["cell"]) >= FIELDS - 1:
-					await _finish_piece(q5)
-			desc = "风车疾风，%d 枚己方棋子被吹向前方 2 格" % gale_n
 		"voidrift":
 			var swallowed := 0
 			for q in pieces:
@@ -9259,7 +9817,11 @@ func _build_roulette_segments(kind := "item") -> Array:
 	for v in pool:
 		if not uniq.has(v):
 			uniq.append(v)
-	uniq.shuffle()
+	# 道具轮盘按 ITEM_WEIGHTS 加权不放回取 8 格；事件轮盘保持均匀
+	if kind == "item":
+		uniq = _weighted_item_sample(uniq, 8)
+	else:
+		uniq.shuffle()
 	for id in uniq:
 		if segs.size() >= 8:
 			break
@@ -10728,8 +11290,16 @@ func _fx_frame_burst(path: String, count: int, interval: float) -> void:
 
 
 func _take_screenshot() -> void:
-	for _i in 30:
+	for _i in _shot_frames:
 		await get_tree().process_frame
+	# 截图前藏掉居中事件横幅与顶部提示条，避免挡住平台构图
+	if hud != null:
+		if hud._event_overlay != null:
+			hud._event_overlay.visible = false
+		if hud._toast != null:
+			hud._toast.visible = false
+		if hud._cast_bar != null:
+			hud._cast_bar.visible = false
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(shot_path)

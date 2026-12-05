@@ -109,6 +109,23 @@ func play_eaten() -> void:
 	t.tween_callback(_end_hidden)
 
 
+## 遭雷劈：整体白闪 + 高频抽搐，随后塌缩消散（约 0.5s），由 Main 送回基地
+func play_electrocute() -> void:
+	_begin()
+	_flash(4.6)
+	var t := _tw
+	for i in 5:
+		var sgn := 1.0 if i % 2 == 0 else -1.0
+		t.tween_property(body, "rotation:z", 0.24 * sgn, 0.035)
+		t.parallel().tween_property(body, "position:x", 9.0 * sgn, 0.035)
+		t.parallel().tween_property(body, "scale", Vector3(1.12, 0.90, 1.12), 0.035)
+	t.tween_property(body, "rotation:z", 0.0, 0.05)
+	t.parallel().tween_property(body, "position", Vector3(0, -10.0, 0), 0.08)
+	t.parallel().tween_property(body, "scale", Vector3(0.18, 0.04, 0.18), 0.18)
+	t.parallel().tween_method(_set_alpha, 1.0, 0.0, 0.18)
+	t.tween_callback(_end_hidden)
+
+
 ## 技能：variant 0 = 起跳旋转，variant 1 = 蓄势举武器（统一 0.8s，只分两种变体）
 func play_skill(variant := 0) -> void:
 	_begin()

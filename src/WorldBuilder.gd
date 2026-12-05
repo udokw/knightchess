@@ -365,6 +365,8 @@ var _orbit: Array = []     # {n, r, a, s, y, b, bp}
 var _pulse: Array = []     # {n, base, amp, f, p}
 var _sway: Array = []      # {n, f, a, p, axis} 摆动（摆锤 / 吊灯）
 var _near_cull: Array = [] # {n, d} 距相机近于 d 时隐藏（近景遮挡剔除）
+## 雷域悬浮石冠：碎块挂在旋转父节点上，逐帧按镜头方位淡入淡出 / 近侧升空
+var _crown_chunks: Array = [] # {n, y, f, p, mats, a, lift}
 # 雨：MultiMesh 一次绘制整片雨丝，逐帧只改实例变换
 var _rain_mm: MultiMeshInstance3D
 var _rain_drops: Array = []
@@ -396,9 +398,8 @@ func build(a: Node3D, id: String, board_scale: float) -> void:
 		"lujiazui": _lujiazui()
 		"venice": _venice()
 		"iceland": _iceland()
-		"sakura": _sakura()
 		"camp": _camp()
-		"windmill": _windmill()
+		"leiyu": _leiyu()
 		_: _cozy()
 
 
@@ -457,6 +458,37 @@ func _process(delta: float) -> void:
 				wn.rotation.x = ang
 			else:
 				wn.rotation.z = ang
+	# 悬浮石冠：只转父节点；按镜头方位差淡出 / 近侧升空，边缘块 0.6s 过渡
+	if not _crown_chunks.is_empty():
+		var cam_a := deg_to_rad(CAM_YAW)
+		var near_a := deg_to_rad(22.0)
+		var in_a := deg_to_rad(114.0)
+		var out_a := deg_to_rad(140.0)
+		for c in _crown_chunks:
+			var cn: Node3D = c["n"]
+			if not is_instance_valid(cn):
+				continue
+			var wp := cn.global_position
+			var az := atan2(wp.z, wp.x)
+			var d := absf(wrapf(az - cam_a, -PI, PI))
+			var target := smoothstep(in_a, out_a, d) * 0.90
+			if d < near_a:
+				target = 0.0
+			var cur := move_toward(float(c["a"]), target, delta / 0.6)
+			c["a"] = cur
+			var lift := move_toward(float(c["lift"]), 1400.0 if d < near_a else 0.0, delta * 2400.0)
+			c["lift"] = lift
+			cn.position.y = float(c["y"]) + sin(_t * float(c["f"]) + float(c["p"])) * 80.0 + lift
+			var mats: Array = c["mats"]
+			var ens: Array = c["en"]
+			for mi in mats.size():
+				var sm := mats[mi] as StandardMaterial3D
+				if sm == null:
+					continue
+				var col := sm.albedo_color
+				sm.albedo_color = Color(col.r, col.g, col.b, cur)
+				if sm.emission_enabled:
+					sm.emission_energy_multiplier = float(ens[mi]) * cur
 	if _rain_mm != null and is_instance_valid(_rain_mm):
 		var mm := _rain_mm.multimesh
 		for i in _rain_drops.size():
@@ -3757,6 +3789,151 @@ void sky() {
 """
 
 
+## 雷域风暴天：冷青钢蓝云墙 + 旋卷风暴眼 + 云隙电丝 + 周期雷光脉冲。
+## 纯 shader 天空，不依赖贴图；云层结构与闪电都随时间流动。
+const LEIYU_SKY_CODE := """
+shader_type sky;
+
+uniform vec3 zen_col : source_color = vec3(0.006, 0.008, 0.016);
+uniform vec3 hor_col : source_color = vec3(0.045, 0.048, 0.075);
+uniform vec3 cloud_deep : source_color = vec3(0.008, 0.010, 0.018);
+uniform vec3 cloud_lit : source_color = vec3(0.115, 0.130, 0.190);
+uniform vec3 cloud_under : source_color = vec3(0.10, 0.05, 0.17);
+uniform vec3 cloud_ambient : source_color = vec3(0.030, 0.034, 0.058);
+uniform vec3 bolt_col : source_color = vec3(0.66, 0.72, 1.0);
+uniform vec3 rim_col : source_color = vec3(0.13, 0.13, 0.21);
+uniform vec3 shelf_col : source_color = vec3(0.035, 0.036, 0.058);
+uniform vec3 sun_col : source_color = vec3(1.0, 0.62, 0.28);
+uniform vec3 sun_dir = vec3(0.0, 0.34, -1.0);
+uniform float sun_amt = 0.0;
+uniform float density = 1.0;
+uniform float bolt_gain = 1.0;
+uniform float low_dark = 0.35;
+
+float h21(vec2 p) {
+	p = mod(p, 289.0);
+	return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453);
+}
+float nn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+		mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0;
+	float a = 0.56;
+	for (int i = 0; i < 5; i++) {
+		v += nn(p) * a;
+		p = p * 2.07 + vec2(1.7, 9.2);
+		a *= 0.5;
+	}
+	return v;
+}
+float wrap_angle(float a) {
+	return atan(sin(a), cos(a));
+}
+void sky() {
+	vec3 vdir = EYEDIR;
+	float h = clamp(vdir.y, -0.06, 1.0);
+	vec3 base = mix(hor_col, zen_col, pow(clamp(h, 0.0, 1.0), 0.28));
+	float az = atan(vdir.z, vdir.x) / 6.2831853;
+	float el = clamp(asin(clamp(vdir.y, -1.0, 1.0)), -0.06, 1.5708);
+	float t = TIME;
+	// 太阳方位的暖光渐变：黄昏画风的低空金橙、云缘暖边都由它给
+	float sd = max(dot(normalize(vdir), normalize(sun_dir + vec3(0.0, 0.0001, 0.0))), 0.0);
+	base += sun_col * (pow(sd, 6.0) * 0.60 + pow(sd, 64.0) * 0.40) * sun_amt;
+	// 风暴眼螺旋采样
+	float dx = wrap_angle((az - 0.18) * 6.2831853);
+	float dy = el - 0.20;
+	float rad = length(vec2(dx * 0.85, dy * 1.55));
+	float ang = atan(dy, dx) + rad * 2.8 - t * 0.03;
+	vec2 reg = vec2(az * 46.0, el * 18.0);
+	vec2 spiral = vec2(ang * 4.2 + rad * 9.0, rad * 11.0 - t * 0.05);
+	float swirl_mask = 1.0 - smoothstep(0.0, 0.60, rad);
+	vec2 suv = mix(reg, spiral, swirl_mask * 0.72);
+	float n1 = fbm(suv * 0.55 + vec2(t * 0.012, 0.0));
+	float n2 = fbm(suv * 1.85 + vec2(-t * 0.020, 4.3));
+	float n3 = fbm(suv * 4.60 + vec2(t * 0.036, 9.1));
+	float cloud = smoothstep(0.24, 0.66, n1 * 0.56 + n2 * 0.31 + n3 * 0.13);
+	cloud *= mix(1.15, 0.55, smoothstep(0.0, 0.8, h));
+	cloud *= 0.55 + 0.45 * smoothstep(0.12, 0.82, fbm(vec2(az * 17.0 - t * 0.01, el * 7.0 + 3.1)));
+	cloud = clamp(cloud * density, 0.0, 1.0);
+	vec3 ccol = mix(cloud_deep, cloud_lit, pow(clamp(n2 * 1.15, 0.0, 1.0), 1.35));
+	ccol += cloud_under * pow(clamp(1.0 - h * 2.0, 0.0, 1.0), 3.0) * (0.30 + 0.70 * n3);
+	// 迎光云缘：黄昏时云团下沿被夕阳染成金边
+	ccol += sun_col * sun_amt * pow(sd, 2.2) * (0.22 + 0.78 * n3) * 0.55;
+	vec3 col = mix(base, ccol, cloud * smoothstep(-0.02, 0.035, h) * 0.98);
+	float rim = smoothstep(0.15, 0.95, n3) * smoothstep(0.0, 0.35, rad) * (1.0 - smoothstep(0.35, 1.0, rad));
+	col += rim_col * rim * cloud;
+	// 低空云台
+	float shelf = smoothstep(0.0, 0.04, h) * (1.0 - smoothstep(0.12, 0.38, h));
+	float shelfN = smoothstep(0.18, 0.82, fbm(vec2(az * 30.0 + t * 0.018, el * 10.0 + 7.0)));
+	col = mix(col, shelf_col + rim_col * 0.55 * n3, shelf * shelfN * 0.90);
+	col += cloud_ambient * cloud;
+	// 三层雷光
+	float bolt1 = pow(max(0.0, sin(t * 1.15 + n1 * 9.0)), 18.0);
+	float bolt2 = pow(max(0.0, sin(t * 0.47 + 2.1 + n2 * 6.0)), 34.0);
+	float sheet = pow(max(0.0, sin(t * 0.83 + 0.7)), 16.0);
+	col += bolt_col * (bolt1 * 0.85 + bolt2 * 0.55 + sheet * 0.40) * cloud * bolt_gain;
+	// 云隙电丝
+	float fil = smoothstep(0.82, 0.995, sin(suv.x * 0.65 + n2 * 23.0) * 0.5 + 0.5);
+	fil *= smoothstep(0.55, 0.92, n3) * cloud * smoothstep(0.03, 0.30, h);
+	col += bolt_col * fil * 0.40 * bolt_gain;
+	float eye = exp(-pow(rad * 2.4, 2.0));
+	col += bolt_col * 0.16 * eye * (0.40 + 0.60 * bolt1) * bolt_gain;
+	col *= mix(low_dark, 1.0, smoothstep(-0.02, 0.14, h));
+	// 冷青校正：把钢蓝暗部推向参照的青蓝（hue≈203°）
+	col = mix(col, col * vec3(0.86, 1.12, 1.0), 0.70);
+	// 太阳本体与光晕最后叠加，保证云隙里能看见落日
+	col += sun_col * (pow(sd, 900.0) * 2.2 + pow(sd, 24.0) * 0.16) * sun_amt;
+	COLOR = col;
+}
+"""
+
+
+## 雷域天空参数：冷青白雷暴。sun_dir 由 apply_leiyu_sky 按当前镜头方位补上。
+const LEIYU_SKY_PARAMS := {
+	"zen_col": Color(0.0022, 0.0100, 0.019), "hor_col": Color(0.010, 0.046, 0.060),
+	"cloud_deep": Color(0.0018, 0.0080, 0.013), "cloud_lit": Color(0.027, 0.094, 0.125),
+	"cloud_under": Color(0.006, 0.030, 0.044), "cloud_ambient": Color(0.006, 0.026, 0.037),
+	"bolt_col": Color(0.72, 0.92, 1.0), "rim_col": Color(0.023, 0.092, 0.135),
+	"shelf_col": Color(0.0045, 0.0175, 0.026),
+	"sun_col": Color(0.72, 0.86, 1.0), "sun_amt": 0.045, "sun_elev": 0.40,
+	"density": 1.02, "bolt_gain": 1.0, "low_dark": 0.45,
+}
+
+
+## 雷域低空雾：贴地水平雾片，近相机扇区铺一层浓雾，遮住远景高柱的空侧
+const LEIYU_MIST_CODE := """
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec4 tint : source_color = vec4(0.72, 0.83, 0.92, 0.34);
+uniform float seed = 0.0;
+float h21(vec2 p) {
+	p = mod(p, 289.0);
+	return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453);
+}
+float nn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+		mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void fragment() {
+	vec2 uv = UV;
+	float edge = smoothstep(0.0, 0.20, uv.x) * smoothstep(1.0, 0.80, uv.x)
+		* smoothstep(0.0, 0.24, uv.y) * smoothstep(1.0, 0.76, uv.y);
+	float n = nn(uv * vec2(7.0, 5.0) + vec2(seed, TIME * 0.015));
+	n = mix(n, nn(uv * vec2(19.0, 13.0) - vec2(TIME * 0.02, seed)), 0.45);
+	ALBEDO = tint.rgb;
+	ALPHA = tint.a * edge * (0.45 + 0.75 * n);
+}
+"""
+
+
 ## 平遥雨天天空：铅灰天顶 + 低云层 + 地平线雨幕。
 ## 旧程序化天空只有一条均匀浅灰，灰瓦屋顶贴上去就糊成一片；
 ## 这里把低仰角云压暗、加横向云带，让屋脊和瓦面在正常天空下也有明度差。
@@ -4130,6 +4307,18 @@ func apply_rain_sky() -> void:
 	if arena == null or arena._env == null or arena._env.sky == null:
 		return
 	arena._env.sky.sky_material = _shader_mat(RAIN_SKY_CODE)
+
+
+## 雷域天空：冷青风暴云墙 + 旋卷云带 + 周期雷光；由 Arena.set_theme 覆盖程序化天空后调用。
+func apply_leiyu_sky() -> void:
+	if arena == null or arena._env == null or arena._env.sky == null:
+		return
+	var p: Dictionary = LEIYU_SKY_PARAMS.duplicate()
+	var cam := arena.get_viewport().get_camera_3d()
+	if cam != null:
+		var fwd := -cam.global_transform.basis.z
+		p["sun_dir"] = Vector3(fwd.x, float(p.get("sun_elev", 0.40)), fwd.z).normalized()
+	arena._env.sky.sky_material = _shader_mat(LEIYU_SKY_CODE, p)
 
 
 func _pingyao() -> void:
@@ -5197,132 +5386,557 @@ func _lujiazui() -> void:
 	_light(Vector3(0.0, 900.0, 9500.0), Color("6FA8D8"), 1.4, 12000.0)
 
 
-# ---------------------------------------------------------------- 樱花小镇
+# ---------------------------------------------------------------- 雷域
 
-func _sakura() -> void:
+## 雷域：冷青雷暴高原。空间结构由「断裂石柱环 + 下沉裂隙 + 悬浮雷岩 + 引雷塔」组成，
+## 不是给别的场景换色：近景有竖向石柱，中景有拱门残骸，远景是雷暴山脊与悬浮岩层。
+func _leiyu() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261211
+	rng.seed = 20261214
 	var g := grow
-	var deck := 940.0 * g + 600.0
-	var grass := _tex_mat("res://assets/textures/ground.png", 0.0016, Color("8FB46A"), 0.95, 0.0, 0.35, true)
-	var grass_dark := _tex_mat("res://assets/textures/ground.png", 0.0011, Color("6E9450"), 0.98, 0.0, 0.35, true)
-	var paving := _tex_mat("res://assets/textures/stone_light.png", 0.005, Color("A8988A"), 0.88, 0.0, 0.4)
-	var stone := _mat(Color("B8B0A4"), 0.95)
-	var wood := _tex_mat("res://assets/pbr/wood/Wood066_2K-JPG_Color.jpg", 0.012, Color("A87048"),
-		0.90, 0.0, 0.5, true, "res://assets/pbr/wood/Wood066_2K-JPG_NormalGL.jpg",
-		"res://assets/pbr/wood/Wood066_2K-JPG_Roughness.jpg")
-	var dark_wood := _tex_mat("res://assets/pbr/wood/Wood066_2K-JPG_Color.jpg", 0.016, Color("6A4228"),
-		0.92, 0.0, 0.5, true, "res://assets/pbr/wood/Wood066_2K-JPG_NormalGL.jpg",
-		"res://assets/pbr/wood/Wood066_2K-JPG_Roughness.jpg")
-	var roof := _tex_mat("res://assets/pbr/roof/RoofingTiles012A_2K-JPG_Color.jpg", 0.008, Color("6E7A8A"),
-		0.82, 0.0, 0.65, true, "res://assets/pbr/roof/RoofingTiles012A_2K-JPG_NormalGL.jpg",
-		"res://assets/pbr/roof/RoofingTiles012A_2K-JPG_Roughness.jpg")
-	var vermilion := _mat(Color("C8402E"), 0.82)
-	var blossom_a := _mat(Color("F7C6D8"), 0.90)
-	var blossom_b := _mat(Color("FFE0EA"), 0.90)
-	var petal := _glow(Color("FFC0D4"), 0.9)
-	_plane(18000.0, GY - 120.0, grass_dark)
-	_cyl(3400.0 * g, 6200.0 * g, 150.0, Vector3(0, GY - 75.0, 0), grass, 56)
-	_no_shadow(_disc(deck - 8.0, 2.0, 1.0, paving, 96))
-	_no_shadow(_torus(deck - 12.0, deck + 12.0, Vector3(0, 3.0, 0), stone))
+	var deck := 940.0 * g + 760.0
+	var ash := _tex_mat("res://assets/textures/stone_albedo.png", 0.0012, Color("1A2833"), 1.0, 0.0, 0.34, true)
+	var basalt := _tex_mat("res://assets/textures/stone_albedo.png", 0.0045, Color("4C6678"), 0.78, 0.08, 0.38)
+	var paving := _tex_mat("res://assets/textures/stone_light.png", 0.005, Color("33495A"), 0.64, 0.0, 0.30)
+	# 真正可见的广场台面是这块 paving 圆盘（y=1、厚 2，顶面 y=2），
+	# 湿石与反射必须改这里；改 Arena 的 _stone_b/_deck_top 都会被这层盖住
+	paving.roughness = 0.04
+	paving.metallic = 0.30
+	paving.normal_enabled = false
+	paving.roughness_texture = null
+	paving.clearcoat_enabled = true
+	paving.clearcoat = 1.0
+	paving.clearcoat_roughness = 0.02
+	var rock := _mat(Color("52697A"), 0.72, 0.12)
+	var rock_dark := _mat(Color("2C3E4A"), 0.82, 0.08)
+	# 引雷塔用深冷铁，不用暖铜，也不能发白
+	var iron := _mat(Color("5A7888"), 0.42, 0.50)
+	var ember := _glow(Color("9FD8E8"), 1.0)
+	var arc := _glow(Color("EAFBFF"), 3.4)
 	var gate_a := 3.73
-	# 町屋：围着广场一圈，正面朝棋盘
-	for i in 18:
-		var a := TAU * float(i) / 18.0 + 0.17
-		if _blocked(a) or absf(wrapf(a - gate_a, -PI, PI)) < 0.30:
-			continue
-		var r := deck + rng.randf_range(200.0, 320.0)
-		_sakura_house(Vector3(cos(a) * r, GY, sin(a) * r), -a - PI * 0.5, rng, wood, dark_wood, roof)
-	# 鸟居：正对默认机位方向的入口
-	var gate_p := Vector3(cos(gate_a) * (deck + 170.0), GY, sin(gate_a) * (deck + 170.0))
-	_sakura_torii(gate_p, -gate_a - PI * 0.5, vermilion, dark_wood)
-	# 樱树：町屋之间与广场外沿
-	for i in 22:
-		var a := TAU * float(i) / 22.0 + rng.randf_range(-0.06, 0.06)
+	_plane(24000.0, GY - 150.0, _mat(Color("101A22"), 1.0))
+	# 高原台地：比环道再抬升一层，远处形成断崖剪影
+	_cyl(3500.0 * g, 5400.0 * g, 900.0, Vector3(0, GY - 450.0, 0), ash, 64)
+	# 环道外的下沉雷沟：黑曜石深槽 + 断裂岩齿，空间上把棋盘和远景隔开
+	_no_shadow(_torus(deck + 100.0, deck + 520.0, Vector3(0, GY - 46.0, 0), _mat(Color("0A1216"), 1.0)))
+	for i in 26:
+		var a := TAU * float(i) / 26.0 + rng.randf_range(-0.04, 0.04)
 		if _blocked(a):
 			continue
-		var r := deck + rng.randf_range(300.0, 520.0)
-		_sakura_tree(Vector3(cos(a) * r, GY + 8.0, sin(a) * r), rng.randf_range(360.0, 560.0),
-			rng, dark_wood, blossom_a, blossom_b)
-	# 纸灯笼：台沿一圈暖光
+		var rr := deck + rng.randf_range(40.0, 150.0)
+		var shard := _cone(rng.randf_range(28.0, 58.0), rng.randf_range(90.0, 260.0),
+			Vector3(cos(a) * rr, GY - 26.0, sin(a) * rr), rock_dark, 5)
+		shard.rotation.z = rng.randf_range(-0.22, 0.22)
+		shard.rotation.y = -a
+	# 棋盘台面
+	_no_shadow(_disc(deck - 8.0, 2.0, 1.0, paving, 96))
+	_no_shadow(_torus(deck - 12.0, deck + 12.0, Vector3(0, 3.0, 0), basalt))
+	# 放射性地裂：从台沿向外扩散的紫色电光缝
+	for k in 26:
+		var a2 := TAU * float(k) / 26.0 + rng.randf_range(-0.07, 0.07)
+		if _blocked(a2):
+			continue
+		var r0 := deck + rng.randf_range(40.0, 150.0)
+		var r1 := r0 + rng.randf_range(520.0, 1700.0)
+		var mid_r := (r0 + r1) * 0.5
+		var crack := _box(Vector3(rng.randf_range(5.0, 11.0), 3.0, r1 - r0),
+			Vector3(cos(a2) * mid_r, GY - 2.0, sin(a2) * mid_r), arc, -a2)
+		_no_shadow(crack)
+	# 360° 地标均布：每 30° 一组断柱巨石，每 90° 一组主地标，每 180° 一座引雷塔
+	var cam_a := deg_to_rad(CAM_YAW)
 	for i in 12:
-		var a := TAU * float(i) / 12.0 + 0.11
-		if _blocked(a):
+		var a3 := TAU * float(i) / 12.0 + deg_to_rad(15.0) + rng.randf_range(-0.02, 0.02)
+		if i % 3 == 0:
 			continue
-		var r := deck - 70.0
-		_sakura_lantern(Vector3(cos(a) * r, 0.0, sin(a) * r))
-	# 落樱：横向飘散的花瓣，按广场范围回收
-	for i in 90:
-		var p := Vector3(rng.randf_range(-deck, deck), GY + rng.randf_range(160.0, 620.0),
-			rng.randf_range(-deck, deck))
-		var s := _sphere(rng.randf_range(3.0, 6.0), p, petal, 4)
-		_no_shadow(s)
-		_drift.append({"n": s,
-			"v": Vector3(rng.randf_range(-22.0, 22.0), rng.randf_range(-4.0, 2.0), rng.randf_range(-22.0, 22.0)),
-			"lim": Vector3(deck, 0.0, deck)})
-	# 远景低丘
-	var hill_mat := _mat(Color("5E7A5C"), 1.0)
-	for k in 6:
-		var a := TAU * float(k) / 6.0 + 0.31
-		var dist := rng.randf_range(4200.0, 5600.0) * g
-		var hr := rng.randf_range(800.0, 1200.0) * g
-		var hill := _sphere(hr, Vector3(cos(a) * dist, GY - hr * 0.36, sin(a) * dist), hill_mat, 14)
-		hill.scale.y = 0.60
-		_no_shadow(hill)
+		# 紧贴台沿的断柱环：像参照图那样沿着平台边缘一圈排开
+		var mr := deck + rng.randf_range(60.0, 240.0)
+		var dcam := absf(wrapf(a3 - cam_a, -PI, PI))
+		# 近镜头两侧只留矮残基，避免前景大柱压住画面
+		var hm := 620.0
+		if dcam < deg_to_rad(40.0):
+			hm = 130.0
+		elif dcam < deg_to_rad(80.0):
+			hm = 220.0
+		_leiyu_column_group(Vector3(cos(a3) * mr, GY, sin(a3) * mr), -a3 - PI * 0.5,
+			rng, basalt, rock_dark, ember, hm)
+	# 主地标：0°/180° 断拱，90°/270° 引雷塔（两塔相距 180°），站在台沿断柱环的空位上
+	for a4 in [0.0, PI]:
+		var ar := deck + rng.randf_range(300.0, 390.0)
+		_leiyu_arch(Vector3(cos(a4) * ar, GY, sin(a4) * ar), -a4 - PI * 0.5, rock, rock_dark, ember)
+	for a5 in [PI * 0.5, PI * 1.5]:
+		var tr := deck + rng.randf_range(470.0, 580.0)
+		_leiyu_rod(Vector3(cos(a5) * tr, GY, sin(a5) * tr), iron, rock_dark, arc)
+	# 近相机扇区：低矮鞍部，贴着地平线，不抢棋盘
+	for k in 7:
+		var a6 := cam_a + rng.randf_range(-0.40, 0.40)
+		var rr6 := deck + rng.randf_range(1500.0, 2500.0)
+		var mound := _cone(rng.randf_range(260.0, 520.0), rng.randf_range(110.0, 240.0),
+			Vector3(cos(a6) * rr6, GY - 40.0, sin(a6) * rr6), rock_dark, 6)
+		_no_shadow(mound)
+	# 近景低空雾：把相机侧远景的空侧盖住
+	for k in 3:
+		var mrr := deck + 1700.0 + float(k) * 380.0
+		var mc := Vector3(cos(cam_a) * mrr, GY + 90.0 + float(k) * 24.0, sin(cam_a) * mrr)
+		_leiyu_mist(mc.y, 2600.0 - float(k) * 300.0, 0.34, float(k) * 7.0, mc)
+	# 远山之间的层间雾带：360° 闭合，托出三层山的明度层次（压在台面以下，不糊棋盘）
+	for k in 3:
+		_leiyu_mist(GY + 20.0 + float(k) * 20.0, 15000.0, 0.30 - float(k) * 0.04,
+			3.0 + float(k), Vector3.ZERO)
+	# 山谷雾团：只铺在台地之外，远处形成断断续续的水汽带
+	for k in 12:
+		var ma := TAU * float(k) / 12.0 + rng.randf_range(-0.10, 0.10)
+		var mr2 := deck + rng.randf_range(2100.0, 3900.0) * g
+		var mc2 := Vector3(cos(ma) * mr2, GY + rng.randf_range(110.0, 240.0), sin(ma) * mr2)
+		_leiyu_mist(mc2.y, rng.randf_range(2800.0, 3800.0), 0.58, float(k) * 2.3, mc2)
+	# 石阵冷光：每 90° 一盏，给断柱与主地标打出轮廓
+	for k in 4:
+		var la := TAU * float(k) / 4.0 + 0.35
+		_light(Vector3(cos(la) * (deck + 400.0), 520.0, sin(la) * (deck + 400.0)),
+			Color("7FC8E0"), 2.4, 1600.0 * g)
+	# 四角高空冷光：从风暴云底斜切下来，给石柱与棋子边缘打出轮廓
+	for k in 4:
+		var ha := TAU * float(k) / 4.0 + 0.9
+		_light(Vector3(cos(ha) * (deck + 900.0), 1500.0, sin(ha) * (deck + 900.0)),
+			Color("4F9FD8"), 2.4, 2600.0 * g)
+	# 悬浮石冠：远侧石冠，近侧自动升空/淡出，不压棋盘
+	# 台面符文：不用透明叠加（会被湿石天空反射洗掉），改成不透明自发光，远看仍是清晰符文
+	var rune := StandardMaterial3D.new()
+	rune.albedo_color = Color("061A24")
+	rune.roughness = 0.55
+	rune.emission_enabled = true
+	rune.emission = Color("0A9AD0")
+	rune.emission_energy_multiplier = 1.1
+	rune.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var glyph := rune.duplicate() as StandardMaterial3D
+	glyph.emission = Color("00C8FF")
+	glyph.emission_energy_multiplier = 1.6
+	var glyph_dark := StandardMaterial3D.new()
+	glyph_dark.albedo_color = Color("04121C")
+	glyph_dark.roughness = 0.75
+	glyph_dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_leiyu_runes(deck, rng, rune, glyph, glyph_dark)
+	_leiyu_crown(deck, rng, rock, rock_dark, arc)
+	# 远景雷暴山脊：三层完整闭合环，明度自近向远递升
+	_ridge_ring(deck + 2800.0 * g, 1500.0 * g, Color("22353F"), 20261214, 11.0)
+	_ridge_ring(deck + 3900.0 * g, 2100.0 * g, Color("3E6274"), 20261215, 8.0)
+	_ridge_ring(deck + 5400.0 * g, 2900.0 * g, Color("6E97A8"), 20261216, 6.0)
+	# 雷光照明：台沿与引雷塔各一盏，强调空间纵深
+	_light(Vector3(0.0, 260.0, 0.0), Color("8FD8F0"), 2.6, 3000.0 * g)
+	_light(Vector3(cos(gate_a) * (deck + 700.0), 900.0, sin(gate_a) * (deck + 700.0)),
+		Color("BFF0FF"), 3.4, 2400.0 * g)
+	_light(Vector3(cos(gate_a) * (deck + 5200.0 * g), 1400.0, sin(gate_a) * (deck + 5200.0 * g)),
+		Color("4FA8D8"), 3.8, 7600.0 * g)
 
 
-func _sakura_house(pos: Vector3, yaw: float, rng: RandomNumberGenerator,
-		wall: Material, dark: Material, roof: Material) -> void:
+func _leiyu_column_group(pos: Vector3, yaw: float, rng: RandomNumberGenerator,
+		mat: Material, dark: Material, glow: Material, hmax: float) -> void:
+	# 断柱巨石组：高瘦整石，断口不规则，柱脚与断口只有冷白电光，没有亮白平顶
 	var n := Node3D.new()
 	n.position = pos
 	n.rotation.y = yaw
 	add_child(n)
-	var w := rng.randf_range(260.0, 360.0)
-	var d := rng.randf_range(230.0, 300.0)
-	var h := rng.randf_range(170.0, 240.0)
-	arena._add_box(n, Vector3(w, h, d), Vector3(0, h * 0.5, 0), wall)
-	arena._add_box(n, Vector3(w + 26.0, 22.0, d + 26.0), Vector3(0, h + 10.0, 0), dark)
-	for side in [-1, 1]:
-		var slab: MeshInstance3D = arena._add_box(n, Vector3(w + 96.0, 14.0, d * 0.64),
-			Vector3(0, h + 42.0, side * d * 0.27), roof)
-		slab.rotation.x = side * deg_to_rad(22.0)
-	arena._add_box(n, Vector3(w * 0.34, h * 0.60, 4.0), Vector3(0, h * 0.30, d * 0.5 + 2.0), dark)
-	var win: MeshInstance3D = arena._add_box(n, Vector3(w * 0.46, h * 0.32, 4.0),
-		Vector3(0, h * 0.60, d * 0.5 + 2.0), _glow(Color("FFD9A0"), 0.9))
-	win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cnt := rng.randi_range(4, 6)
+	for k in cnt:
+		var w := rng.randf_range(62.0, 105.0)
+		var d := rng.randf_range(56.0, 95.0)
+		var h := maxf(100.0, hmax * rng.randf_range(0.38, 1.0))
+		var x := (float(k) - float(cnt - 1) * 0.5) * rng.randf_range(85.0, 125.0)
+		var z := rng.randf_range(-46.0, 46.0)
+		var slab: MeshInstance3D = arena._add_box(n, Vector3(w, h, d), Vector3(x, h * 0.5, z),
+			mat if k % 3 != 2 else dark, rng.randf_range(-0.14, 0.14))
+		slab.rotation.z = rng.randf_range(-0.05, 0.05)
+		# 不规则断口：2~3 块错位斜切石片，随机尺寸与倾角，杜绝整片亮顶
+		for c in rng.randi_range(2, 3):
+			var cw := w * rng.randf_range(0.28, 0.62) * (1.0 if c > 0 else 1.15)
+			var cd := d * rng.randf_range(0.40, 0.92)
+			var chip: MeshInstance3D = arena._add_box(n, Vector3(cw, rng.randf_range(12.0, 26.0), cd),
+				Vector3(x + w * rng.randf_range(-0.30, 0.30), h + rng.randf_range(3.0, 24.0),
+					z + d * rng.randf_range(-0.18, 0.18)),
+				dark if c % 2 == 0 else mat, rng.randf_range(-0.42, 0.42))
+			chip.rotation.z = rng.randf_range(0.14, 0.55) * (1.0 if rng.randf() > 0.5 else -1.0)
+			chip.rotation.x = rng.randf_range(-0.18, 0.18)
+		# 斜切断口：大楔块骑在柱顶上，明显突出并盖住平顶（旧版楔块几乎全埋在柱身里）
+		var ph := rng.randf_range(90.0, 185.0)
+		var pm := PrismMesh.new()
+		pm.size = Vector3(w * rng.randf_range(1.00, 1.30), ph, d * rng.randf_range(1.00, 1.30))
+		pm.left_to_right = rng.randf() > 0.5
+		var wm := MeshInstance3D.new()
+		wm.mesh = pm
+		wm.material_override = dark if rng.randf() < 0.55 else mat
+		wm.position = Vector3(x + rng.randf_range(-w * 0.10, w * 0.10), h + ph * 0.16,
+			z + rng.randf_range(-d * 0.10, d * 0.10))
+		wm.rotation = Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.30, 0.30),
+			rng.randf_range(0.28, 0.55) * (1.0 if rng.randf() > 0.5 else -1.0))
+		wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(wm)
+		# 冷白电光：柱脚一圈细亮边 + 正面竖向断口 + 断口尖端的随机裂纹
+		for fz in [-0.51, 0.51]:
+			arena._add_box(n, Vector3(7.0, h * rng.randf_range(0.34, 0.62), 7.0),
+				Vector3(x, h * 0.42, d * fz), glow)
+			arena._add_box(n, Vector3(w * 0.96, 8.0, 5.0), Vector3(x, 6.0, d * fz), glow)
+		for fx in [-0.51, 0.51]:
+			arena._add_box(n, Vector3(5.0, 8.0, d * 0.96), Vector3(x + w * fx, 6.0, z), glow)
+		# 顶面断口裂纹：随机走向的 1~2 道细电光，贴着断面散开
+		for g in rng.randi_range(1, 2):
+			var clen := w * rng.randf_range(0.34, 0.78)
+			arena._add_box(n, Vector3(clen, 4.5, 4.5),
+				Vector3(x + w * rng.randf_range(-0.26, 0.26), h + rng.randf_range(8.0, 20.0),
+					z + d * rng.randf_range(-0.30, 0.30)), glow, rng.randf_range(0.0, TAU))
+		arena._add_box(n, Vector3(w * 0.26, 4.0, 4.0),
+			Vector3(x + w * rng.randf_range(-0.30, 0.30), h + 26.0, z + d * rng.randf_range(-0.30, 0.30)),
+			glow, rng.randf_range(0.0, TAU))
 
 
-func _sakura_torii(pos: Vector3, yaw: float, mat: Material, dark: Material) -> void:
+func _leiyu_arch(pos: Vector3, yaw: float, mat: Material, dark: Material, glow: Material) -> void:
+	# 主地标：粗壮的断拱石门，两柱一梁，断口留在门楣中缝
 	var n := Node3D.new()
 	n.position = pos
 	n.rotation.y = yaw
 	add_child(n)
+	var h := 860.0
 	for side in [-1, 1]:
-		arena._add_cyl(n, 26.0, 30.0, 380.0, Vector3(side * 150.0, 190.0, 0), mat, 12)
-		arena._add_cyl(n, 38.0, 42.0, 22.0, Vector3(side * 150.0, 11.0, 0), dark, 12)
-	arena._add_box(n, Vector3(420.0, 30.0, 44.0), Vector3(0, 368.0, 0), mat)
-	arena._add_box(n, Vector3(360.0, 20.0, 34.0), Vector3(0, 316.0, 0), mat)
-	arena._add_box(n, Vector3(430.0, 26.0, 74.0), Vector3(0, 394.0, 0), dark)
+		arena._add_box(n, Vector3(140.0, h, 170.0), Vector3(250.0 * float(side), h * 0.5, 0), mat if side < 0 else dark)
+		arena._add_box(n, Vector3(190.0, 46.0, 220.0), Vector3(250.0 * float(side), 23.0, 0), dark)
+		var beam: MeshInstance3D = arena._add_box(n, Vector3(230.0, 90.0, 190.0), Vector3(190.0 * float(side), h + 30.0, 0), mat)
+		beam.rotation.z = 0.08 * float(side)
+		arena._add_box(n, Vector3(10.0, h * 0.72, 10.0),
+			Vector3(250.0 * float(side) + 70.0 * float(side), h * 0.45, 86.0), glow)
+	# 门楣中缝电弧
+	arena._add_box(n, Vector3(18.0, 260.0, 16.0), Vector3(0.0, h + 40.0, 0), glow)
 
 
-func _sakura_tree(pos: Vector3, h: float, rng: RandomNumberGenerator,
-		trunk: Material, a: Material, b: Material) -> void:
-	var th := h * 0.40
-	_cyl(10.0, 24.0, th, pos + Vector3(0, th * 0.5, 0), trunk, 7)
+## 贴地雾片：水平薄雾，用于相机侧浓雾和远山层间雾带
+func _leiyu_mist(y: float, size: float, alpha: float, seed: float, center: Vector3) -> void:
+	var mat := _shader_mat(LEIYU_MIST_CODE, {
+		"tint": Color(0.55, 0.85, 0.93, alpha),
+		"seed": seed,
+	})
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size * 0.62)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = mat
+	mi.position = Vector3(center.x, y, center.z)
+	mi.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+## 平台发光符文：两圈同心符文环 + 切向刻度 + 径向刻线 + 八方菱形，贴着湿石台面
+func _leiyu_runes(deck: float, rng: RandomNumberGenerator, rm: Material, gm: Material,
+		gdark: Material) -> void:
+	var n := Node3D.new()
+	n.name = "LeiyuRunes"
+	add_child(n)
+	var rings := [0.72, 0.865]
+	for ri in rings.size():
+		var rr := deck * float(rings[ri])
+		_torus(rr - 8.0, rr + 8.0, Vector3(0, 6.0, 0), rm)
+		var seg := 18 if ri == 0 else 22
+		for i in seg:
+			var a := TAU * float(i) / float(seg) + (0.0 if ri == 0 else TAU / 80.0)
+			var long := 46.0 if i % 5 == 0 else 26.0
+			var tick: MeshInstance3D = arena._add_box(n, Vector3(long, 2.6, 7.0),
+				Vector3(cos(a) * rr, 6.4, sin(a) * rr), rm, -(a + PI * 0.5))
+			tick.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 径向刻线：把两环连成法阵
+	for i in 8:
+		var a := TAU * float(i) / 8.0
+		var mid := deck * 0.7925
+		var tick2: MeshInstance3D = arena._add_box(n, Vector3(deck * 0.145 * 0.86, 2.6, 6.0),
+			Vector3(cos(a) * mid, 6.4, sin(a) * mid), rm, -a)
+		tick2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 八方菱形节点
+	for i in 6:
+		var a := TAU * float(i) / 6.0 + PI * 0.125
+		var rr2 := deck * 0.7925
+		var dm: MeshInstance3D = arena._add_box(n, Vector3(28.0, 2.4, 28.0),
+			Vector3(cos(a) * rr2, 6.4, sin(a) * rr2), rm, -a + PI * 0.25)
+		dm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 十六枚符文：外圈细环 + 5~6 道笔画组成的印记，尺度收在环内，湿石上能看清是符文而不是方向箭头
+	var templates := [
+		[[0.0, -0.82, 0.0, 0.82], [-0.52, -0.52, 0.52, -0.52], [-0.52, 0.02, 0.02, 0.02], [0.02, 0.02, 0.02, -0.40]],
+		[[-0.52, -0.80, -0.52, 0.80], [0.52, -0.80, 0.52, 0.80], [-0.52, 0.48, 0.52, 0.48], [0.0, -0.80, 0.0, 0.05]],
+		[[0.0, -0.82, 0.0, 0.10], [-0.55, 0.10, 0.0, 0.82], [0.55, 0.10, 0.0, 0.82], [-0.36, -0.36, 0.36, -0.36]],
+		[[-0.50, -0.78, -0.50, 0.78], [-0.50, 0.78, 0.45, 0.40], [0.45, 0.40, 0.45, -0.78], [-0.30, 0.0, 0.22, 0.0]],
+		[[0.0, -0.82, 0.0, 0.82], [-0.48, 0.66, 0.48, 0.66], [-0.34, -0.66, 0.34, -0.24]],
+		[[-0.46, -0.80, 0.46, -0.40], [0.46, -0.40, 0.46, 0.80], [-0.46, 0.10, 0.46, 0.10], [-0.20, 0.10, -0.20, 0.80]],
+	]
+	for i in 16:
+		var a := TAU * float(i) / 16.0 + PI / 16.0
+		var rr3 := deck * 0.7925
+		var gn := Node3D.new()
+		gn.position = Vector3(cos(a) * rr3, 6.8, sin(a) * rr3)
+		gn.rotation.y = -(a + PI * 0.5)
+		n.add_child(gn)
+		arena._add_torus(gn, 74.0, 82.0, Vector3(0, -0.5, 0), rm)
+		var tpl: Array = templates[(i * 5 + 2) % templates.size()]
+		for seg in tpl:
+			var x0 := float(seg[0]) * 46.0
+			var z0 := float(seg[1]) * 74.0
+			var x1 := float(seg[2]) * 46.0
+			var z1 := float(seg[3]) * 74.0
+			var mx := (x0 + x1) * 0.5
+			var mz := (z0 + z1) * 0.5
+			var ln := Vector2(x1 - x0, z1 - z0).length()
+			var yaw := atan2(-(z1 - z0), x1 - x0)
+			# 深色描边垫在笔画下方，湿石反光再亮也能看清符文轮廓
+			var dark_stroke: MeshInstance3D = arena._add_box(gn, Vector3(ln + 6.0, 2.0, 22.0),
+				Vector3(mx, -0.8, mz), gdark, yaw)
+			dark_stroke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var mi: MeshInstance3D = arena._add_box(gn, Vector3(ln, 3.0, 12.0),
+				Vector3(mx, 0.0, mz), gm, yaw)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## 悬浮石冠：石块聚成连续的冠冕带，挂在旋转父节点上，只转父节点；
+## 只保留平台正上方与远侧的弧段，近相机方位升空并淡出，边缘 0.6 秒过渡。
+func _leiyu_crown(deck: float, rng: RandomNumberGenerator,
+		mat: Material, dark: Material, arc: Material) -> void:
+	var holder := Node3D.new()
+	holder.name = "LeiyuCrown"
+	add_child(holder)
+	_spin.append({"n": holder, "axis": "y", "s": 0.03})
+	var cam_a := deg_to_rad(CAM_YAW)
+	var in_a := deg_to_rad(114.0)
+	var out_a := deg_to_rad(140.0)
+	var near_a := deg_to_rad(22.0)
+	var vis := 0.90
+	# 环绕雷弧：沿冠冕带铺开，先把「撕裂环」的形态立起来
+	var arcs_n := 9
+	for j in arcs_n:
+		var aa := cam_a + PI + (float(j) - float(arcs_n - 1) * 0.5) * 0.21 + rng.randf_range(-0.02, 0.02)
+		var ar := deck * 0.80 + rng.randf_range(-90.0, 60.0)
+		var adc := wrapf(aa - (cam_a + PI), -PI, PI)
+		var aarch := maxf(cos(clampf(adc, -1.42, 1.42)), 0.0)
+		var ay := rng.randf_range(1450.0, 1620.0) + aarch * 380.0
+		var d0 := absf(wrapf(aa - cam_a, -PI, PI))
+		var av := smoothstep(in_a, out_a, d0) * vis
+		if d0 < near_a:
+			av = 0.0
+		var amat := StandardMaterial3D.new()
+		amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		amat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		amat.albedo_color = Color(0.60, 0.90, 1.0, 0.85 * av)
+		amat.emission_enabled = true
+		amat.emission = Color(0.55, 0.85, 1.0)
+		amat.emission_energy_multiplier = 5.6 * av
+		amat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		amat.render_priority = -1
+		var an := Node3D.new()
+		an.position = Vector3(cos(aa) * ar, ay, sin(aa) * ar)
+		an.rotation.y = -(aa + PI * 0.5)
+		holder.add_child(an)
+		# 折线段拼成的环弧：像电弧在冠冕带里跳，而不是一条直灯管
+		var span := rng.randf_range(0.22, 0.34)
+		for s in 4:
+			var t := (float(s) + 0.5) / 4.0 - 0.5
+			var seg: MeshInstance3D = arena._add_box(an,
+				Vector3(ar * span / 4.0 * rng.randf_range(0.9, 1.35), 9.0, 9.0),
+				Vector3(t * ar * span, rng.randf_range(-40.0, 40.0), rng.randf_range(-24.0, 24.0)),
+				amat, rng.randf_range(-0.16, 0.16))
+			seg.rotation.z = rng.randf_range(-0.22, 0.22)
+			seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var bar2: MeshInstance3D = arena._add_box(an, Vector3(ar * span * 0.55, 5.0, 5.0),
+			Vector3(0.0, rng.randf_range(-60.0, 60.0), rng.randf_range(-30.0, 30.0)),
+			amat, rng.randf_range(-0.10, 0.10))
+		bar2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_crown_chunks.append({"n": an, "y": ay, "f": 0.0, "p": 0.0,
+			"mats": [amat], "en": [5.6], "a": av, "lift": 0.0})
+	# 三层错落厚石簇：内低外高叠成弧形厚冠，半径收在平台上方，弧感更强
+	var rows := [
+		{"rf": 0.70, "off": 0.0, "y0": 1360.0, "y1": 1500.0, "hw": 92.0, "hh": 200.0, "rd": 120.0, "n": 34, "arch": 420.0},
+		{"rf": 0.80, "off": 0.016, "y0": 1520.0, "y1": 1700.0, "hw": 110.0, "hh": 280.0, "rd": 158.0, "n": 38, "arch": 520.0},
+		{"rf": 0.89, "off": 0.032, "y0": 1710.0, "y1": 1880.0, "hw": 88.0, "hh": 230.0, "rd": 125.0, "n": 28, "arch": 600.0},
+	]
+	for row in rows:
+		var rf: float = float(row["rf"])
+		var rn: int = int(row["n"])
+		var hw: float = float(row["hw"])
+		var hh: float = float(row["hh"])
+		var rd: float = float(row["rd"])
+		for i in rn:
+			var a := TAU * float(i) / float(rn) + float(row["off"]) + rng.randf_range(-0.008, 0.008)
+			var r := deck * rf + rng.randf_range(-34.0, 34.0)
+			# 拱顶抬升：弧带中心最高、两端渐低，读成扣在平台上方的弧形厚冠
+			var dc := wrapf(a - (cam_a + PI), -PI, PI)
+			var arch := maxf(cos(clampf(dc, -1.42, 1.42)), 0.0)
+			var y := rng.randf_range(float(row["y0"]), float(row["y1"])) + arch * float(row["arch"])
+			var d0 := absf(wrapf(a - cam_a, -PI, PI))
+			var a0 := smoothstep(in_a, out_a, d0) * vis
+			if d0 < near_a:
+				a0 = 0.0
+			var l0 := 1400.0 if d0 < near_a else 0.0
+			var chunk := Node3D.new()
+			chunk.position = Vector3(cos(a) * r, y + l0, sin(a) * r)
+			chunk.rotation.y = -(a + PI * 0.5) + rng.randf_range(-0.22, 0.22)
+			holder.add_child(chunk)
+			# 每个碎块独立材质，才能单独淡出；雾青石面，远侧不糊进夜色
+			var cm := StandardMaterial3D.new()
+			cm.albedo_color = Color("637D8C")
+			cm.albedo_color.a = a0
+			cm.roughness = 0.88
+			cm.metallic = 0.03
+			cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			cm.emission_enabled = true
+			cm.emission = Color("152837")
+			cm.emission_energy_multiplier = 0.60 * a0
+			cm.render_priority = -2
+			var am := StandardMaterial3D.new()
+			am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			am.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			am.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			am.albedo_color = Color(0.62, 0.92, 1.0, 0.9 * a0)
+			am.emission_enabled = true
+			am.emission = Color(0.55, 0.87, 1.0)
+			am.emission_energy_multiplier = 6.4 * a0
+			am.cull_mode = BaseMaterial3D.CULL_DISABLED
+			am.render_priority = -2
+			# 厚石簇：3~5 块粗石叠成一簇，形成有厚度的冠体
+			var cnt := rng.randi_range(3, 5)
+			for k in cnt:
+				var xo := (float(k) - float(cnt - 1) * 0.5) * rng.randf_range(40.0, 62.0)
+				var shard: MeshInstance3D = arena._add_box(chunk,
+					Vector3(rng.randf_range(hw * 0.52, hw * 1.05), rng.randf_range(hh * 0.55, hh),
+						rng.randf_range(rd * 0.55, rd)),
+					Vector3(xo, rng.randf_range(-58.0, 62.0), rng.randf_range(-rd * 0.22, rd * 0.22)),
+					cm, rng.randf_range(-0.22, 0.22))
+				shard.rotation = Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(-0.26, 0.26),
+					rng.randf_range(-0.22, 0.22))
+				shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# 冠顶尖石：少数簇向上拖出高刺，冠的轮廓更尖
+			if rng.randf() < 0.30:
+				var spike: MeshInstance3D = arena._add_box(chunk,
+					Vector3(rng.randf_range(26.0, 54.0), rng.randf_range(hh * 0.9, hh * 1.7),
+						rng.randf_range(26.0, 56.0)),
+					Vector3(rng.randf_range(-40.0, 40.0), rng.randf_range(30.0, 90.0), rng.randf_range(-30.0, 30.0)),
+					cm, rng.randf_range(-0.3, 0.3))
+				spike.rotation.z = rng.randf_range(-0.24, 0.24)
+				spike.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# 碎屑：少量小块补在冠带下方
+			for k in rng.randi_range(1, 2):
+				var debr: MeshInstance3D = arena._add_box(chunk,
+					Vector3(rng.randf_range(24.0, 52.0), rng.randf_range(22.0, 48.0), rng.randf_range(24.0, 52.0)),
+					Vector3(rng.randf_range(-70.0, 70.0), rng.randf_range(-80.0, 20.0), rng.randf_range(-50.0, 50.0)),
+					cm, rng.randf_range(0.0, TAU))
+				debr.rotation = Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.0, TAU),
+					rng.randf_range(-0.5, 0.5))
+				debr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# 长条裂片：少数冠块拖出的切线石板
+			if rng.randf() < 0.25:
+				var long_sz := rng.randf_range(160.0, 340.0)
+				var lpos := Vector3(rng.randf_range(-24.0, 24.0), rng.randf_range(-24.0, 24.0),
+					rng.randf_range(-24.0, 24.0))
+				var long_shard: MeshInstance3D = arena._add_box(chunk, Vector3(long_sz, 20.0, 24.0),
+					lpos, cm, rng.randf_range(-0.2, 0.2))
+				long_shard.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.2, 0.2),
+					rng.randf_range(-0.35, 0.35))
+				long_shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var long_glow: MeshInstance3D = arena._add_box(chunk, Vector3(long_sz * 0.9, 9.0, 9.0),
+					lpos, am, 0.0)
+				long_glow.rotation = long_shard.rotation
+				long_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# 断口冷白电光
+			for k in rng.randi_range(1, 2):
+				var vein: MeshInstance3D = arena._add_box(chunk, Vector3(10.0, rng.randf_range(50.0, 150.0), 10.0),
+					Vector3(rng.randf_range(-44.0, 44.0), rng.randf_range(-40.0, 40.0), rng.randf_range(-44.0, 44.0)),
+					am, rng.randf_range(0.0, TAU))
+				vein.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_crown_chunks.append({"n": chunk, "y": y, "f": rng.randf_range(0.25, 0.55),
+				"p": rng.randf_range(0.0, TAU), "mats": [cm, am], "en": [0.60, 6.4], "a": a0, "lift": l0})
+	# 冠带两端补石收口：带宽向两侧渐收，右侧不再留出断口式缺口
+	for side in [-1, 1]:
+		var ae := cam_a + PI + float(side) * (out_a - deg_to_rad(7.0))
+		var de := absf(wrapf(ae - cam_a, -PI, PI))
+		var a0e := smoothstep(in_a, out_a, de) * vis
+		var re := deck * 0.86 + rng.randf_range(-50.0, 40.0)
+		var ye := rng.randf_range(1360.0, 1560.0)
+		var cap := Node3D.new()
+		cap.position = Vector3(cos(ae) * re, ye, sin(ae) * re)
+		cap.rotation.y = -(ae + PI * 0.5) + rng.randf_range(-0.18, 0.18)
+		holder.add_child(cap)
+		var ccm := StandardMaterial3D.new()
+		ccm.albedo_color = Color("5E7887")
+		ccm.albedo_color.a = a0e
+		ccm.roughness = 0.88
+		ccm.metallic = 0.03
+		ccm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ccm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		ccm.emission_enabled = true
+		ccm.emission = Color("152837")
+		ccm.emission_energy_multiplier = 0.60 * a0e
+		ccm.render_priority = -2
+		var cam2 := StandardMaterial3D.new()
+		cam2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		cam2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cam2.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		cam2.albedo_color = Color(0.62, 0.92, 1.0, 0.9 * a0e)
+		cam2.emission_enabled = true
+		cam2.emission = Color(0.55, 0.87, 1.0)
+		cam2.emission_energy_multiplier = 6.4 * a0e
+		cam2.cull_mode = BaseMaterial3D.CULL_DISABLED
+		cam2.render_priority = -2
+		for k in rng.randi_range(4, 6):
+			var xo := (float(k) - 2.5) * rng.randf_range(44.0, 62.0)
+			var capsh: MeshInstance3D = arena._add_box(cap,
+				Vector3(rng.randf_range(50.0, 92.0), rng.randf_range(120.0, 245.0),
+					rng.randf_range(46.0, 82.0)),
+				Vector3(xo, rng.randf_range(-34.0, 34.0), rng.randf_range(-30.0, 30.0)),
+				ccm, rng.randf_range(-0.24, 0.24))
+			capsh.rotation = Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(-0.28, 0.28),
+				rng.randf_range(-0.24, 0.24))
+			capsh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var caparc: MeshInstance3D = arena._add_box(cap,
+			Vector3(rng.randf_range(150.0, 260.0), 9.0, 9.0),
+			Vector3(0.0, rng.randf_range(-26.0, 26.0), rng.randf_range(-20.0, 20.0)), cam2,
+			rng.randf_range(-0.08, 0.08))
+		caparc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_crown_chunks.append({"n": cap, "y": ye, "f": rng.randf_range(0.3, 0.5),
+			"p": rng.randf_range(0.0, TAU), "mats": [ccm, cam2], "en": [0.60, 6.4], "a": a0e, "lift": 0.0})
+
+
+func _leiyu_rod(pos: Vector3, iron: Material, dark: Material, arc: Material) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	add_child(n)
+	# 加大体量：深冷铁基座 + 三重箍环 + 高杆 + 顶部雷球
+	arena._add_cyl(n, 260.0, 330.0, 66.0, Vector3(0, 33.0, 0), dark, 14)
+	for k in 3:
+		arena._add_torus(n, 168.0 - float(k) * 34.0, 212.0 - float(k) * 34.0,
+			Vector3(0, 78.0 + float(k) * 62.0, 0), iron)
+	var rod: MeshInstance3D = arena._add_cyl(n, 17.0, 27.0, 1260.0, Vector3(0, 700.0, 0), iron, 12)
+	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for k in 5:
-		var off := Vector3(rng.randf_range(-h * 0.22, h * 0.22), th + rng.randf_range(0.0, h * 0.24),
-			rng.randf_range(-h * 0.22, h * 0.22))
-		var r := rng.randf_range(h * 0.14, h * 0.20)
-		var s := _sphere(r, pos + off, a if k % 2 == 0 else b, 8)
-		s.scale = Vector3(1.20, 0.72, 1.15)
-		_no_shadow(s)
+		arena._add_torus(n, 44.0, 60.0, Vector3(0, 900.0 + float(k) * 92.0, 0), arc)
+	var orb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 78.0
+	sm.height = 156.0
+	sm.radial_segments = 12
+	sm.rings = 6
+	orb.mesh = sm
+	orb.material_override = arc
+	orb.position = Vector3(0, 1380.0, 0)
+	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(orb)
+	_pulse.append({"n": orb, "base": 1.0, "amp": 0.12, "f": 5.6, "p": 0.0})
+	# 顶端分叉避雷针
+	for side in [-1, 1]:
+		var branch: MeshInstance3D = arena._add_cyl(n, 6.0, 11.0, 260.0,
+			Vector3(62.0 * float(side), 1540.0, 0), iron, 6)
+		branch.rotation.z = -0.38 * float(side)
 
 
-func _sakura_lantern(pos: Vector3) -> void:
-	_cyl(8.0, 10.0, 190.0, pos + Vector3(0, 95.0, 0), _mat(Color("5A3A24"), 0.9), 6)
-	var lamp := _box(Vector3(44.0, 54.0, 44.0), pos + Vector3(0, 210.0, 0), _glow(Color("FFD0A0"), 1.3))
-	_no_shadow(lamp)
-	_no_shadow(_box(Vector3(54.0, 8.0, 54.0), pos + Vector3(0, 240.0, 0), _mat(Color("3A2A22"), 0.9)))
+func _add_vein(parent: Node3D, length: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(5.0, length, 5.0)
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
 
 
 # ---------------------------------------------------------------- 星辉营地
@@ -5439,142 +6053,6 @@ func _camp_pine(pos: Vector3, h: float, mat: Material) -> void:
 		_no_shadow(_cone(r, ch, pos + Vector3(0, h * (0.30 + 0.19 * float(k)), 0), mat, 7))
 
 
-# ---------------------------------------------------------------- 风车麦田
-
-func _windmill() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261213
-	var g := grow
-	var deck := 940.0 * g + 640.0
-	var wheat := _tex_mat("res://assets/pbr/plaster/Plaster001_2K-JPG_Color.jpg", 0.0016, Color("B8B45C"),
-		0.95, 0.0, 0.35, true, "res://assets/pbr/plaster/Plaster001_2K-JPG_NormalGL.jpg",
-		"res://assets/pbr/plaster/Plaster001_2K-JPG_Roughness.jpg")
-	var wheat_dark := _tex_mat("res://assets/pbr/plaster/Plaster001_2K-JPG_Color.jpg", 0.0011, Color("8E9A48"),
-		0.97, 0.0, 0.35, true, "res://assets/pbr/plaster/Plaster001_2K-JPG_NormalGL.jpg",
-		"res://assets/pbr/plaster/Plaster001_2K-JPG_Roughness.jpg")
-	var dirt := _tex_mat("res://assets/pbr/plaster/Plaster001_2K-JPG_Color.jpg", 0.008, Color("B0925A"),
-		1.0, 0.0, 0.5, true, "res://assets/pbr/plaster/Plaster001_2K-JPG_NormalGL.jpg",
-		"res://assets/pbr/plaster/Plaster001_2K-JPG_Roughness.jpg")
-	var wood := _tex_mat("res://assets/pbr/wood/Wood066_2K-JPG_Color.jpg", 0.014, Color("6A4A2E"),
-		0.92, 0.0, 0.5, true, "res://assets/pbr/wood/Wood066_2K-JPG_NormalGL.jpg",
-		"res://assets/pbr/wood/Wood066_2K-JPG_Roughness.jpg")
-	var dark_wood := _tex_mat("res://assets/pbr/wood/Wood066_2K-JPG_Color.jpg", 0.018, Color("4A3220"),
-		0.94, 0.0, 0.5, true, "res://assets/pbr/wood/Wood066_2K-JPG_NormalGL.jpg",
-		"res://assets/pbr/wood/Wood066_2K-JPG_Roughness.jpg")
-	var plaster := _mat(Color("E8E0D0"), 0.90)
-	var roof := _tex_mat("res://assets/pbr/roof/RoofingTiles012A_2K-JPG_Color.jpg", 0.010, Color("8A5A3A"),
-		0.88, 0.0, 0.6, true, "res://assets/pbr/roof/RoofingTiles012A_2K-JPG_NormalGL.jpg",
-		"res://assets/pbr/roof/RoofingTiles012A_2K-JPG_Roughness.jpg")
-	var blade_mat := _mat(Color("E8E4D4"), 0.88)
-	blade_mat.emission_enabled = true
-	blade_mat.emission = Color("6A6048")
-	blade_mat.emission_energy_multiplier = 0.45
-	var hay := _mat(Color("E8C860"), 0.95)
-	var stone := _mat(Color("B8A888"), 0.95)
-	var gate_a := 3.73
-	_plane(20000.0, GY - 120.0, wheat_dark)
-	_cyl(3600.0 * g, 6600.0 * g, 150.0, Vector3(0, GY - 75.0, 0), wheat, 56)
-	_no_shadow(_disc(deck - 8.0, 2.0, 1.0, dirt, 96))
-	_no_shadow(_torus(deck - 12.0, deck + 12.0, Vector3(0, 3.0, 0), stone))
-	# 麦浪：外圈成片麦秆
-	for i in 420:
-		var a := rng.randf() * TAU
-		if _blocked(a):
-			continue
-		var r := deck + rng.randf_range(70.0, 1100.0)
-		var hh := rng.randf_range(90.0, 160.0)
-		var tuft := _cone(14.0, hh, Vector3(cos(a) * r, GY + hh * 0.5, sin(a) * r),
-			hay if i % 3 else wheat_dark, 4)
-		_no_shadow(tuft)
-	# 风车：远侧地标，叶片持续旋转
-	var wm_p := Vector3(cos(gate_a) * (deck + 360.0), GY, sin(gate_a) * (deck + 360.0))
-	_windmill_tower(wm_p, atan2(-cos(gate_a), -sin(gate_a)), plaster, wood, dark_wood, blade_mat)
-	# 谷仓：侧向
-	var barn_a := gate_a + 0.62
-	var barn_p := Vector3(cos(barn_a) * (deck + 300.0), GY, sin(barn_a) * (deck + 300.0))
-	_windmill_barn(barn_p, -barn_a - PI * 0.5, rng, wood, dark_wood, roof)
-	# 草垛
-	for i in 7:
-		var a := gate_a - 0.9 + float(i) * 0.28
-		var r := deck + rng.randf_range(200.0, 360.0)
-		_haystack(Vector3(cos(a) * r, GY, sin(a) * r), rng.randf_range(55.0, 85.0),
-			rng.randf_range(90.0, 130.0), hay)
-	# 木栅栏：广场外沿一段
-	_windmill_fence(gate_a - 1.25, gate_a - 0.35, deck + 120.0, wood, 9)
-	# 远丘
-	var hill_mat := _mat(Color("6A7040"), 1.0)
-	for k in 6:
-		var a := TAU * float(k) / 6.0 + 0.23
-		var dist := rng.randf_range(4400.0, 5800.0) * g
-		var hr := rng.randf_range(820.0, 1250.0) * g
-		var hill := _sphere(hr, Vector3(cos(a) * dist, GY - hr * 0.36, sin(a) * dist), hill_mat, 14)
-		hill.scale.y = 0.62
-		_no_shadow(hill)
-
-
-func _windmill_tower(pos: Vector3, yaw: float,
-		wall: Material, wood: Material, dark: Material, blade: Material) -> void:
-	var n := Node3D.new()
-	n.position = pos
-	n.rotation.y = yaw
-	add_child(n)
-	var h := 520.0
-	arena._add_cyl(n, 120.0, 190.0, h, Vector3(0, h * 0.5, 0), wall, 12)
-	arena._add_cyl(n, 34.0, 196.0, 150.0, Vector3(0, h + 75.0, 0), dark, 10)
-	arena._add_cyl(n, 10.0, 30.0, 40.0, Vector3(0, h * 0.30, 0), wood, 8)
-	var win: MeshInstance3D = arena._add_box(n, Vector3(42.0, 62.0, 6.0),
-		Vector3(0, h * 0.62, 168.0), _glow(Color("FFD090"), 0.9))
-	win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var hub := Node3D.new()
-	hub.position = Vector3(0, h + 40.0, 186.0)
-	n.add_child(hub)
-	for k in 4:
-		var arm := Node3D.new()
-		arm.rotation.z = TAU * float(k) / 4.0
-		hub.add_child(arm)
-		arena._add_box(arm, Vector3(30.0, 260.0, 12.0), Vector3(0, 150.0, 0), wood)
-		arena._add_box(arm, Vector3(96.0, 126.0, 6.0), Vector3(0, 208.0, 2.0), blade)
-	_spin.append({"n": hub, "axis": "z", "s": 0.55})
-
-
-func _windmill_barn(pos: Vector3, yaw: float, rng: RandomNumberGenerator,
-		wood: Material, dark: Material, roof: Material) -> void:
-	var n := Node3D.new()
-	n.position = pos
-	n.rotation.y = yaw
-	add_child(n)
-	var w := rng.randf_range(360.0, 430.0)
-	var d := rng.randf_range(260.0, 310.0)
-	var h := rng.randf_range(190.0, 230.0)
-	arena._add_box(n, Vector3(w, h, d), Vector3(0, h * 0.5, 0), wood)
-	for side in [-1, 1]:
-		var slab: MeshInstance3D = arena._add_box(n, Vector3(w + 130.0, 16.0, d * 0.74),
-			Vector3(0, h + 62.0, side * d * 0.28), roof)
-		slab.rotation.x = side * deg_to_rad(26.0)
-	arena._add_box(n, Vector3(156.0, 166.0, 4.0), Vector3(0, 83.0, d * 0.5 + 2.0), dark)
-	for side in [-1, 1]:
-		var brace: MeshInstance3D = arena._add_box(n, Vector3(14.0, 200.0, 4.0),
-			Vector3(0, 88.0, d * 0.5 + 4.0), dark)
-		brace.rotation.z = side * deg_to_rad(42.0)
-
-
-func _haystack(pos: Vector3, r: float, h: float, mat: Material) -> void:
-	_no_shadow(_cyl(r, r * 1.15, h, pos + Vector3(0, h * 0.5, 0), mat, 12))
-	_no_shadow(_cone(r * 1.04, r * 0.95, pos + Vector3(0, h + r * 0.48, 0), mat, 12))
-
-
-func _windmill_fence(a0: float, a1: float, radius: float, mat: Material, count: int) -> void:
-	var prev := Vector3.ZERO
-	for i in count:
-		var a := lerpf(a0, a1, float(i) / float(maxi(count - 1, 1)))
-		var p := Vector3(cos(a) * radius, 0, sin(a) * radius)
-		_box(Vector3(16.0, 110.0, 16.0), p + Vector3(0, 55.0, 0), mat, -a)
-		if i > 0:
-			_beam(prev + Vector3(0, 78.0, 0), p + Vector3(0, 78.0, 0), 6.0, mat, 4)
-			_beam(prev + Vector3(0, 42.0, 0), p + Vector3(0, 42.0, 0), 6.0, mat, 4)
-		prev = p
-
-
 ## 把材质底色朝远景灰蓝混合，用于远景褪色（瓦片 shader 材质直接交给雾气处理）
 func _mix_toward(m, c: Color, t: float):
 	if m is StandardMaterial3D:
@@ -5584,7 +6062,8 @@ func _mix_toward(m, c: Color, t: float):
 	return m
 
 
-func _moss_patch(x: float, y: float, z: float, mat: Material, rng: RandomNumberGenerator) -> void:	for i in 4:
+func _moss_patch(x: float, y: float, z: float, mat: Material, rng: RandomNumberGenerator) -> void:
+	for i in 4:
 		var m := _sphere(rng.randf_range(14.0, 26.0),
 			Vector3(x + rng.randf_range(-40.0, 40.0), y + rng.randf_range(0.0, 40.0), z + rng.randf_range(-40.0, 40.0)), mat, 5)
 		m.scale = Vector3(1.3, 0.7, 1.1)
