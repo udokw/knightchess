@@ -1164,6 +1164,27 @@ func _ready() -> void:
 			await get_tree().create_timer(0.16).timeout
 			await _take_screenshot()
 			return
+		if all_args.has("--close-bolt-ground"):
+			# 雷击瞬间俯瞰：看落雷照亮整片铺装时，地面是否还会成片反光
+			_shot_suppress_banner = true
+			_setup_showcase()
+			if hud != null:
+				hud.visible = false
+			_shot_cam_custom = true
+			_shot_cam_look = Vector3(0.0, -20.0, 0.0)
+			_shot_cam_dist = 3200.0
+			_shot_cam_pitch = deg_to_rad(30.0)
+			cam_target = _shot_cam_look
+			cam_dist = _shot_cam_dist
+			cam_pitch = _shot_cam_pitch
+			arena._storm_flash_t = 99999.0
+			_update_camera()
+			await get_tree().create_timer(0.5).timeout
+			arena._storm_remote_bolt(true, 2400.0, 0.90)
+			_shot_frames = 4
+			await get_tree().create_timer(0.12).timeout
+			await _take_screenshot()
+			return
 		if all_args.has("--fxdemo-storm"):
 			# 截图调试：不上台面，只强制触发几道远景闪电，抓拍雷域风暴氛围
 			_shot_suppress_banner = true
