@@ -1111,9 +1111,9 @@ func _ready() -> void:
 				# 水面特写：俯视湿润台面，看水洼轮廓、浸润带与波纹
 				if hud != null:
 					hud.visible = false
-				_shot_cam_look = Vector3(2179.0, -33.0, -306.0)
-				_shot_cam_dist = 460.0
-				_shot_cam_pitch = deg_to_rad(66.0)
+				_shot_cam_look = Vector3(2040.0, -33.0, 824.0)
+				_shot_cam_dist = 520.0
+				_shot_cam_pitch = deg_to_rad(70.0)
 			elif all_args.has("--close-wide"):
 				_shot_cam_look = Vector3(0.0, 0.0, 0.0)
 				_shot_cam_dist = 2600.0
@@ -1137,16 +1137,16 @@ func _ready() -> void:
 			if hud != null:
 				hud.visible = false
 			_shot_cam_custom = true
-			_shot_cam_look = Vector3(0.0, 1280.0, 0.0)
-			_shot_cam_dist = 1750.0
-			_shot_cam_pitch = deg_to_rad(2.0)
+			_shot_cam_look = Vector3(0.0, 1500.0, 0.0)
+			_shot_cam_dist = 3200.0
+			_shot_cam_pitch = deg_to_rad(1.0)
 			cam_target = _shot_cam_look
 			cam_dist = _shot_cam_dist
 			cam_pitch = _shot_cam_pitch
 			arena._storm_flash_t = 99999.0
 			_update_camera()
 			await get_tree().create_timer(0.12).timeout
-			arena._storm_remote_bolt(true, 1250.0, 0.95)
+			arena._storm_remote_bolt(true, 1250.0, 0.80)
 			_shot_frames = 6
 			await get_tree().create_timer(0.16).timeout
 			await _take_screenshot()

@@ -5669,17 +5669,17 @@ void fragment() {
 	float pn2 = fbm(wpos.xz * 0.009 + warp * 1.4 + seed * 9.0);
 	float wsrc = pn * 0.88 + pn2 * 0.26;
 	// 边界拉得很宽：几十个单位内慢慢干湿过渡，没有“另一种材质”的硬边
-	float water = smoothstep(0.50, 0.70, wsrc);
+	float water = smoothstep(0.55, 0.72, wsrc);
 	// 浅水浸润带：只比常态略暗一点
-	float edge_band = smoothstep(0.46, 0.54, wsrc) * (1.0 - water);
+	float edge_band = smoothstep(0.49, 0.57, wsrc) * (1.0 - water);
 	// 深度只用于轻微压暗与光泽，不做镜面
-	float depth = smoothstep(0.54, 0.84, wsrc) * (0.60 + 0.40 * smoothstep(0.30, 0.62, pn2));
+	float depth = smoothstep(0.58, 0.88, wsrc) * (0.60 + 0.40 * smoothstep(0.30, 0.62, pn2));
 	depth = clamp(depth, 0.0, 1.0);
 	float damp = smoothstep(0.46, 0.80, fbm(wpos.xz * 0.0085 + seed * 4.0));
 	// 极轻波纹：只让光泽有细碎变化，幅度小到不产生白噪点
 	float rp1 = sin(wpos.x * 0.18 + TIME * 1.3) * sin(wpos.z * 0.15 - TIME * 1.0);
 	float rp2 = sin((wpos.x + wpos.z) * 0.33 - TIME * 1.8);
-	vec3 water_ripple = vec3(rp1 * 0.010 + rp2 * 0.004, 0.0, rp2 * 0.010 + rp1 * 0.005)
+	vec3 water_ripple = vec3(rp1 * 0.010 + rp2 * 0.005, 0.0, rp2 * 0.010 + rp1 * 0.005)
 		* water * (0.35 + 0.65 * depth);
 	// 矩形石板网格：世界坐标切分，细灰缝，逐块色差
 	vec2 slab = vec2(max(ring_step * 0.66, 70.0), max(ring_step * 0.42, 46.0));
@@ -5738,12 +5738,12 @@ void fragment() {
 	col *= 1.0 - (1.0 - slab_cell) * 0.08;
 	// ---- 水：只做石材本身的轻微压暗 + 极淡透明，不引入第二套颜色 ----
 	// 低频底石色：去掉逐板色差、石缝和高频颗粒，水下不会浮出白噪点
-	vec3 wet_bed = stone_col.rgb * (0.74 + 0.26 * mott) * (0.96 + 0.04 * fine);
+	vec3 wet_bed = stone_col.rgb * (0.70 + 0.20 * mott) * (0.98 + 0.03 * fine);
 	// 只带一丝冷调，不做成蓝水
 	wet_bed *= vec3(0.985, 0.995, 1.0);
-	col = mix(col, wet_bed, water * mix(0.30, 0.68, depth));
-	// 整体轻微压暗，水是“薄薄一层”，不是另一种材质
-	col *= 1.0 - water * (0.03 + 0.05 * depth);
+	col = mix(col, wet_bed, water * mix(0.35, 0.72, depth));
+	// 整体轻微压暗：水比干石低一档，但仍是同一块石头
+	col *= 1.0 - water * 0.11;
 	// 水渍浸润带：外沿只压暗一点，干湿柔和过渡
 	col *= 1.0 - edge_band * 0.10;
 	// 非水洼处的潮气：非常轻
@@ -5761,20 +5761,22 @@ void fragment() {
 	vec2 rad2 = normalize(wpos.xz + vec2(0.0001));
 	vec3 rad = vec3(rad2.x, 0.0, rad2.y);
 	float slope = (rf < 0.5 ? -1.0 : 1.0) * smoothstep(gw * 1.9, 0.0, gd);
+	// 石面高频凹凸与刻槽在水的覆盖下淡出，避免水面泛出白噪点/碎高光
+	vec3 micro_n = tX * (dFdx(gmask) * 18.0 + dFdx(grain) * 6.0 + dFdx(micro) * 3.2 + dFdx(fine * 90.0) * 0.05)
+		+ tY * (dFdy(gmask) * 18.0 + dFdy(grain) * 6.0 + dFdy(micro) * 3.2 + dFdy(fine * 90.0) * 0.05);
 	gn = normalize(gn
-		+ rad * slope * 0.60
-		+ tX * (dFdx(gmask) * 18.0 + dFdx(grain) * 6.0 + dFdx(micro) * 3.2 + dFdx(fine * 90.0) * 0.05)
-		+ tY * (dFdy(gmask) * 18.0 + dFdy(grain) * 6.0 + dFdy(micro) * 3.2 + dFdy(fine * 90.0) * 0.05)
+		+ rad * slope * 0.60 * (1.0 - water * 0.85)
+		+ micro_n * (1.0 - water)
 		+ water_ripple);
 	ALBEDO = col;
 	float stone_rough = 0.62 + (bh2 - 0.5) * 0.08 + (slabm - 0.5) * 0.10;
 	// 水只是“轻微光泽”：比干石略低一档，不做镜面
-	float water_rough = mix(0.54, 0.46, depth);
+	float water_rough = mix(0.56, 0.48, depth);
 	float rough = mix(stone_rough, water_rough, water);
-	rough = mix(rough, 0.58, edge_band * 0.50);
-	ROUGHNESS = clamp(mix(rough, 0.76, outer), 0.32, 0.96);
+	rough = mix(rough, 0.62, edge_band * 0.50);
+	ROUGHNESS = clamp(mix(rough, 0.76, outer), 0.40, 0.96);
 	METALLIC = 0.0;
-	SPECULAR = mix(0.30, 0.14, outer);
+	SPECULAR = mix(mix(0.30, 0.18, water), 0.14, outer);
 	NORMAL = normalize((VIEW_MATRIX * vec4(gn, 0.0)).xyz);
 }
 """
@@ -5968,7 +5970,7 @@ func _leiyu() -> void:
 	# 近景断柱用低位移材质：柱体较细，沿用碎石的强位移会把柱身折成薄片
 	var col_rock := _leiyu_rock(Color("324854"), 0.86, 3.4, 3.0, 0.04)
 	var col_dark := _leiyu_rock(Color("1B2C34"), 0.90, 2.4, 2.6, 0.03)
-	var paving := _leiyu_paving_mat(deck)
+	var paving := _leiyu_paving_mat(deck, Color("97B4C2"))
 	# 台基铺装：更亮的石色 + 少量自发光，让退台在平台阴影里仍能读出接缝
 	var terrace := _leiyu_paving_mat(deck, Color("5E7C8C"), 0.72, 0.03)
 	# 真正可见的广场台面是这块 paving 圆盘（y=1、厚 2，顶面 y=2），
