@@ -6019,12 +6019,14 @@ func _leiyu() -> void:
 	# 一级宽石铺裙边（宽 760）：断柱、拱门全部坐在这层铺装上
 	_no_shadow(_disc(deck + 760.0, 2.0, apron1, terrace, 96))
 	_cyl(deck + 760.0, deck + 800.0, 30.0, Vector3(0, apron1 - 15.0, 0), rock_dark, 96)
-	# 二级裙边（宽 560）：外沿与高原台地相接
-	_no_shadow(_disc(deck + 1320.0, 2.0, apron2, terrace, 96))
+	# 台外地面：最外圈铺装直接扩到高原台地顶缘，与棋盘用同一个材质实例、同一套世界网格，
+	# 不再让 ash 台地顶面或低平大石块充当地面——从结构上消除“两套铺装”。
+	_no_shadow(_disc(3500.0 * g + 16.0, 2.0, apron2, terrace, 160))
 	_cyl(deck + 1320.0, deck + 1360.0, 12.0, Vector3(0, apron2 - 6.0, 0), ash, 96)
 	# 低矮路缘：两级裙边外沿各一圈
 	_no_shadow(_torus(deck + 742.0, deck + 762.0, Vector3(0, apron1 + 7.0, 0), basalt))
-	_no_shadow(_torus(deck + 1302.0, deck + 1322.0, Vector3(0, apron2 + 7.0, 0), rock_dark))
+	# 原来这里有一圈二级裙边外沿路缘；铺装已扩到台地顶缘，这圈石缘会横在铺装中间断开砖缝，
+	# 故移除，让台外地面保持连续网格。
 	# 台沿磨损高光：断续短条，亮段与暗段交错，去掉连续白线
 	for i in 32:
 		var wa := TAU * float(i) / 32.0 + rng.randf_range(-0.02, 0.02)
@@ -6073,25 +6075,16 @@ func _leiyu() -> void:
 			leiyu_plinth_pos = Vector3(cx, apron1 + 2.0, cz)
 		_leiyu_column_group(Vector3(cx, apron1 + 2.0, cz), -a3 - PI * 0.5,
 			rng, col_rock, col_dark, ember, hm)
-	# 基座外的碎石裙与土坡：包住二级裙边，消掉光滑的圆形底盘
-	for k in 42:
-		var ba := TAU * float(k) / 42.0 + rng.randf_range(-0.10, 0.10)
-		var br := deck + rng.randf_range(1360.0, 2450.0)
-		var bs := rng.randf_range(45.0, 170.0)
+	# 台外铺装上的少量小碎石点缀：只做小尺寸、零散的点，不成片、不形成第二套纹理尺度。
+	for k in 16:
+		var ba := TAU * rng.randf()
+		var br := deck + rng.randf_range(1350.0, 2550.0)
+		var bs := rng.randf_range(8.0, 22.0)
 		var bo: MeshInstance3D = _rock_box(self,
-			Vector3(bs * rng.randf_range(0.8, 1.8), bs * rng.randf_range(0.40, 0.95), bs * rng.randf_range(0.8, 1.8)),
-			Vector3(cos(ba) * br, GY + bs * 0.16, sin(ba) * br),
-			rubble if k % 3 else rock_dark, rng.randf_range(0.0, TAU))
-		bo.rotation.z = rng.randf_range(-0.24, 0.24)
+			Vector3(bs * rng.randf_range(1.0, 1.6), bs * rng.randf_range(0.6, 1.0), bs * rng.randf_range(1.0, 1.6)),
+			Vector3(cos(ba) * br, apron2 + 1.0 + bs * 0.4, sin(ba) * br),
+			rubble if k % 2 else rock_dark, rng.randf_range(0.0, TAU))
 		bo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# 低矮土坡：把裙边外沿与高原台地揉在一起
-	for k in 10:
-		var sa := TAU * float(k) / 10.0 + rng.randf_range(-0.18, 0.18)
-		var sr := deck + rng.randf_range(1420.0, 1900.0)
-		var slope := _cone(rng.randf_range(220.0, 460.0), rng.randf_range(40.0, 95.0),
-			Vector3(cos(sa) * sr, apron2 - 16.0, sin(sa) * sr), ash if k % 2 else rock_dark, 6)
-		slope.rotation.z = rng.randf_range(-0.10, 0.10)
-		_no_shadow(slope)
 	# 主地标：0°/180° 断拱，90°/270° 引雷塔，全部坐在铺装裙边上
 	for a4 in [0.0, PI]:
 		var ar := deck + 410.0
@@ -6103,18 +6096,7 @@ func _leiyu() -> void:
 		_no_shadow(_box(Vector3(320.0, 40.0, 320.0),
 			Vector3(tx, apron2 + 20.0, tz), rock_dark, -a5))
 		_leiyu_rod(Vector3(tx, apron2 + 40.0, tz), iron, rock_dark, arc)
-	# 近相机扇区：碎成小崩石，不再用整块大三角面挡住柱础
-	for k in 12:
-		var a6 := cam_a + rng.randf_range(-0.42, 0.42)
-		var rr6 := deck + rng.randf_range(1650.0, 2650.0)
-		var bs6 := rng.randf_range(60.0, 150.0)
-		var frag: MeshInstance3D = _rock_box(self,
-			Vector3(bs6 * rng.randf_range(1.1, 1.9), bs6 * rng.randf_range(0.35, 0.70),
-				bs6 * rng.randf_range(0.9, 1.6)),
-			Vector3(cos(a6) * rr6, GY + bs6 * 0.16, sin(a6) * rr6),
-			rubble if k % 3 else rock_dark, rng.randf_range(0.0, TAU))
-		frag.rotation.z = rng.randf_range(-0.28, 0.28)
-		frag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 近相机扇区：原来在这里铺大片低平崩石当地面，已删除，统一交给上面的铺装网格。
 	# 近景低空雾：只在相机侧薄薄一层，遮住空侧，不遮棋盘
 	for k in 2:
 		var mrr := deck + 1650.0 + float(k) * 420.0
