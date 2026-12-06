@@ -745,6 +745,10 @@ func _ready() -> void:
 	_setup_world()
 	if _perf:
 		print("PERF main.world_ms=", Time.get_ticks_msec() - perf_t0)
+	if all_args.has("--matdump"):
+		_dump_big_meshes(arena)
+		get_tree().quit()
+		return
 	_setup_camera()
 	_setup_audio()
 	lan = LanScript.new()
@@ -11578,7 +11582,32 @@ func _fx_frame_burst(path: String, count: int, interval: float) -> void:
 	get_tree().quit()
 
 
-## 性能探针：预热后统计稳定期的平均帧时、draw call、实例与三角面数。
+## 材质排查：打印场景里所有大块平板（节点名/位置/尺寸/材质参数），
+## 用于定位“看起来是另一套材质”的残留网格。仅在 --matdump 下运行。
+func _dump_big_meshes(n: Node) -> void:
+	if n is MeshInstance3D and n.is_visible_in_tree():
+		var mi := n as MeshInstance3D
+		var bb := mi.get_aabb()
+		var s := bb.size
+		if maxf(s.x, s.z) > 90.0:
+			var mat: Material = mi.get_active_material(0)
+			var desc := "null"
+			if mat is StandardMaterial3D:
+				var sm := mat as StandardMaterial3D
+				desc = "PBR albedo=%s rough=%.2f metal=%.2f" % [sm.albedo_color, sm.roughness, sm.metallic]
+			elif mat is ShaderMaterial:
+				var shm := mat as ShaderMaterial
+				desc = "SHADER stone=%s emis=%s outer_dark=%s" % [
+					shm.get_shader_parameter("stone_col"),
+					shm.get_shader_parameter("emis"),
+					shm.get_shader_parameter("outer_dark")]
+			print("MAT path=%s pos=%s size=%s %s" % [
+				String(mi.get_path()), mi.global_position, s, desc])
+	for c in n.get_children():
+		_dump_big_meshes(c)
+
+
+
 ## 用于优化前后对比，不参与正式玩法。
 func _run_perf_probe() -> void:
 	for _i in 40:

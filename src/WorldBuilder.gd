@@ -5679,7 +5679,7 @@ void fragment() {
 	// 极轻波纹：只让光泽有细碎变化，幅度小到不产生白噪点
 	float rp1 = sin(wpos.x * 0.18 + TIME * 1.3) * sin(wpos.z * 0.15 - TIME * 1.0);
 	float rp2 = sin((wpos.x + wpos.z) * 0.33 - TIME * 1.8);
-	vec3 water_ripple = vec3(rp1 * 0.010 + rp2 * 0.005, 0.0, rp2 * 0.010 + rp1 * 0.005)
+	vec3 water_ripple = vec3(rp1 * 0.003 + rp2 * 0.002, 0.0, rp2 * 0.003 + rp1 * 0.002)
 		* water * (0.35 + 0.65 * depth);
 	// 矩形石板网格：世界坐标切分，细灰缝，逐块色差
 	vec2 slab = vec2(max(ring_step * 0.66, 70.0), max(ring_step * 0.42, 46.0));
@@ -5770,13 +5770,13 @@ void fragment() {
 		+ water_ripple);
 	ALBEDO = col;
 	float stone_rough = 0.62 + (bh2 - 0.5) * 0.08 + (slabm - 0.5) * 0.10;
-	// 水只是“轻微光泽”：比干石略低一档，不做镜面
-	float water_rough = mix(0.56, 0.48, depth);
+	// 水不能比干石更亮：粗糙度与干石一致甚至更高，高光强度压低到几乎不反射
+	float water_rough = 0.64;
 	float rough = mix(stone_rough, water_rough, water);
-	rough = mix(rough, 0.62, edge_band * 0.50);
+	rough = mix(rough, 0.66, edge_band * 0.50);
 	ROUGHNESS = clamp(mix(rough, 0.76, outer), 0.40, 0.96);
 	METALLIC = 0.0;
-	SPECULAR = mix(mix(0.30, 0.18, water), 0.14, outer);
+	SPECULAR = mix(mix(0.30, 0.12, water), 0.14, outer);
 	NORMAL = normalize((VIEW_MATRIX * vec4(gn, 0.0)).xyz);
 }
 """
@@ -6050,10 +6050,9 @@ func _leiyu() -> void:
 		var mr := deck + rng.randf_range(230.0, 400.0)
 		var cx := cos(a3) * mr
 		var cz := sin(a3) * mr
-		_no_shadow(_box(Vector3(232.0, 16.0, 232.0),
-			Vector3(cx, apron1 + 8.0, cz), terrace, -a3))
-		_no_shadow(_box(Vector3(196.0, 16.0, 196.0),
-			Vector3(cx, apron1 + 24.0, cz), terrace, -a3))
+		# 柱脚只留一块与铺装齐平的薄基座（不再抬高成亮板），柱身直接坐在台面上
+		_no_shadow(_box(Vector3(232.0, 1.2, 232.0),
+			Vector3(cx, apron1 + 1.4, cz), terrace, -a3))
 		var dcam := absf(wrapf(a3 - cam_a, -PI, PI))
 		# 近镜头两侧只留矮残基，避免前景大柱压住画面
 		var hm := 620.0
@@ -6061,10 +6060,10 @@ func _leiyu() -> void:
 			hm = 130.0
 		elif dcam < deg_to_rad(80.0):
 			hm = 220.0
-		# 最近的一组矮柱：记录两级方形础石中心，供柱础特写镜头对准
+		# 最近的一组矮柱：记录基座中心，供柱础特写镜头对准
 		if dcam < deg_to_rad(15.0):
-			leiyu_plinth_pos = Vector3(cx, apron1 + 26.0, cz)
-		_leiyu_column_group(Vector3(cx, apron1 + 32.0, cz), -a3 - PI * 0.5,
+			leiyu_plinth_pos = Vector3(cx, apron1 + 2.0, cz)
+		_leiyu_column_group(Vector3(cx, apron1 + 2.0, cz), -a3 - PI * 0.5,
 			rng, col_rock, col_dark, ember, hm)
 	# 基座外的碎石裙与土坡：包住二级裙边，消掉光滑的圆形底盘
 	for k in 42:

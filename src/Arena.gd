@@ -1427,32 +1427,30 @@ func set_theme(id: String) -> void:
 		# 黑沙平台：顶面压成近黑的粗沙，WorldBuilder 会在其上覆一层 SAND_CODE 沙面
 		_recolor_stone(_deck_top, Color("171A1C"), 1.0, 0.020, 0.0, 0.72)
 	if theme_id == "leiyu":
-		# 雨后湿石：低粗糙 + 清漆，配合 SSR 把符文冷光与天空反到台面
-		_deck_top.roughness = 0.03
+		# 干面石统一：棋盘格、终点门、外围构件全部与铺装同一条反射规则。
+		# 只允许 WorldBuilder 铺装 shader 内的水洼有湿感，任何整块板子都不允许低粗糙/清漆发亮。
+		_deck_top.roughness = 0.82
 		_deck_top.metallic = 0.02
-		# 粗糙度贴图会把低粗糙度乘回哑光，湿石台面改回单一镜面参数
-		_deck_top.roughness_texture = null
-		_deck_top.clearcoat_enabled = true
-		_deck_top.clearcoat = 1.00
-		_deck_top.clearcoat_roughness = 0.06
-		_deck_top.normal_scale = 0.18
-		_stone_a.roughness = 0.34
+		_deck_top.clearcoat_enabled = false
+		_deck_top.normal_scale = 1.0
+		_stone_a.roughness = 0.76
+		_stone_a.metallic = 0.02
 		_stone_a.roughness_texture = null
-		# 广场主台面用的是 _stone_b（Deck），湿石必须压这里才看得到天空反光
-		_stone_b.roughness = 0.03
+		_stone_a.clearcoat_enabled = false
+		_stone_a.normal_scale = 1.0
+		_stone_b.roughness = 0.74
 		_stone_b.metallic = 0.02
 		_stone_b.roughness_texture = null
-		_stone_b.clearcoat_enabled = true
-		_stone_b.clearcoat = 1.00
-		_stone_b.clearcoat_roughness = 0.06
-		_stone_b.normal_scale = 0.18
-		_stone_dark.roughness = 0.40
+		_stone_b.clearcoat_enabled = false
+		_stone_b.normal_scale = 1.0
+		_stone_dark.roughness = 0.84
+		_stone_dark.metallic = 0.02
 		if _path_a:
-			_path_a.roughness = 0.10
-			_path_a.metallic = 0.16
+			_path_a.roughness = 0.78
+			_path_a.metallic = 0.02
 		if _path_b:
-			_path_b.roughness = 0.09
-			_path_b.metallic = 0.14
+			_path_b.roughness = 0.76
+			_path_b.metallic = 0.02
 
 	if _gold:
 		_gold.albedo_color = Color(th["gold"])
