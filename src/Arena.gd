@@ -1492,6 +1492,7 @@ func set_theme(id: String) -> void:
 		_build_theme_fx()
 
 
+
 # ---------------------------------------------------------------- 几何工具
 
 func _add_box(parent: Node, size: Vector3, pos: Vector3, mat: Material, yaw := 0.0) -> MeshInstance3D:
@@ -1682,6 +1683,9 @@ func _build_platform() -> void:
 	kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if theme_id == "lujiazui":
 		kerb.scale = Vector3(1.0, 0.5, 1.0)
+	if theme_id == "leiyu":
+		# 雷域台沿由 WorldBuilder 的压边石/台沿砌石承担；Arena 收边环与台面重叠（z-fighting 源），隐藏
+		kerb.visible = false
 
 
 func _build_track(points: Dictionary, ring: Array) -> void:

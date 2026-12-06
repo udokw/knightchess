@@ -5585,8 +5585,8 @@ void fragment() {
 	vec3 tx = normalize(dFdx(wpos));
 	vec3 ty = normalize(cross(Nw, tx));
 	float att = 1.0 / (1.0 + dist * 0.0025);
-	Nw = normalize(Nw - tx * dFdx(grain * 70.0) * 0.22 * att
-		- ty * dFdy(grain * 70.0) * 0.22 * att);
+	Nw = normalize(Nw - tx * dFdx(grain * 70.0) * 0.10 * att
+		- ty * dFdy(grain * 70.0) * 0.10 * att);
 	vec3 col = rock_col.rgb * (0.45 + 1.05 * grain);
 	// 水平岩层：疏密不均，压出层理暗带
 	float strata = fbm(vec2((wpos.x + wpos.z) * 0.0035, wpos.y * 0.010) + seed * 2.0);
@@ -5607,9 +5607,11 @@ void fragment() {
 	// 冷青边缘光：把石体轮廓从暗背景里拉出来
 	float fres = pow(1.0 - clamp(dot(Nw, vdir), 0.0, 1.0), 3.0);
 	ALBEDO = col;
-	ROUGHNESS = mix(mix(rough_base, 0.40, snow), 0.24, wet * 0.75);
+	// 干面石：岩石不再在“湿脚”高度带里被压成镜面。
+	// 之前 wet 把粗糙度压到 0.24、高光 0.5，低平的台基地面因此整块发亮并泛白噪点。
+	ROUGHNESS = clamp(mix(mix(rough_base, 0.52, snow), 0.62, wet * 0.40), 0.56, 0.97);
 	METALLIC = 0.0;
-	SPECULAR = 0.5;
+	SPECULAR = 0.12;
 	EMISSION = rim_col.rgb * fres * rim_amt;
 	NORMAL = normalize((VIEW_MATRIX * vec4(Nw, 0.0)).xyz);
 }
@@ -5693,12 +5695,12 @@ void fragment() {
 	float bh = h21(gi + vec2(seed * 7.0, seed * 3.0));
 	float bh2 = h21(gi + vec2(seed * 13.0, 4.0));
 	// 逐块冷暖色差 + 逐块明度档：石板不再同色同纹
-	vec3 tint = mix(vec3(0.88, 0.97, 1.12), vec3(1.14, 1.03, 0.88), bh2);
+	vec3 tint = mix(vec3(0.975, 0.99, 1.01), vec3(1.02, 1.005, 0.985), bh2);
 	float slabm = fbm(gi * 3.1 + vec2(seed * 9.0, 2.0));
-	vec3 col = stone_col.rgb * (0.70 + 0.40 * mott) * (0.86 + 0.20 * fine)
-		* (0.72 + 0.48 * bh) * (0.90 + 0.20 * slabm) * (0.88 + 0.24 * grain) * tint;
+	vec3 col = stone_col.rgb * (0.80 + 0.24 * mott) * (0.93 + 0.10 * fine)
+		* (0.90 + 0.16 * bh) * (0.96 + 0.08 * slabm) * (0.94 + 0.10 * grain) * tint;
 	// 板内斜向风化：每块板都有方向一致的轻渐变，打破整板平涂
-	col *= 0.92 + 0.16 * (gf.x * 0.65 + gf.y * 0.35);
+	col *= 0.96 + 0.07 * (gf.x * 0.65 + gf.y * 0.35);
 	// 逐块缺角
 	vec2 cellc = min(gf, 1.0 - gf);
 	float chip = (1.0 - smoothstep(0.02, 0.10, min(cellc.x, cellc.y)))
@@ -5729,7 +5731,7 @@ void fragment() {
 	float groove = 1.0 - smoothstep(gw * 0.40, gw, gd);
 	float lip = smoothstep(gw, gw + 0.010, gd) * (1.0 - smoothstep(gw + 0.010, gw + 0.026, gd));
 	col = mix(col, joint_col.rgb * 0.55, groove * 0.82);
-	col = mix(col, stone_col.rgb * 1.35, lip * 0.50);
+	col = mix(col, stone_col.rgb * 1.12, lip * 0.20);
 	// 放射缝降为次级细线：24 条，只轻微压暗
 	float af = fract(ang * radial_seg / 6.2831853);
 	float seam = smoothstep(0.0, 0.007, af) * smoothstep(1.0, 0.993, af);
@@ -5762,21 +5764,25 @@ void fragment() {
 	vec3 rad = vec3(rad2.x, 0.0, rad2.y);
 	float slope = (rf < 0.5 ? -1.0 : 1.0) * smoothstep(gw * 1.9, 0.0, gd);
 	// 石面高频凹凸与刻槽在水的覆盖下淡出，避免水面泛出白噪点/碎高光
-	vec3 micro_n = tX * (dFdx(gmask) * 18.0 + dFdx(grain) * 6.0 + dFdx(micro) * 3.2 + dFdx(fine * 90.0) * 0.05)
-		+ tY * (dFdy(gmask) * 18.0 + dFdy(grain) * 6.0 + dFdy(micro) * 3.2 + dFdy(fine * 90.0) * 0.05);
+	// 高频法线随距离衰减：远处不再出现白色碎高光（白噪点）
+	float micro_fade = clamp(lodf * 1.15, 0.0, 1.0);
+	vec3 micro_n = tX * (dFdx(gmask) * 12.0 + dFdx(grain) * 3.2 + dFdx(micro) * 1.6 + dFdx(fine * 90.0) * 0.02)
+		+ tY * (dFdy(gmask) * 12.0 + dFdy(grain) * 3.2 + dFdy(micro) * 1.6 + dFdy(fine * 90.0) * 0.02);
+	micro_n *= micro_fade;
 	gn = normalize(gn
 		+ rad * slope * 0.60 * (1.0 - water * 0.85)
 		+ micro_n * (1.0 - water)
 		+ water_ripple);
 	ALBEDO = col;
-	float stone_rough = 0.62 + (bh2 - 0.5) * 0.08 + (slabm - 0.5) * 0.10;
+	// 干面石：高粗糙、低高光。整块板不再因低粗糙反射天空而发亮
+	float stone_rough = 0.84 + (bh2 - 0.5) * 0.05 + (slabm - 0.5) * 0.06;
 	// 水不能比干石更亮：粗糙度与干石一致甚至更高，高光强度压低到几乎不反射
-	float water_rough = 0.64;
+	float water_rough = 0.76;
 	float rough = mix(stone_rough, water_rough, water);
-	rough = mix(rough, 0.66, edge_band * 0.50);
-	ROUGHNESS = clamp(mix(rough, 0.76, outer), 0.40, 0.96);
+	rough = mix(rough, 0.80, edge_band * 0.50);
+	ROUGHNESS = clamp(mix(rough, 0.88, outer), 0.62, 0.97);
 	METALLIC = 0.0;
-	SPECULAR = mix(mix(0.30, 0.12, water), 0.14, outer);
+	SPECULAR = mix(mix(0.10, 0.08, water), 0.09, outer);
 	NORMAL = normalize((VIEW_MATRIX * vec4(gn, 0.0)).xyz);
 }
 """
@@ -5849,7 +5855,7 @@ void fragment() {
 	float top_shadow = smoothstep(0.80, 1.0, fy);
 	float bottom_lip = 1.0 - smoothstep(0.0, 0.08, fy);
 	col *= mix(1.0, 0.46, top_shadow);
-	col += stone_col.rgb * 0.30 * bottom_lip;
+	col += stone_col.rgb * 0.12 * bottom_lip;
 	// 硬砌缝：缝心压到近黑，缝边留一圈受光倒角
 	float seam_lip = max(
 		(1.0 - smoothstep(0.014, 0.030, min(fx, 1.0 - fx)))
@@ -5857,7 +5863,7 @@ void fragment() {
 		(1.0 - smoothstep(0.038, 0.060, min(fy, 1.0 - fy)))
 			* smoothstep(0.0, 0.038, min(fy, 1.0 - fy)));
 	col *= 1.0 - 0.80 * seam;
-	col += stone_col.rgb * 0.20 * seam_lip;
+	col += stone_col.rgb * 0.08 * seam_lip;
 	col = mix(joint_col.rgb * 0.16, col, joint);
 	// 缺角：四角随机崩掉一块，断口更深，崩口上沿留一条受光边
 	vec2 corner = min(vec2(fx, fy), vec2(1.0 - fx, 1.0 - fy));
@@ -5866,7 +5872,7 @@ void fragment() {
 	float chip_edge = (1.0 - smoothstep(0.14, 0.19, min(corner.x, corner.y)))
 		* smoothstep(0.10, 0.14, min(corner.x, corner.y)) * chip_pick;
 	col = mix(col, joint_col.rgb * 0.12, chip * 0.95);
-	col += stone_col.rgb * 0.40 * chip_edge;
+	col += stone_col.rgb * 0.16 * chip_edge;
 	// 湿痕：竖向水渍压暗，底沿更深
 	float wet = smoothstep(0.38, 0.92, fbm(vec2(ang * 11.0, wpos.y * 0.020) + seed));
 	// 石面细颗粒：风化碎点，避免纯色平涂
@@ -5875,9 +5881,9 @@ void fragment() {
 	col *= 1.0 - wet * 0.22;
 	col *= mix(1.0, 0.78, smoothstep(-24.0, -82.0, wpos.y));
 	ALBEDO = col;
-	ROUGHNESS = clamp(mix(0.86, 0.58, wet) + (rspec - 0.5) * 0.14, 0.30, 0.95);
+	ROUGHNESS = clamp(mix(0.90, 0.74, wet) + (rspec - 0.5) * 0.08, 0.62, 0.96);
 	METALLIC = 0.0;
-	SPECULAR = 0.12;
+	SPECULAR = 0.09;
 	// 暗部补一点石面自发光：背光侧也能读出砌缝（不改变整体色调）
 	EMISSION = stone_col.rgb * emis;
 	// 砌缝、缺角、层间阴影与砌层圆弧的凹凸：让层与缝真正吃到光
@@ -5904,7 +5910,7 @@ func _leiyu_rock(col: Color, rough: float, seed_v: float, disp: float, snow := 0
 
 ## 雷域广场材质：刻槽环距按台面半径自适应
 func _leiyu_paving_mat(deck: float, stone := Color("8DABB9"),
-		outer_dark := 0.30, emis := 0.07) -> ShaderMaterial:
+		outer_dark := 0.30, emis := 0.04) -> ShaderMaterial:
 	return _shader_mat(LEIYU_PAVING_CODE, {
 		"stone_col": stone,
 		"joint_col": Color("24343C"),
@@ -5971,8 +5977,9 @@ func _leiyu() -> void:
 	var col_rock := _leiyu_rock(Color("324854"), 0.86, 3.4, 3.0, 0.04)
 	var col_dark := _leiyu_rock(Color("1B2C34"), 0.90, 2.4, 2.6, 0.03)
 	var paving := _leiyu_paving_mat(deck, Color("97B4C2"))
-	# 台基铺装：更亮的石色 + 少量自发光，让退台在平台阴影里仍能读出接缝
-	var terrace := _leiyu_paving_mat(deck, Color("5E7C8C"), 0.72, 0.03)
+	# 台基铺装必须与棋盘同一条干面石规则：直接复用同一材质实例，
+	# 不再用另一套石色/粗糙度/outer_dark，否则外圈会像“另一套材质”整片发亮。
+	var terrace := paving
 	# 真正可见的广场台面是这块 paving 圆盘（y=1、厚 2，顶面 y=2），
 	# 湿石与反射必须改这里；改 Arena 的 _stone_b/_deck_top 都会被这层盖住
 	# 台面刻槽 / 水渍 / 湿区镜面都在 LEIYU_PAVING_CODE 内生成
@@ -6006,8 +6013,9 @@ func _leiyu() -> void:
 		var step: MeshInstance3D = _cyl(sr, sr, 18.5,
 			Vector3(0, sy - 9.25, 0), rim_mat, 96)
 		step.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# 台沿压边石：盖住最上层顶盖，铺装一圈浅色石沿，和台面咬合
-	_no_shadow(_disc(deck + 52.0, 2.0, 0.5, terrace, 96))
+	# 注意：这里不再铺“台沿压边石”整块圆盘。它与棋盘铺装盘（y=1，顶面 y=2）
+	# 仅差 0.5 高度、且覆盖同一片 r<2034 区域，会产生严重的 z-fighting——
+	# 表现为外圈一块块忽明忽暗的“亮板 + 白色噪点”。台沿收边由上面的台沿砌石顶盖承担。
 	# 一级宽石铺裙边（宽 760）：断柱、拱门全部坐在这层铺装上
 	_no_shadow(_disc(deck + 760.0, 2.0, apron1, terrace, 96))
 	_cyl(deck + 760.0, deck + 800.0, 30.0, Vector3(0, apron1 - 15.0, 0), rock_dark, 96)
