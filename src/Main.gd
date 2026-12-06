@@ -272,6 +272,8 @@ var _shot_cam_yaw := 0.0
 var _shot_cam_yaw_set := false
 ## 截图前等待帧数：特效抓拍时调小，避免雷柱/爆炸已经淡出
 var _shot_frames := 30
+## 性能探针：--perf，打印启动/建场耗时与稳定后 draw call、帧时
+var _perf := false
 ## 场景截图模式：压掉居中事件横幅，避免遮挡构图
 var _shot_suppress_banner := false
 ## 真实拖拽验证：--drag-shot=目录，注入右键按下/移动/抬起事件，走玩家 _unhandled_input 路径
@@ -395,6 +397,13 @@ var cam_yaw := deg_to_rad(34.0)
 var cam_pitch := deg_to_rad(52.0)
 var cam_dist := 2780.0
 var cam_target := Vector3(0, -60, 0)
+## 玩家可操作的距离范围：下限避免镜头钻进棋盘/场景模型，上限保证棋盘始终留在画面里
+const CAM_DIST_MIN := 900.0
+const CAM_DIST_MAX := 4600.0
+## 平移锚点范围，与双指拖动共用，防止把棋盘拖出视野
+const CAM_PAN_LIMIT := 1600.0
+## 方向键 / 手柄平移速度（像素/秒，按双指拖动的同一换算系数作用到世界坐标）
+const CAM_KEY_PAN_SPEED := 620.0
 var camera: Camera3D
 var dragging := false
 var _touches: Dictionary = {}
@@ -463,6 +472,7 @@ var _selftest_items := false
 var _selftest_save_slots := false
 var _selftest_duel := false
 var _selftest_input := false
+var _selftest_cam := false
 var _selftest_rules := false
 ## 自测专用：0 正常随机，1 强制胜，2 强制负
 var _duel_force := 0
@@ -537,6 +547,7 @@ var _victory_shown := false
 
 
 func _ready() -> void:
+	var perf_t0 := Time.get_ticks_msec()
 	Engine.time_scale = BASE_TIME_SCALE
 	var mobile := OS.has_feature("mobile")
 	# 移动端省电：锁 30 帧，配合关闭实时阴影与减半粒子，长时间对局也不烫手
@@ -615,6 +626,9 @@ func _ready() -> void:
 			_shot_cam_yaw_set = true
 		elif a == "--auto":
 			auto_mode = true
+		elif a == "--perf":
+			_perf = true
+			auto_mode = true
 		elif a == "--auto-quit":
 			_auto_quit = true
 		elif a == "--fast":
@@ -637,6 +651,8 @@ func _ready() -> void:
 			_selftest_duel = true
 		elif a == "--selftest-input":
 			_selftest_input = true
+		elif a == "--selftest-camera":
+			_selftest_cam = true
 		elif a == "--selftest-rules":
 			_selftest_rules = true
 		elif a == "--selftest-update":
@@ -727,6 +743,8 @@ func _ready() -> void:
 	_load_data()
 	_apply_board_size(FIELDS)
 	_setup_world()
+	if _perf:
+		print("PERF main.world_ms=", Time.get_ticks_msec() - perf_t0)
 	_setup_camera()
 	_setup_audio()
 	lan = LanScript.new()
@@ -736,14 +754,23 @@ func _ready() -> void:
 	update_feed.name = "UpdateFeed"
 	add_child(update_feed)
 	update_feed.check_finished.connect(_on_update_checked)
+	var hud_t0 := Time.get_ticks_msec()
 	_setup_hud()
+	if _perf:
+		print("PERF main.hud_ms=", Time.get_ticks_msec() - hud_t0)
 	_lan_wire()
+	if _perf:
+		print("PERF build_ms=", Time.get_ticks_msec() - perf_t0)
 
 	if _debug_load >= 0:
 		_load_slot(_debug_load)
-	elif (auto_mode or shot_path != "" or _drag_shot_dir != "" or _skill_shot_dir != "") and not menu_mode and _debug_page == "" \
+	elif (auto_mode or shot_path != "" or _drag_shot_dir != "" or _skill_shot_dir != "" or _selftest_cam) and not menu_mode and _debug_page == "" \
 			and not _cli_lan_host and _cli_lan_join == "":
 		_start_match(0, 1, theme_id, board_cells, char_styles)
+		# 验收截图默认不抓自动远景闪电（只有 --fxdemo-storm 手动触发），
+		# 否则慢启动时残留的雷柱会横穿画面，看起来像一条离面白条
+		if shot_path != "" and not all_args.has("--fxdemo-storm") and is_instance_valid(arena):
+			arena._storm_flash_t = 99999.0
 		hud.hide_start()
 		if showcase:
 			_setup_showcase()
@@ -774,6 +801,11 @@ func _ready() -> void:
 				hud.show_lan()
 	# 菜单/标题页不跑 3D：等玩家真正开局时再恢复完整渲染
 	_apply_power_state()
+
+	if _perf:
+		print("PERF ready_ms=", Time.get_ticks_msec() - perf_t0)
+		await _run_perf_probe()
+		return
 
 	if _drag_shot_dir != "":
 		_run_drag_test()
@@ -814,6 +846,10 @@ func _ready() -> void:
 
 	if _selftest_input:
 		_run_input_selftest()
+		return
+
+	if _selftest_cam:
+		_run_camera_selftest()
 		return
 
 	if _selftest_rules:
@@ -1039,7 +1075,9 @@ func _ready() -> void:
 				await get_tree().create_timer(1.75, true, false, true).timeout
 			await _take_screenshot()
 			return
-		if all_args.has("--close-column") or all_args.has("--close-deck") or all_args.has("--close-wide"):
+		if all_args.has("--close-column") or all_args.has("--close-deck") or all_args.has("--close-wide") \
+				or all_args.has("--close-far") or all_args.has("--close-rim") or all_args.has("--close-plinth") \
+				or all_args.has("--close-water"):
 			# 验收特写：柱顶断口 / 台面符文与湿石 / 全局俯视核对
 			_shot_suppress_banner = true
 			_setup_showcase()
@@ -1049,6 +1087,33 @@ func _ready() -> void:
 				_shot_cam_look = Vector3(-1594.0, 560.0, 1540.0)
 				_shot_cam_dist = 660.0
 				_shot_cam_pitch = deg_to_rad(4.0)
+			elif all_args.has("--close-rim"):
+				# 平台斜俯视：镜头压到近侧台沿外，三级退台、倒角与铺装同框
+				var rim_a := deg_to_rad(34.0)
+				_shot_cam_look = Vector3(cos(rim_a) * 1900.0, -10.0, sin(rim_a) * 1900.0)
+				_shot_cam_dist = 1150.0
+				_shot_cam_pitch = deg_to_rad(22.0)
+			elif all_args.has("--close-far"):
+				# 远景特写：几乎平视，台沿压在画面下缘，四层山脊与雾带占满画面
+				_shot_cam_look = Vector3(0.0, 620.0, 0.0)
+				_shot_cam_dist = 2100.0
+				_shot_cam_pitch = deg_to_rad(1.0)
+			elif all_args.has("--close-plinth"):
+				# 柱础特写：最近那座矮断柱的两级方形础石嵌进铺装、柱脚压础顶
+				var pl: Vector3 = arena.leiyu_plinth_pos
+				if pl == Vector3.ZERO:
+					pl = Vector3(cos(deg_to_rad(45.0)) * (1982.0 + 300.0), -10.0,
+						sin(deg_to_rad(45.0)) * (1982.0 + 300.0))
+				_shot_cam_look = pl + Vector3(0.0, 6.0, 0.0)
+				_shot_cam_dist = 470.0
+				_shot_cam_pitch = deg_to_rad(34.0)
+			elif all_args.has("--close-water"):
+				# 水面特写：俯视湿润台面，看水洼轮廓、浸润带与波纹
+				if hud != null:
+					hud.visible = false
+				_shot_cam_look = Vector3(2179.0, -33.0, -306.0)
+				_shot_cam_dist = 460.0
+				_shot_cam_pitch = deg_to_rad(66.0)
 			elif all_args.has("--close-wide"):
 				_shot_cam_look = Vector3(0.0, 0.0, 0.0)
 				_shot_cam_dist = 2600.0
@@ -1063,6 +1128,27 @@ func _ready() -> void:
 			arena._storm_flash_t = 99999.0
 			_update_camera()
 			await get_tree().create_timer(0.9).timeout
+			await _take_screenshot()
+			return
+		if all_args.has("--close-bolt"):
+			# 落雷特写：只留天空与雷柱，专看光带中心到边缘的连续衰减有没有接缝
+			_shot_suppress_banner = true
+			_setup_showcase()
+			if hud != null:
+				hud.visible = false
+			_shot_cam_custom = true
+			_shot_cam_look = Vector3(0.0, 1280.0, 0.0)
+			_shot_cam_dist = 1750.0
+			_shot_cam_pitch = deg_to_rad(2.0)
+			cam_target = _shot_cam_look
+			cam_dist = _shot_cam_dist
+			cam_pitch = _shot_cam_pitch
+			arena._storm_flash_t = 99999.0
+			_update_camera()
+			await get_tree().create_timer(0.12).timeout
+			arena._storm_remote_bolt(true, 1250.0, 0.95)
+			_shot_frames = 6
+			await get_tree().create_timer(0.16).timeout
 			await _take_screenshot()
 			return
 		if all_args.has("--fxdemo-storm"):
@@ -1084,7 +1170,7 @@ func _ready() -> void:
 					await get_tree().create_timer(0.13).timeout
 				_shot_frames = 5
 				# 等闪光衰减、雷线仍在的半衰时刻抓拍，避免整屏被闪白
-				await get_tree().create_timer(0.22).timeout
+				await get_tree().create_timer(0.36).timeout
 			else:
 				# 无闪电瞬间：拍常态雨幕/云层，方便对比画风底色
 				_shot_frames = 20
@@ -1186,6 +1272,9 @@ func _ready() -> void:
 			return
 		if _shot_delay > 0.0:
 			await get_tree().create_timer(_shot_delay).timeout
+		# 常规验收图不抢拍自动远景闪电：雷暴氛围只在 --fxdemo-storm 里抓
+		if is_instance_valid(arena):
+			arena._storm_flash_t = 99999.0
 		await _take_screenshot()
 
 
@@ -1313,7 +1402,10 @@ func _make_arena() -> void:
 	arena.name = "Arena"
 	add_child(arena)
 	# build 内部会按 theme_id 建环境并套好材质主题
+	var arena_t0 := Time.get_ticks_msec()
 	arena.build(pts, paths[0], TEAM_COLORS, theme_id, 100.0, _board_scale())
+	if _perf:
+		print("PERF main.arena_build_ms=", Time.get_ticks_msec() - arena_t0)
 	arena.use_staging = _cli_staging
 	arena.sfx = sfx
 	# 音频镜像：本机真正发声时由 Main 转发给客机；客机只回放广播，不本地重复发声
@@ -1324,7 +1416,10 @@ func _make_arena() -> void:
 	arena.set_piece_series(piece_series)
 	arena.set_quality(piece_quality)
 	arena.set_active_team(current_team)
+	var pieces_t0 := Time.get_ticks_msec()
 	_spawn_pieces(char_styles)
+	if _perf:
+		print("PERF main.pieces_ms=", Time.get_ticks_msec() - pieces_t0)
 
 
 func _rebuild_pieces() -> void:
@@ -1422,7 +1517,9 @@ func _fit_camera() -> void:
 		# 雷域：低俯角 + 广镜头，棋盘压在下半部，上半部留给风暴云墙、雷暴漏斗与远景闪电
 		if camera:
 			camera.fov = 46.0
-			camera.far = 90000.0
+			# near 抬高 + far 收短：避免 1~2 单位间距的台面/台沿在远景深度里互相穿插
+			camera.near = 20.0
+			camera.far = 30000.0
 		cam_dist = 3550.0 * grow
 		cam_pitch = deg_to_rad(11.5)
 		cam_target.y = 200.0
@@ -2928,6 +3025,12 @@ func _apply_net(st: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if _cine_active:
 		_cine_advance(delta)
+	elif camera != null and _camera_input_allowed():
+		# 方向键 / 手柄方向键 = 双指拖动：按住时按帧连续平移相机锚点
+		var pan := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+		if pan != Vector2.ZERO:
+			_pan_camera_by_pixels(pan * CAM_KEY_PAN_SPEED * delta)
+			_update_camera()
 	if not _piece_press.is_empty():
 		if not awaiting_pick or card_mode != "" or not match_started or game_over:
 			_cancel_piece_pointer(false)
@@ -3575,6 +3678,157 @@ func _run_duel_selftest() -> void:
 		" hotseat=", ok_atk_prompt and ok_second_prompt and ok_hotseat,
 		" lan_intents=", ok_lan_intents)
 	get_tree().quit()
+
+
+## 相机输入自测：注入真实输入事件，验证 PC 滚轮 / 加减号 / 方向键 / 右键拖拽，
+## 以及双指捏合回归和缩放上下限。配合 --theme=leiyu 可验证低俯角构图不被破坏。
+func _run_camera_selftest() -> void:
+	await get_tree().create_timer(2.6).timeout
+	_cine_active = false
+	_cam_home.clear()
+	_update_camera()
+	var ok := true
+	var center := get_viewport().get_visible_rect().size * 0.5
+
+	# 0) 先左键点击一次：emulate_touch_from_mouse 会置 _using_touch，复现旧版滚轮失效场景
+	_mouse_btn(MOUSE_BUTTON_LEFT, true, center)
+	await get_tree().process_frame
+	_mouse_btn(MOUSE_BUTTON_LEFT, false, center)
+	await get_tree().process_frame
+	var touch_flag := _using_touch
+
+	# 1) 滚轮缩放（旧版会被 _using_touch 挡掉）
+	var d0 := cam_dist
+	_mouse_btn(MOUSE_BUTTON_WHEEL_UP, true, center)
+	await get_tree().process_frame
+	var wheel_in := cam_dist < d0 - 0.5
+	ok = ok and wheel_in
+	var wheel_desc := "%.1f->%.1f" % [d0, cam_dist]
+
+	# 2) 减号 / 加号
+	var d1 := cam_dist
+	_key_ev(KEY_MINUS)
+	await get_tree().process_frame
+	var minus_ok := cam_dist > d1 + 0.5
+	var d2 := cam_dist
+	_key_ev(KEY_EQUAL)
+	await get_tree().process_frame
+	var plus_ok := cam_dist < d2 - 0.5
+	ok = ok and minus_ok and plus_ok
+
+	# 3) 缩放上下限
+	for _i in 60:
+		_zoom_camera(0.90)
+	var min_ok := is_equal_approx(cam_dist, CAM_DIST_MIN)
+	for _i in 80:
+		_zoom_camera(1.10)
+	var max_ok := is_equal_approx(cam_dist, CAM_DIST_MAX)
+	ok = ok and min_ok and max_ok
+
+	# 4) 方向键 = 按住持续平移
+	cam_dist = 2780.0
+	_update_camera()
+	var target0 := cam_target
+	Input.action_press("ui_right")
+	for _i in 12:
+		await get_tree().process_frame
+	Input.action_release("ui_right")
+	await get_tree().process_frame
+	var arrow_dx := cam_target.distance_to(target0)
+	var arrow_ok := arrow_dx > 1.0
+	var pan_clamped := absf(cam_target.x) <= CAM_PAN_LIMIT + 0.01 \
+		and absf(cam_target.z) <= CAM_PAN_LIMIT + 0.01
+	ok = ok and arrow_ok and pan_clamped
+
+	# 5) 左键点击之后右键拖拽仍要能转视角（旧版被 _using_touch 挡掉）
+	var yaw0 := cam_yaw
+	_mouse_btn(MOUSE_BUTTON_RIGHT, true, center)
+	await get_tree().process_frame
+	var mm: InputEventMouseMotion = InputEventMouseMotion.new()
+	mm.position = center + Vector2(60, 0)
+	mm.relative = Vector2(60, 0)
+	mm.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	Input.parse_input_event(mm)
+	await get_tree().process_frame
+	_mouse_btn(MOUSE_BUTTON_RIGHT, false, center)
+	await get_tree().process_frame
+	var drag_ok := absf(wrapf(cam_yaw - yaw0, -PI, PI)) > 0.02
+	ok = ok and drag_ok
+	# 右键拖拽本身允许用户改俯角；从这之后只做缩放/平移，记录俯角作为构图基准
+	var pitch_ref: float = cam_pitch
+	var eff_ref: float = _lifted_cam()[0]
+
+	# 6) 移动端双指回归：两指分开 -> 拉近；两指同向 -> 平移
+	cam_dist = 2780.0
+	cam_target = Vector3(0, -60, 0)
+	_update_camera()
+	var pinch_before := cam_dist
+	_touch_ev(0, true, center + Vector2(-40, 0))
+	_touch_ev(1, true, center + Vector2(40, 0))
+	await get_tree().process_frame
+	_touch_ev_drag(0, center + Vector2(-80, 0))
+	await get_tree().process_frame
+	_touch_ev_drag(1, center + Vector2(80, 0))
+	await get_tree().process_frame
+	var pinch_ok := cam_dist < pinch_before - 1.0
+	var target_before := cam_target
+	_touch_ev_drag(0, center + Vector2(-40, 0))
+	await get_tree().process_frame
+	_touch_ev_drag(1, center + Vector2(120, 0))
+	await get_tree().process_frame
+	var pinch_pan_ok := cam_target.distance_to(target_before) > 1.0
+	_touch_ev(0, false, center)
+	_touch_ev(1, false, center)
+	await get_tree().process_frame
+	ok = ok and pinch_ok and pinch_pan_ok
+
+	# 7) 构图约束：缩放/平移不改俯角，雷域仍保持原有低俯角与抬角规则
+	var pitch_keep := is_equal_approx(cam_pitch, pitch_ref)
+	var eff_keep := is_equal_approx(_lifted_cam()[0], eff_ref)
+	ok = ok and pitch_keep and eff_keep
+
+	print("SELFTEST_CAMERA ", "OK" if ok else "FAIL",
+		" theme=", theme_id, " touch_flag=", touch_flag,
+		" wheel_in=", wheel_in, "(", wheel_desc, ")",
+		" minus=", minus_ok, " plus=", plus_ok,
+		" dist_min=", min_ok, " dist_max=", max_ok,
+		" arrow=", arrow_ok, "(dx=%.1f)" % arrow_dx, " pan_clamp=", pan_clamped,
+		" right_drag=", drag_ok,
+		" pinch_zoom=", pinch_ok, " pinch_pan=", pinch_pan_ok,
+		" pitch_keep=", pitch_keep, " lifted_keep=", eff_keep,
+		" pitch=%.1f eff=%.1f dist=%.0f" % [rad_to_deg(cam_pitch), rad_to_deg(_lifted_cam()[0]), cam_dist])
+	get_tree().quit()
+
+
+func _mouse_btn(idx: MouseButton, pressed: bool, pos: Vector2) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = idx
+	e.pressed = pressed
+	e.position = pos
+	Input.parse_input_event(e)
+
+
+func _key_ev(code: Key) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.pressed = true
+	Input.parse_input_event(e)
+
+
+func _touch_ev(idx: int, pressed: bool, pos: Vector2) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = idx
+	e.pressed = pressed
+	e.position = pos
+	Input.parse_input_event(e)
+
+
+func _touch_ev_drag(idx: int, pos: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = idx
+	e.position = pos
+	Input.parse_input_event(e)
 
 
 ## 走棋输入自测：短按确认、长按只预览、拖动取消；鼠标与触屏共用同一判定
@@ -6912,7 +7166,6 @@ func _thunder_round_step() -> void:
 			arena.hide_crater(int(ri))
 		else:
 			thunder_craters[ri] = n
-			arena.update_crater(int(ri), n)
 	_thunder_round += 1
 	if _thunder_round % THUNDER_PERIOD == 0:
 		_thunder_pending = true
@@ -10682,19 +10935,39 @@ func _handle_pinch() -> void:
 		_pinch_mid = mid
 		return
 	# 双指捏合缩放
-	cam_dist = clampf(cam_dist * (_pinch_dist / maxf(d, 1.0)), 900.0, 4600.0)
+	cam_dist = clampf(cam_dist * (_pinch_dist / maxf(d, 1.0)), CAM_DIST_MIN, CAM_DIST_MAX)
 	# 双指拖动：平移相机锚点（棋盘整体移动）
 	var delta := mid - _pinch_mid
 	if delta.length() > 0.5:
-		var k := cam_dist * 0.0016
-		var fwd := Vector3(-sin(cam_yaw), 0.0, -cos(cam_yaw))
-		var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
-		cam_target += (fwd * delta.y - right * delta.x) * k
-		cam_target.x = clampf(cam_target.x, -1600.0, 1600.0)
-		cam_target.z = clampf(cam_target.z, -1600.0, 1600.0)
+		_pan_camera_by_pixels(delta)
 	_update_camera()
 	_pinch_dist = d
 	_pinch_mid = mid
+
+
+## 把屏幕上的一段拖动位移换算成相机锚点平移，双指拖动 / 方向键 / 手柄共用同一套规则：
+## 内容跟随拖动方向移动，位移量随当前距离缩放，锚点限制在 ±CAM_PAN_LIMIT。
+func _pan_camera_by_pixels(delta: Vector2) -> void:
+	var k := cam_dist * 0.0016
+	var fwd := Vector3(-sin(cam_yaw), 0.0, -cos(cam_yaw))
+	var right := Vector3(cos(cam_yaw), 0.0, -sin(cam_yaw))
+	cam_target += (fwd * delta.y - right * delta.x) * k
+	cam_target.x = clampf(cam_target.x, -CAM_PAN_LIMIT, CAM_PAN_LIMIT)
+	cam_target.z = clampf(cam_target.z, -CAM_PAN_LIMIT, CAM_PAN_LIMIT)
+
+
+## 缩放统一入口：滚轮 / 加减号都走这里，保证上下限一致
+func _zoom_camera(factor: float) -> void:
+	if camera == null:
+		return
+	cam_dist = clampf(cam_dist * factor, CAM_DIST_MIN, CAM_DIST_MAX)
+	_update_camera()
+
+
+## 输入框（LAN 的 IP/房间名/昵称）聚焦时不要抢方向键和加减号
+func _camera_input_allowed() -> bool:
+	var focus := get_viewport().gui_get_focus_owner()
+	return focus == null or not (focus is LineEdit or focus is TextEdit)
 
 
 func _shake(duration := 0.26, amp := 12.0) -> void:
@@ -10744,6 +11017,34 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_back_requested()
 		get_viewport().set_input_as_handled()
 		return
+	# 键盘 +/-：缩放。方向键是「按住持续平移」，放在 _process 里按帧处理。
+	if event is InputEventKey and event.pressed and _camera_input_allowed():
+		var kc: Key = (event as InputEventKey).keycode
+		if kc == KEY_NONE:
+			kc = (event as InputEventKey).physical_keycode
+		if kc == KEY_EQUAL or kc == KEY_PLUS or kc == KEY_KP_ADD:
+			_zoom_camera(0.90)
+			return
+		if kc == KEY_MINUS or kc == KEY_KP_SUBTRACT:
+			_zoom_camera(1.10)
+			return
+	# 鼠标滚轮缩放 / 右键中键拖拽转视角。这些事件不来自触摸模拟，
+	# 必须放在 _using_touch 判断之前，否则 PC 上点过一次左键后就会被永久挡掉。
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_zoom_camera(0.92)
+			return
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_zoom_camera(1.08)
+			return
+		if event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
+			dragging = event.pressed
+			return
+	if event is InputEventMouseMotion and dragging:
+		cam_yaw -= event.relative.x * 0.007
+		cam_pitch = clampf(cam_pitch + event.relative.y * 0.005, deg_to_rad(16.0), deg_to_rad(86.0))
+		_update_camera()
+		return
 	if event is InputEventScreenTouch:
 		_using_touch = true
 		if event.pressed:
@@ -10784,20 +11085,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_begin_piece_pointer(event.position)
 			else:
 				_end_piece_pointer(event.position)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			cam_dist = clampf(cam_dist * 0.92, 900.0, 4600.0)
-			_update_camera()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			cam_dist = clampf(cam_dist * 1.08, 900.0, 4600.0)
-			_update_camera()
-		elif event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
-			dragging = event.pressed
 	elif event is InputEventMouseMotion:
 		_move_piece_pointer(event.position)
-		if dragging:
-			cam_yaw -= event.relative.x * 0.007
-			cam_pitch = clampf(cam_pitch + event.relative.y * 0.005, deg_to_rad(16.0), deg_to_rad(86.0))
-			_update_camera()
 
 
 # ---------------------------------------------------------------- 自动 / 截图
@@ -11286,6 +11575,25 @@ func _fx_frame_burst(path: String, count: int, interval: float) -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s_%d.png" % [stem, k])
 	print("fx frames saved: ", stem)
+	get_tree().quit()
+
+
+## 性能探针：预热后统计稳定期的平均帧时、draw call、实例与三角面数。
+## 用于优化前后对比，不参与正式玩法。
+func _run_perf_probe() -> void:
+	for _i in 40:
+		await get_tree().process_frame
+	var n := 120
+	var t0 := Time.get_ticks_msec()
+	for _i in n:
+		await get_tree().process_frame
+	var total := Time.get_ticks_msec() - t0
+	var dc := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var objs := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+	var prims := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	print("PERF frames=%d avg_frame_ms=%.2f draw_calls=%d objects=%d primitives=%d nodes=%d" % [
+		n, float(total) / float(n), dc, objs, prims, nodes])
 	get_tree().quit()
 
 

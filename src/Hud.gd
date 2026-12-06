@@ -1540,6 +1540,8 @@ func _build_skill() -> void:
 
 	_skill_btn = Button.new()
 	_skill_btn.flat = true
+	# 不参与焦点导航：否则点过技能按钮后方向键会被 GUI 吃掉，无法平移相机
+	_skill_btn.focus_mode = Control.FOCUS_NONE
 	_skill_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_skill_btn.add_theme_font_size_override("font_size", 16)
 	_skill_btn.add_theme_color_override("font_color", GOLD)

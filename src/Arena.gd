@@ -27,6 +27,28 @@ const DICE_LAND := Vector3(0, 372, 0)
 ## 骰子整体缩放：2 倍于原尺寸，保证手机屏上点数清晰可读
 const DICE_SCALE := 2.45
 
+## 雷光带：整条连续 ribbon + 横向中心亮/边缘透明 + 纵向连续渐变。
+## 逐段方片会在叠加处露出方框拼缝，这里用单张网格 + UV 衰减彻底消掉接缝。
+const BOLT_RIBBON_CODE := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec4 tint : source_color = vec4(0.7, 0.92, 1.0, 1.0);
+uniform float energy = 3.0;
+uniform float alpha = 1.0;
+uniform float edge_pow = 1.8;
+uniform float len_base = 1.15;
+uniform float len_tip = 0.55;
+void fragment() {
+	float x = abs(UV.x - 0.5) * 2.0;
+	float edge = 1.0 - clamp(x, 0.0, 1.0);
+	float a = pow(edge, edge_pow);
+	// 纵向按整条路径连续渐变：底端略强、云端收弱，段与段之间没有台阶
+	float lon = mix(len_base, len_tip, clamp(UV.y, 0.0, 1.0));
+	ALBEDO = tint.rgb * energy + vec3(1.0) * energy * 0.45 * pow(edge, 6.0);
+	ALPHA = tint.a * a * lon * alpha;
+}
+"""
+
 const DIE_FACES := {
 	1: {"n": Vector3(1, 0, 0), "u": Vector3(0, 1, 0), "v": Vector3(0, 0, 1)},
 	6: {"n": Vector3(-1, 0, 0), "u": Vector3(0, 1, 0), "v": Vector3(0, 0, -1)},
@@ -377,15 +399,15 @@ const THEMES := {
 		"sky": "", "sky_energy": 1.0,
 		"sky_top": "0E1A22", "sky_horizon": "5A8496",
 		"ground_horizon": "2A3A44", "ground_bottom": "0A1216",
-		"realistic": true, "volumetric": 1.30, "ssr": true,
+		"realistic": true, "volumetric": 1.45, "ssr": false,
 		"cell_shape": "slab",
-		"ambient": 0.84, "exposure": 1.56, "saturation": 0.97, "glow": 0.38, "contrast": 1.26,
-		"sun_color": "D6ECFF", "sun_energy": 1.05, "sun_rot": Vector3(-52, -118, 0),
-		"fill_color": "7FA6C8", "fill_energy": 0.90,
-		"fog_color": "2C566A", "fog_energy": 0.42, "fog_density": 0.00016,
-		"center_color": "BFEFFF", "center_energy": 2.8,
-		"stone_a": "6B8494", "stone_b": "566C7C", "stone_dark": "26363F",
-		"deck": "3A525E", "deck_gain": 0.95,
+		"ambient": 0.40, "exposure": 1.22, "saturation": 1.02, "glow": 0.55, "contrast": 1.34,
+		"sun_color": "D6ECFF", "sun_energy": 1.10, "sun_rot": Vector3(-52, -118, 0),
+		"fill_color": "7FD8F5", "fill_energy": 0.34,
+		"fog_color": "2C566A", "fog_energy": 0.28, "fog_density": 0.00010,
+		"center_color": "BFEFFF", "center_energy": 2.0,
+		"stone_a": "7A95A4", "stone_b": "647E8E", "stone_dark": "22323C",
+		"deck": "445D6B", "deck_gain": 0.95,
 		"tint_a": 1.0, "tint_b": 0.98, "tint_dark": 0.92, "tint_deck": 0.90,
 		"gold": "9FD8E8", "gold_em": "2F7F9F",
 		"chevron": "8FC8DC", "chevron_em": "D8F4FF",
@@ -445,6 +467,8 @@ const WorldBuilderScript := preload("res://src/WorldBuilder.gd")
 const PR := preload("res://src/PieceRig.gd")
 const PACT := preload("res://src/PieceActionKit.gd")
 var _world: Node3D
+## 雷域最近那座断柱的两级方形础石中心：截图特写用
+var leiyu_plinth_pos := Vector3.ZERO
 var _scene_id := ""
 var _camp_fires: Array = []
 var _noise_tex: NoiseTexture2D
@@ -715,10 +739,16 @@ var voice_lang := "zh"
 var _voice_player: AudioStreamPlayer
 var _voice_cache: Dictionary = {}
 var _skill_fx_cd := 0.0
+## --perf 时打印建场各阶段耗时，用于定位启动/进对局卡顿
+var _perf := false
+## 雷光带 shader：所有落雷共用一份编译结果
+var _bolt_shader: Shader
 
 
 func build(points: Dictionary, ring: Array, colors: Array, theme := "dusk",
 		tile_size := TILE_SIZE, board_scale := 1.0) -> void:
+	_perf = "--perf" in OS.get_cmdline_args() or "--perf" in OS.get_cmdline_user_args()
+	var _pt := Time.get_ticks_msec()
 	team_colors = colors
 	theme_id = theme if THEMES.has(theme) else "dusk"
 	_tile_size = tile_size
@@ -739,7 +769,13 @@ func build(points: Dictionary, ring: Array, colors: Array, theme := "dusk",
 	_build_bases(points)
 	_build_center()
 	_scene_id = String(THEMES[theme_id].get("scene", theme_id))
+	if _perf:
+		print("PERF arena.board_ms=", Time.get_ticks_msec() - _pt)
+	_pt = Time.get_ticks_msec()
 	_build_world()
+	if _perf:
+		print("PERF arena.world_ms=", Time.get_ticks_msec() - _pt)
+	_pt = Time.get_ticks_msec()
 	_build_motes()
 	_build_theme_fx()
 	_build_dice()
@@ -756,6 +792,8 @@ func build(points: Dictionary, ring: Array, colors: Array, theme := "dusk",
 	_fx_flash.color = Color(1, 1, 1, 0)
 	flash_layer.add_child(_fx_flash)
 	set_theme(theme_id)
+	if _perf:
+		print("PERF arena.fx_ms=", Time.get_ticks_msec() - _pt, " bare_cmd=", _perf)
 
 
 func _process(delta: float) -> void:
@@ -918,6 +956,10 @@ func _build_world() -> void:
 	_world = WorldBuilderScript.new()
 	add_child(_world)
 	_world.build(self, theme_id, _board_scale)
+	leiyu_plinth_pos = Vector3.ZERO
+	var plinth = _world.get("leiyu_plinth_pos")
+	if plinth is Vector3:
+		leiyu_plinth_pos = plinth
 
 
 ## 写实场景的渲染特性：SSAO/SSIL 暗角、体积雾体积光、克制的 bloom
@@ -952,6 +994,14 @@ func _apply_realism(env: Environment, th: Dictionary) -> void:
 		env.glow_bloom = 0.08
 		env.glow_hdr_threshold = 1.32
 		env.tonemap_white = 4.0
+		if theme_id == "leiyu":
+			# 雷域远景的「近暗远亮」由山脊分层霾与山谷雾带承担；
+			# 不加长体积雾（会把整块棋盘一起洗白）。落雷/断口需要真实光晕：
+			# 主题 glow 0.55 会被 GLOW_SCALE 压到 0.176，这里直接覆盖成有效强度。
+			env.glow_intensity = 0.85
+			env.glow_strength = 1.20
+			env.glow_bloom = 0.22
+			env.glow_hdr_threshold = 0.85
 	if _sun:
 		_sun.light_volumetric_fog_energy = 0.9 * float(th.get("volumetric", 1.0)) if on else 1.0
 
@@ -1044,7 +1094,8 @@ func _build_environment() -> void:
 	_sun = sun
 
 	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-22, 148, 0)
+	# 雷域：补光放到太阳对侧，当冷青轮廓光用，把断柱从风暴暗部里勾出来
+	fill.rotation_degrees = Vector3(-14, 62, 0) if theme_id == "leiyu" else Vector3(-22, 148, 0)
 	fill.light_energy = th["fill_energy"]
 	fill.light_color = Color(th["fill_color"])
 	add_child(fill)
@@ -1197,6 +1248,21 @@ func _make_materials() -> void:
 		_stone_a.emission_enabled = true
 		_stone_a.emission = Color("18202E")
 		_stone_a.emission_energy_multiplier = 0.06
+	# 雷域：台面是粗粝湿石，不是镜面。降低金属度 + 提高粗糙度，
+	# 避免明亮风暴天空被 PBR 环境反射整片刷成青白（棋盘 147+ 的主因之一）。
+	if theme_id == "leiyu":
+		_deck_top.metallic = 0.03
+		_deck_top.roughness = 0.80
+		_stone_a.metallic = 0.02
+		_stone_a.roughness = 0.74
+		_stone_b.metallic = 0.02
+		_stone_b.roughness = 0.72
+		_stone_dark.metallic = 0.02
+		_stone_dark.roughness = 0.82
+		_path_a.metallic = 0.02
+		_path_a.roughness = 0.70
+		_path_b.metallic = 0.02
+		_path_b.roughness = 0.68
 
 	for c in team_colors:
 		var m := _pbr(Color(c).darkened(0.04), 0.34, 0.34)
@@ -1290,7 +1356,7 @@ func set_theme(id: String) -> void:
 			# 雷域：天空压得很深，环境光改用冷青独立补光，棋子与台面才不会塌黑
 			_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			_env.ambient_light_color = Color("5E8A9C")
-			_env.ambient_light_energy = 1.12
+			_env.ambient_light_energy = 1.30
 		else:
 			_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 			_env.ambient_light_sky_contribution = 1.0
@@ -1330,6 +1396,7 @@ func set_theme(id: String) -> void:
 	if _fill_light:
 		_fill_light.light_energy = th["fill_energy"]
 		_fill_light.light_color = Color(th["fill_color"])
+		_fill_light.rotation_degrees = Vector3(-14, 62, 0) if theme_id == "leiyu" else Vector3(-22, 148, 0)
 	if _center_light:
 		_center_light.light_energy = th["center_energy"]
 		_center_light.light_color = Color(th["center_color"])
@@ -1340,7 +1407,7 @@ func set_theme(id: String) -> void:
 			_cam_fill.light_energy = 0.65
 		elif theme_id == "leiyu":
 			# 雷域：相机侧冷青补光，让石阵与棋子从风暴暗部里立起来
-			_cam_fill.light_energy = 1.25
+			_cam_fill.light_energy = 0.45
 			_cam_fill.light_color = Color("B8E4FF")
 		else:
 			_cam_fill.light_energy = 0.0
@@ -1568,12 +1635,18 @@ func _build_platform() -> void:
 	skirt.name = "PlazaSkirt"
 	var deck := _add_cyl(self, r, r * 1.01, 18.0, Vector3(0, -9.0, 0), _stone_b, edges)
 	deck.name = "Deck"
+	if theme_id == "leiyu":
+		# 雷域台面由 WorldBuilder 的石铺圆盘承担；Arena 底板与之共面会互相穿插
+		deck.visible = false
 	var top := _add_cyl(self, r - 26.0, r - 22.0, 9.0, Vector3(0, -4.2, 0), _deck_top, edges)
 	top.name = "DeckTop"
+	if theme_id == "leiyu":
+		# 同上：台面由 WorldBuilder 铺装覆盖
+		top.visible = false
 
 	# 放射状铺石缝：把大石面切成扇形石板，近看才有的手工感
 	# 黑沙滩整面是沙，不留石缝（沙面纹理由 WorldBuilder 的 SAND_CODE 提供）
-	if theme_id != "iceland":
+	if theme_id != "iceland" and theme_id != "leiyu":
 		var seam_w := 8.0 if theme_id == "venice" else 5.0
 		var ring_half := 4.0 if theme_id == "venice" else 2.6
 		for k in 24:
@@ -1777,9 +1850,7 @@ func _make_spring_pad(tile: Node3D) -> void:
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_add_cyl(tile, 25.0, 28.0, 6.0, Vector3(0, 32.0, 0), plate, 20).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_add_cyl(tile, 5.0, 6.0, 10.0, Vector3(0, 39.0, 0), coil, 10).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var lbl := _billboard_label("弹", col.lightened(0.4), 34.0)
-	lbl.position = Vector3(0, 58.0, 0)
-	tile.add_child(lbl)
+
 
 
 ## 固定捕兽夹：实体金属底座 + 两片带齿夹板，平时张开，触发时咬合
@@ -1804,9 +1875,7 @@ func _make_trap_pad(tile: Node3D, ring_idx: int) -> void:
 		jaw.set_meta("open_rx", open)
 		jaws.append(jaw)
 	_trap_pads[ring_idx] = jaws
-	var lbl := _billboard_label("夹", col, 34.0)
-	lbl.position = Vector3(0, 52.0, 0)
-	tile.add_child(lbl)
+
 
 
 ## 捕兽夹咬合：夹板闭合 → 停顿 → 重新张开
@@ -1847,9 +1916,7 @@ func _make_boost_pad(tile: Node3D) -> void:
 			var bar := _add_box(chev, Vector3(6.0, 5.0, 20.0), Vector3(7.0 * float(side), 0, 0),
 				glow, deg_to_rad(36.0 * float(side)))
 			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var lbl := _billboard_label("疾", col, 32.0)
-	lbl.position = Vector3(0, 44.0, 0)
-	tile.add_child(lbl)
+
 
 
 ## 传送门：实体石环 + 内凹暗面 + 竖直光柱 + 中心光核 + 「门」字，缓慢自转
@@ -1877,9 +1944,7 @@ func _make_portal_pad(tile: Node3D) -> void:
 	tile.add_child(core)
 	var tw := create_tween().set_loops()
 	tw.tween_property(core, "rotation:y", TAU, 5.0).from(0.0)
-	var lbl := _billboard_label("门", col, 32.0)
-	lbl.position = Vector3(0, 98.0, 0)
-	tile.add_child(lbl)
+
 
 
 ## 补给宝箱：实体木箱 + 微开的箱盖 + 金色包边与锁扣 + 「箱」字
@@ -1898,9 +1963,7 @@ func _make_cache_pad(tile: Node3D) -> void:
 	_add_box(tile, Vector3(9, 11, 5), Vector3(0, 16, 20), gold).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for side in [-1, 1]:
 		_add_box(tile, Vector3(4, 30, 40), Vector3(24.0 * float(side), 16, 0), gold).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var lbl := _billboard_label("箱", col, 32.0)
-	lbl.position = Vector3(0, 56.0, 0)
-	tile.add_child(lbl)
+
 
 
 ## 尖刺陷阱：实体暗色底盘 + 一圈金属尖刺 + 「刺」字
@@ -1916,9 +1979,7 @@ func _make_spike_pad(tile: Node3D) -> void:
 		spike.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		spike.rotation.z = cos(a) * 0.16
 		spike.rotation.x = sin(a) * 0.16
-	var lbl := _billboard_label("刺", col, 32.0)
-	lbl.position = Vector3(0, 46.0, 0)
-	tile.add_child(lbl)
+
 
 
 # ---------------------------------------------------------------- 雷域 · 天雷 / 雷坑 / 麻痹
@@ -1948,26 +2009,11 @@ func show_crater(ring_idx: int, rounds: int) -> void:
 	for k in 4:
 		var a2 := TAU * float(k) / 4.0 + 0.4
 		_add_box(root, Vector3(3.0, 16.0, 3.0), Vector3(cos(a2) * 25.0, 16.0, sin(a2) * 25.0), ember)
-	var lbl := _billboard_label("雷坑 %d" % rounds, Color("c8bcff"), 30.0)
-	lbl.name = "CraterLabel"
-	lbl.position = Vector3(0, 58.0, 0)
-	root.add_child(lbl)
 	# 余烬呼吸：让实体坑口有电光，但不变成整块透明光斑
 	var t := root.create_tween().set_loops()
 	t.tween_property(root, "scale", Vector3(1.02, 1.0, 1.02), 0.8).set_trans(Tween.TRANS_SINE)
 	t.tween_property(root, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_SINE)
 	_craters[ring_idx] = root
-
-
-func update_crater(ring_idx: int, rounds: int) -> void:
-	if not _craters.has(ring_idx):
-		return
-	var root: Node3D = _craters[ring_idx]
-	if not is_instance_valid(root):
-		return
-	var lbl: Label3D = root.get_node_or_null("CraterLabel")
-	if lbl != null:
-		lbl.text = "雷坑 %d" % rounds
 
 
 func hide_crater(ring_idx: int) -> void:
@@ -2022,29 +2068,53 @@ func unstun_piece(node: Node3D) -> void:
 		badge.free()
 
 
-## 天雷：从天而降的折线雷柱 + 地面电弧 + 碎屑。实体场景里也读得清劈落方向。
+## 天雷：分形主干 + 自然分叉的连续雷柱，落地瞬间用一盏临时点光真正照亮周边。
 func thunder_bolt(pos: Vector3, power := 1.0) -> void:
 	flash_screen(Color(1.0, 1.0, 1.0), 0.42 * power)
 	fx_sound("th_strike", -2.0, randf_range(0.94, 1.06))
 	var base := Vector3(pos.x, TILE_TOP + 2.0, pos.z)
 	var top := base + Vector3(randf_range(-50.0, 50.0), 980.0 * power, randf_range(-50.0, 50.0))
-	var pts: Array = [base]
-	for k in 7:
-		var t := float(k + 1) / 7.0
-		pts.append(base.lerp(top, t) + Vector3(randf_range(-38.0, 38.0) * (1.0 - t), 0.0,
-			randf_range(-38.0, 38.0) * (1.0 - t)))
-	var mat := _unshaded(Color("eef6ff"), 4.6)
-	for k in pts.size() - 1:
-		_bolt_segment(_fx, pts[k], pts[k + 1], 5.0 * power, mat)
-	# 分叉：从主雷柱中段甩出两道短雷
-	for b in 2:
-		var idx := 2 + b * 2
-		if idx >= pts.size() - 1:
-			break
-		var from: Vector3 = pts[idx]
-		var to := from + Vector3(randf_range(-260.0, 260.0), -randf_range(130.0, 320.0),
-			randf_range(-260.0, 260.0))
-		_bolt_segment(_fx, from, to, 3.0, mat)
+	# 路径从云底走向地面：云底最粗、落地端收细，像一簇向下发散的根须
+	var trunk := _bolt_fractal(top, base, 5, 0.20)
+	var trunk_w := 9.0 * power
+	var strokes: Array = [[trunk, trunk_w, 1.2 * power]]
+	var n := trunk.size()
+	# 一级分叉：从主干上半段向下甩出，越靠下越细、越短
+	for b in 4:
+		var t := randf_range(0.06, 0.46)
+		var idx := clampi(int(n * t), 1, n - 2)
+		var from: Vector3 = trunk[idx]
+		var dir := Vector3(randf_range(-1.0, 1.0), randf_range(-1.7, -0.55), randf_range(-1.0, 1.0)).normalized()
+		var ln := randf_range(230.0, 520.0) * power * (1.0 - 0.55 * t)
+		var to := from + dir * ln
+		to.y = maxf(to.y, base.y + 14.0)
+		var bw := lerpf(trunk_w, 1.2 * power, t) * randf_range(0.24, 0.36)
+		var bp := _bolt_fractal(from, to, 3, 0.26)
+		strokes.append([bp, bw, 0.5])
+		# 二级细枝：沿分叉中下段继续向下派生，越往下越多越细
+		for s in 2:
+			var st := randf_range(0.38, 0.72)
+			var si := clampi(int(bp.size() * st), 1, bp.size() - 2)
+			var sfrom: Vector3 = bp[si]
+			var sdir := Vector3(randf_range(-1.0, 1.0), randf_range(-1.9, -0.5), randf_range(-1.0, 1.0)).normalized()
+			var sto := sfrom + sdir * ln * randf_range(0.28, 0.48)
+			sto.y = maxf(sto.y, base.y + 10.0)
+			strokes.append([_bolt_fractal(sfrom, sto, 2, 0.30), bw * randf_range(0.38, 0.55), 0.35])
+	_bolt_strike(strokes, Color("eef6ff"), 4.6, 0.34 * power)
+	# 落地照亮：一盏短命点光，让石台/棋子在电光里真实亮一下（不投影，避免闪黑）
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(0.74, 0.88, 1.0)
+	flash.light_energy = 7.0 * power
+	flash.omni_range = 1100.0 * power
+	flash.omni_attenuation = 1.3
+	flash.shadow_enabled = false
+	flash.position = base + Vector3(0.0, 80.0, 0.0)
+	_fx.add_child(flash)
+	var flt := create_tween()
+	flt.tween_property(flash, "light_energy", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	flt.tween_callback(func() -> void:
+		if is_instance_valid(flash):
+			flash.queue_free())
 	var core := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 22.0 * power
@@ -2059,15 +2129,162 @@ func thunder_bolt(pos: Vector3, power := 1.0) -> void:
 	_shockwave(base, Color("b9a8ff"), 0.0, 3.2, 0.4)
 	_fx_shards(base, Color("d8ccff"), 12, 90.0, 140.0, 5.0, 0.45)
 	var t := create_tween()
-	t.tween_property(mat, "albedo_color:a", 0.0, 0.45).set_delay(0.16)
+	t.tween_property(core.material_override, "albedo_color:a", 0.0, 0.45).set_delay(0.16)
 	t.tween_callback(func() -> void:
 		if is_instance_valid(core):
 			core.queue_free())
-	t.tween_interval(0.2)
+
+
+## 分形闪电路径：中点位移在垂直方向反复抖动，得到连续主干而不是一节一节的折线。
+func _bolt_fractal(a: Vector3, b: Vector3, detail := 5, roughness := 0.20) -> PackedVector3Array:
+	var pts := PackedVector3Array([a, b])
+	var amp := a.distance_to(b) * roughness
+	for _d in detail:
+		var out := PackedVector3Array()
+		for i in pts.size() - 1:
+			var p0 := pts[i]
+			var p1 := pts[i + 1]
+			out.append(p0)
+			var dir := p1 - p0
+			var n1 := dir.cross(Vector3.UP)
+			if n1.length() < 0.001:
+				n1 = dir.cross(Vector3.RIGHT)
+			n1 = n1.normalized()
+			var n2 := dir.cross(n1).normalized()
+			var mid := (p0 + p1) * 0.5 + n1 * randf_range(-amp, amp) \
+				+ n2 * randf_range(-amp, amp) * 0.55
+			out.append(mid)
+		out.append(pts[pts.size() - 1])
+		pts = out
+		amp *= 0.52
+	return pts
+
+
+## 沿雷径生成连续光带（两条正交 ribbon 共用一套顶点），UV.x 横向、UV.y 走向。
+## 相邻段共用同一轴向与宽度，配合 shader 的横向衰减，段与段之间没有方框拼缝。
+func _bolt_ribbon_mesh(strokes: Array, width_scale: float, facing: Vector3) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var view := facing
+	view.y = 0.0
+	if view.length() < 0.001:
+		view = Vector3(0, 0, 1)
+	view = view.normalized()
+	for s in strokes:
+		var pts: PackedVector3Array = s[0]
+		if pts.size() < 2:
+			continue
+		var w0: float = float(s[1]) * width_scale
+		var w1: float = float(s[2]) * width_scale
+		var n := pts.size()
+		# 路径归一化长度：纵向渐变在整条带上连续，不按段重置
+		var vs := PackedFloat32Array()
+		vs.append(0.0)
+		var total := 0.0
+		for i in n - 1:
+			total += pts[i].distance_to(pts[i + 1])
+			vs.append(total)
+		var denom := maxf(total, 0.001)
+		for i in n:
+			vs[i] = vs[i] / denom
+		# 每个点只算一次轴向与宽度；相邻段共用，接缝处不会错开或扭转
+		var axes_a: Array = []
+		var axes_b: Array = []
+		var widths := PackedFloat32Array()
+		var prev_a := Vector3.ZERO
+		var prev_b := Vector3.ZERO
+		for i in n:
+			var dir: Vector3
+			if i == 0:
+				dir = pts[1] - pts[0]
+			elif i == n - 1:
+				dir = pts[i] - pts[i - 1]
+			else:
+				dir = pts[i + 1] - pts[i - 1]
+			dir = dir.normalized()
+			var ax := dir.cross(view)
+			if ax.length() < 0.001:
+				ax = dir.cross(Vector3.RIGHT)
+			ax = ax.normalized()
+			if i > 0 and ax.dot(prev_a) < 0.0:
+				ax = -ax
+			var bx := dir.cross(ax).normalized()
+			if i > 0 and bx.dot(prev_b) < 0.0:
+				bx = -bx
+			prev_a = ax
+			prev_b = bx
+			axes_a.append(ax)
+			axes_b.append(bx)
+			widths.append(lerpf(w0, w1, float(i) / float(maxi(n - 1, 1))))
+		for axis_set: Array in [axes_a, axes_b]:
+			for i in n - 1:
+				var ax0: Vector3 = axis_set[i]
+				var ax1: Vector3 = axis_set[i + 1]
+				var wa: float = widths[i]
+				var wb: float = widths[i + 1]
+				var l0: Vector3 = pts[i] - ax0 * wa * 0.5
+				var r0: Vector3 = pts[i] + ax0 * wa * 0.5
+				var l1: Vector3 = pts[i + 1] - ax1 * wb * 0.5
+				var r1: Vector3 = pts[i + 1] + ax1 * wb * 0.5
+				st.set_uv(Vector2(0.0, vs[i]))
+				st.add_vertex(l0)
+				st.set_uv(Vector2(1.0, vs[i]))
+				st.add_vertex(r0)
+				st.set_uv(Vector2(1.0, vs[i + 1]))
+				st.add_vertex(r1)
+				st.set_uv(Vector2(0.0, vs[i]))
+				st.add_vertex(l0)
+				st.set_uv(Vector2(1.0, vs[i + 1]))
+				st.add_vertex(r1)
+				st.set_uv(Vector2(0.0, vs[i + 1]))
+				st.add_vertex(l1)
+	return st.commit()
+
+
+## 生成雷光带材质：横向中心亮边缘透明、能量可调，淡出由 uniform alpha 控制。
+func _bolt_shader_mat(color: Color, energy: float, edge_pow: float) -> ShaderMaterial:
+	if _bolt_shader == null:
+		_bolt_shader = Shader.new()
+		_bolt_shader.code = BOLT_RIBBON_CODE
+	var mat := ShaderMaterial.new()
+	mat.shader = _bolt_shader
+	mat.set_shader_parameter("tint", color)
+	mat.set_shader_parameter("energy", energy)
+	mat.set_shader_parameter("edge_pow", edge_pow)
+	mat.set_shader_parameter("alpha", 1.0)
+	mat.render_priority = 8
+	return mat
+
+
+## 生成一道雷（核心 + 整体柔光），返回核心材质以便调用方接管淡出。
+func _bolt_strike(strokes: Array, color: Color, energy: float, hold := 0.2) -> ShaderMaterial:
+	var anchor: Vector3 = strokes[0][0][0]
+	var facing := Vector3(0, 0, 1)
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		facing = cam.global_position - anchor
+	var mat := _bolt_shader_mat(color, energy, 2.1)
+	var core := MeshInstance3D.new()
+	core.mesh = _bolt_ribbon_mesh(strokes, 1.0, facing)
+	core.material_override = mat
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(core)
+	# 整体柔光：更宽、更弱，交给 bloom 撑开；不是逐段方块，所以没有拼接边
+	var halo_mat := _bolt_shader_mat(Color(color.r, color.g, color.b, 0.55), energy * 0.30, 1.25)
+	var halo := MeshInstance3D.new()
+	halo.mesh = _bolt_ribbon_mesh(strokes, 3.0, facing)
+	halo.material_override = halo_mat
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(halo)
+	var t := create_tween()
+	t.tween_property(mat, "shader_parameter/alpha", 0.0, 0.42).set_delay(hold)
+	t.tween_property(halo_mat, "shader_parameter/alpha", 0.0, 0.42).set_delay(hold)
 	t.tween_callback(func() -> void:
-		for child in _fx.get_children():
-			if child is MeshInstance3D and child.material_override == mat:
-				child.queue_free())
+		if is_instance_valid(core):
+			core.queue_free()
+		if is_instance_valid(halo):
+			halo.queue_free())
+	return mat
 
 
 func _bolt_segment(parent: Node3D, a: Vector3, b: Vector3, width: float, mat: Material) -> void:
@@ -2280,9 +2497,7 @@ func _make_safe_pad(tile: Node3D) -> void:
 		gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pad.add_child(gem)
 
-	var sign_l := _billboard_label("安全区", Color("9fe8ff"), 34.0)
-	sign_l.position = Vector3(0, 46.0, 0)
-	tile.add_child(sign_l)
+
 
 
 ## 随机事件格：漂浮符印 + 光柱（位置由 Main 随机指定）
@@ -2311,9 +2526,7 @@ func spawn_event_cell(pos: Vector3, color: Color, symbol: String) -> Node3D:
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(core)
 
-	var lbl := _billboard_label(symbol, color.lightened(0.35), 40.0)
-	lbl.position = Vector3(0, 42.0, 0)
-	root.add_child(lbl)
+
 
 	var beam := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -2904,8 +3117,8 @@ func _update_storm_fx(delta: float) -> void:
 	_storm_remote_bolt()
 
 
-## 远景闪电：在相机正前方的高空劈落，配天光脉冲和远处滚雷，不参与任何玩法判定。
-func _storm_remote_bolt(center := false) -> void:
+## 远景闪电：在相机正前方的高空劈落，分形主干 + 分叉 + 辉光，配天光脉冲和远处滚雷，不参与任何玩法判定。
+func _storm_remote_bolt(center := false, dist_override := 0.0, height_scale := 1.0) -> void:
 	if _fx == null or not is_instance_valid(_fx):
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -2915,49 +3128,72 @@ func _storm_remote_bolt(center := false) -> void:
 		far_a = atan2(fwd.z, fwd.x)
 	var jitter := 0.16 if center else 0.62
 	var a := far_a + randf_range(-jitter, jitter)
-	var dist := randf_range(3200.0, 5600.0) * _board_scale
+	var dist := (dist_override if dist_override > 0.0 else randf_range(3200.0, 5600.0) * _board_scale)
 	var base := Vector3(cos(a) * dist, 60.0, sin(a) * dist)
-	var top := base + Vector3(randf_range(-260.0, 260.0), randf_range(2100.0, 3400.0),
+	var top := base + Vector3(randf_range(-260.0, 260.0), randf_range(2100.0, 3400.0) * height_scale,
 		randf_range(-260.0, 260.0))
-	var bolt_c := Color(0.66, 0.92, 1.0, 0.95)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = bolt_c
-	mat.emission_enabled = true
-	mat.emission = Color(0.55, 0.86, 1.0)
-	mat.emission_energy_multiplier = 2.9
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	# 落雷画在悬浮石冠之前，避免被石块切碎
-	mat.render_priority = 8
-	var prev := base
-	var segs := 9
-	for k in segs:
-		var t := float(k + 1) / float(segs)
-		var nxt := base.lerp(top, t) + Vector3(randf_range(-170.0, 170.0) * (1.0 - t), 0.0,
-			randf_range(-170.0, 170.0) * (1.0 - t))
-		_bolt_segment(_fx, prev, nxt, randf_range(44.0, 68.0), mat)
-		prev = nxt
-	for b in 3:
-		var at := base.lerp(top, randf_range(0.35, 0.8))
-		_bolt_segment(_fx, at, at + Vector3(randf_range(-1300.0, 1300.0), randf_range(-800.0, 600.0),
-			randf_range(-1300.0, 1300.0)), randf_range(20.0, 34.0), mat)
-	var tw := create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.90).set_delay(0.20)
-	tw.tween_callback(func() -> void:
-		for child in _fx.get_children():
-			if child is MeshInstance3D and child.material_override == mat:
-				child.queue_free())
+	var trunk := _bolt_fractal(top, base, 5, 0.17)
+	# 云底粗、落地细：分叉都从靠近云底的一段向下发散，越往下越细
+	var tw_top := randf_range(110.0, 145.0) * (0.78 + 0.22 * height_scale)
+	var strokes: Array = [[trunk, tw_top, randf_range(4.0, 7.0)]]
+	var tn := trunk.size()
+	for b in 5:
+		var t := randf_range(0.04, 0.48)
+		var idx := clampi(int(tn * t), 1, tn - 2)
+		var from: Vector3 = trunk[idx]
+		var dir := Vector3(randf_range(-1.0, 1.0), randf_range(-1.5, -0.45), randf_range(-1.0, 1.0)).normalized()
+		var ln := randf_range(900.0, 2200.0) * (0.5 + 0.5 * height_scale) * (1.0 - 0.5 * t)
+		var to := from + dir * ln
+		to.y = maxf(to.y, base.y + 20.0)
+		var bw0 := lerpf(tw_top, 6.0, t) * randf_range(0.22, 0.34)
+		var bp := _bolt_fractal(from, to, 3, 0.24)
+		strokes.append([bp, bw0, 3.0])
+		# 二级细枝：每条分叉再向下派生两根，越靠下越细，形成根须状层级
+		for s in 2:
+			var st := randf_range(0.34, 0.74)
+			var si := clampi(int(bp.size() * st), 1, bp.size() - 2)
+			var sfrom: Vector3 = bp[si]
+			var sdir := Vector3(randf_range(-1.0, 1.0), randf_range(-1.7, -0.4), randf_range(-1.0, 1.0)).normalized()
+			var sto := sfrom + sdir * ln * randf_range(0.26, 0.46)
+			sto.y = maxf(sto.y, base.y + 12.0)
+			strokes.append([_bolt_fractal(sfrom, sto, 2, 0.28), bw0 * randf_range(0.35, 0.5), 2.0])
+	var bolt_c := Color(0.94, 0.99, 1.0, 1.0)
+	var facing := Vector3(0, 0, 1)
+	if cam != null:
+		facing = cam.global_position - base
+	var mat := _bolt_shader_mat(bolt_c, 5.2, 2.1)
+	var core := MeshInstance3D.new()
+	core.mesh = _bolt_ribbon_mesh(strokes, 1.0, facing)
+	core.material_override = mat
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(core)
+	# 加色柔光层：更宽更弱、中心到边缘连续衰减，靠 bloom 撑开，没有逐段拼接边
+	var halo_mat := _bolt_shader_mat(Color(0.55, 0.82, 1.0, 0.55), 1.8, 1.25)
+	var halo := MeshInstance3D.new()
+	halo.mesh = _bolt_ribbon_mesh(strokes, 3.0, facing)
+	halo.material_override = halo_mat
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(halo)
+	var fade := create_tween()
+	fade.tween_property(mat, "shader_parameter/alpha", 0.0, 0.90).set_delay(0.18)
+	fade.tween_property(halo_mat, "shader_parameter/alpha", 0.0, 0.75).set_delay(0.18)
+	fade.tween_callback(func() -> void:
+		if is_instance_valid(core):
+			core.queue_free()
+		if is_instance_valid(halo):
+			halo.queue_free())
+	# 双脉冲天光：落雷瞬间先把整片场景照亮，再回弹一次，比单次闪烁更像真实闪电
 	if _storm_flash_light != null and is_instance_valid(_storm_flash_light):
 		var lt := create_tween()
-		lt.tween_property(_storm_flash_light, "light_energy", 1.0, 0.045)
-		lt.tween_property(_storm_flash_light, "light_energy", 0.0, 0.30).set_trans(Tween.TRANS_SINE)
+		lt.tween_property(_storm_flash_light, "light_energy", 4.6, 0.035)
+		lt.tween_property(_storm_flash_light, "light_energy", 0.9, 0.06)
+		lt.tween_property(_storm_flash_light, "light_energy", 2.6, 0.05)
+		lt.tween_property(_storm_flash_light, "light_energy", 0.0, 0.34).set_trans(Tween.TRANS_SINE)
 	if _env != null and is_instance_valid(_env):
 		# 天空整体闪一下：云墙被照亮，而不是只有一道孤立的白线
 		var et := create_tween()
-		et.tween_property(_env, "background_energy_multiplier", 1.10, 0.045)
-		et.tween_property(_env, "background_energy_multiplier", 1.0, 0.34).set_trans(Tween.TRANS_SINE)
+		et.tween_property(_env, "background_energy_multiplier", 1.55, 0.035)
+		et.tween_property(_env, "background_energy_multiplier", 1.0, 0.38).set_trans(Tween.TRANS_SINE)
 	fx_sound("th_far", -7.0, randf_range(0.82, 1.08))
 
 
