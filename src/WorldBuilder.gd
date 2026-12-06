@@ -5670,8 +5670,8 @@ void fragment() {
 	float pn = fbm(wq + warp * 1.15);
 	float pn2 = fbm(wpos.xz * 0.009 + warp * 1.4 + seed * 9.0);
 	float wsrc = pn * 0.88 + pn2 * 0.26;
-	// 边界拉得很宽：几十个单位内慢慢干湿过渡，没有“另一种材质”的硬边
-	float water = smoothstep(0.55, 0.72, wsrc);
+	// 水洼只在最强的少数低频斑块出现，覆盖大幅收窄，不再成大片的暗斑
+	float water = smoothstep(0.70, 0.86, wsrc);
 	// 浅水浸润带：只比常态略暗一点
 	float edge_band = smoothstep(0.49, 0.57, wsrc) * (1.0 - water);
 	// 深度只用于轻微压暗与光泽，不做镜面
@@ -5697,15 +5697,16 @@ void fragment() {
 	// 逐块冷暖色差 + 逐块明度档：石板不再同色同纹
 	vec3 tint = mix(vec3(0.975, 0.99, 1.01), vec3(1.02, 1.005, 0.985), bh2);
 	float slabm = fbm(gi * 3.1 + vec2(seed * 9.0, 2.0));
-	vec3 col = stone_col.rgb * (0.80 + 0.24 * mott) * (0.93 + 0.10 * fine)
-		* (0.90 + 0.16 * bh) * (0.96 + 0.08 * slabm) * (0.94 + 0.10 * grain) * tint;
+	// 明度整体抬高、脏污压低：圆盘内部也能清楚读出砖缝与棋格，不再一片糊暗
+	vec3 col = stone_col.rgb * (0.94 + 0.10 * mott) * (0.96 + 0.06 * fine)
+		* (0.94 + 0.10 * bh) * (0.98 + 0.04 * slabm) * (0.96 + 0.06 * grain) * tint * 1.06;
 	// 板内斜向风化：每块板都有方向一致的轻渐变，打破整板平涂
-	col *= 0.96 + 0.07 * (gf.x * 0.65 + gf.y * 0.35);
+	col *= 0.97 + 0.05 * (gf.x * 0.65 + gf.y * 0.35);
 	// 逐块缺角
 	vec2 cellc = min(gf, 1.0 - gf);
 	float chip = (1.0 - smoothstep(0.02, 0.10, min(cellc.x, cellc.y)))
 		* step(0.78, h21(gi + vec2(9.0, 2.0)));
-	col = mix(col, joint_col.rgb * 0.85, chip * 0.75);
+	col = mix(col, joint_col.rgb * 0.85, chip * 0.45);
 	// 逐块裂纹：每块走向不同，只裂在板心一段，不连到四角
 	float crack_mask = step(0.80, h21(gi + vec2(5.0, 11.0)));
 	vec2 cd = gf - 0.5;
@@ -5713,43 +5714,48 @@ void fragment() {
 	float cdist = abs(cd.x * sin(cang) - cd.y * cos(cang) + (bh2 - 0.5) * 0.20);
 	float clen = 1.0 - smoothstep(0.26, 0.48, max(abs(cd.x), abs(cd.y)));
 	float crack = (1.0 - smoothstep(0.0, 0.020, cdist)) * crack_mask * clen;
-	col = mix(col, joint_col.rgb * 0.55, crack * 0.68);
+	col = mix(col, joint_col.rgb * 0.55, crack * 0.40);
 	// 第二道发丝细裂：更细更短，增加板面碎感
 	float cang2 = bh2 * 3.1 + 1.15;
 	float cdist2 = abs(cd.x * sin(cang2) - cd.y * cos(cang2) + (bh - 0.5) * 0.26);
 	float crack2 = (1.0 - smoothstep(0.0, 0.009, cdist2))
 		* step(0.66, h21(gi + vec2(23.0, 3.0)))
 		* (1.0 - smoothstep(0.30, 0.46, max(abs(cd.x), abs(cd.y))));
-	col = mix(col, joint_col.rgb * 0.62, crack2 * 0.50);
-	// 细灰缝：浅灰而非宽黑缝
-	col = mix(joint_col.rgb * 1.55, col, slab_cell);
+	col = mix(col, joint_col.rgb * 0.62, crack2 * 0.30);
+	// 砖缝：明确宽度的凹槽 + 内缘受光边，近处能看出石块厚度；整体只作次级细线
+	float edge_d = min(min(gf.x, 1.0 - gf.x), min(gf.y, 1.0 - gf.y));
+	float jw = max(0.018, max(fwidth(gf.x), fwidth(gf.y)) * 1.2);
+	float jline = 1.0 - smoothstep(jw * 0.45, jw, edge_d);
+	float jlip = smoothstep(jw, jw + 0.010, edge_d) * (1.0 - smoothstep(jw + 0.010, jw + 0.026, edge_d));
+	col = mix(col, joint_col.rgb * 0.75, jline * 0.92);
+	col = mix(col, stone_col.rgb * 1.14, jlip * 0.55);
 	// 同心刻纹：刻入石面的凹槽（槽内阴影 + 两侧受光唇边）
 	float rn = fbm(wpos.xz * 0.0016 + seed);
 	float rf = fract(r / ring_step + (rn - 0.5) * 0.030);
 	float gd = min(rf, 1.0 - rf);
-	float gw = 0.055;
+	float gw = 0.040;
 	float groove = 1.0 - smoothstep(gw * 0.40, gw, gd);
 	float lip = smoothstep(gw, gw + 0.010, gd) * (1.0 - smoothstep(gw + 0.010, gw + 0.026, gd));
-	col = mix(col, joint_col.rgb * 0.55, groove * 0.82);
-	col = mix(col, stone_col.rgb * 1.12, lip * 0.20);
-	// 放射缝降为次级细线：24 条，只轻微压暗
+	// 同心环槽与放射缝都压到很弱，避免和棋盘格线抢读
+	col = mix(col, joint_col.rgb * 0.55, groove * 0.32);
+	col = mix(col, stone_col.rgb * 1.12, lip * 0.14);
+	// 放射缝降为次级细线：只轻微压暗
 	float af = fract(ang * radial_seg / 6.2831853);
 	float seam = smoothstep(0.0, 0.007, af) * smoothstep(1.0, 0.993, af);
-	col = mix(col, joint_col.rgb * 1.35, (1.0 - seam) * 0.14);
+	col = mix(col, joint_col.rgb * 1.35, (1.0 - seam) * 0.07);
 	// 石板边缘磨损
 	col *= 1.0 - (1.0 - slab_cell) * 0.08;
-	// ---- 水：只做石材本身的轻微压暗 + 极淡透明，不引入第二套颜色 ----
-	// 低频底石色：去掉逐板色差、石缝和高频颗粒，水下不会浮出白噪点
-	vec3 wet_bed = stone_col.rgb * (0.70 + 0.20 * mott) * (0.98 + 0.03 * fine);
-	// 只带一丝冷调，不做成蓝水
-	wet_bed *= vec3(0.985, 0.995, 1.0);
-	col = mix(col, wet_bed, water * mix(0.35, 0.72, depth));
-	// 整体轻微压暗：水比干石低一档，但仍是同一块石头
-	col *= 1.0 - water * 0.11;
-	// 水渍浸润带：外沿只压暗一点，干湿柔和过渡
-	col *= 1.0 - edge_band * 0.10;
-	// 非水洼处的潮气：非常轻
-	col *= 1.0 - damp * 0.05;
+	// ---- 水：只保留少量、成组、极淡的水洼；棋盘中央一律保持干燥 ----
+	float center_clear = smoothstep(760.0, 1000.0, r);
+	float wet = water * center_clear;
+	vec3 wet_bed = stone_col.rgb * (0.90 + 0.08 * mott) * (0.98 + 0.03 * fine);
+	wet_bed *= vec3(0.99, 0.995, 1.0);
+	// 极淡：只低半档，砖缝在水下仍读得出来
+	col = mix(col, wet_bed, wet * min(depth, 0.30));
+	col *= 1.0 - wet * 0.05;
+	// 水渍浸润带：只在外侧、极轻
+	col *= 1.0 - edge_band * center_clear * 0.04;
+	col *= 1.0 - damp * 0.02;
 	// 广场外圈压暗：棋盘仍可读，前景与远侧台面退回暗部，远景成为画面最亮
 	float outer = smoothstep(1150.0, 1850.0, r);
 	col *= mix(1.0, outer_dark, outer);

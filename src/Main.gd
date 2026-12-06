@@ -1081,7 +1081,7 @@ func _ready() -> void:
 			return
 		if all_args.has("--close-column") or all_args.has("--close-deck") or all_args.has("--close-wide") \
 				or all_args.has("--close-far") or all_args.has("--close-rim") or all_args.has("--close-plinth") \
-				or all_args.has("--close-water"):
+				or all_args.has("--close-water") or all_args.has("--close-inner"):
 			# 验收特写：柱顶断口 / 台面符文与湿石 / 全局俯视核对
 			_shot_suppress_banner = true
 			_setup_showcase()
@@ -1122,6 +1122,13 @@ func _ready() -> void:
 				_shot_cam_look = Vector3(0.0, 0.0, 0.0)
 				_shot_cam_dist = 2600.0
 				_shot_cam_pitch = deg_to_rad(68.0)
+			elif all_args.has("--close-inner"):
+				# 圆盘内部地面特写：低角度俯视，看砖缝宽度、受光边与石块厚度
+				if hud != null:
+					hud.visible = false
+				_shot_cam_look = Vector3(420.0, 3.0, 140.0)
+				_shot_cam_dist = 760.0
+				_shot_cam_pitch = deg_to_rad(31.0)
 			else:
 				_shot_cam_look = Vector3(1540.5, 16.0, 306.4)
 				_shot_cam_dist = 430.0
