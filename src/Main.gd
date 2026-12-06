@@ -1094,9 +1094,11 @@ func _ready() -> void:
 			elif all_args.has("--close-rim"):
 				# 平台斜俯视：镜头压到近侧台沿外，三级退台、倒角与铺装同框
 				var rim_a := deg_to_rad(34.0)
-				_shot_cam_look = Vector3(cos(rim_a) * 1900.0, -10.0, sin(rim_a) * 1900.0)
-				_shot_cam_dist = 1150.0
-				_shot_cam_pitch = deg_to_rad(22.0)
+				if hud != null:
+					hud.visible = false
+				_shot_cam_look = Vector3(cos(rim_a) * 2120.0, -20.0, sin(rim_a) * 2120.0)
+				_shot_cam_dist = 820.0
+				_shot_cam_pitch = deg_to_rad(12.0)
 			elif all_args.has("--close-far"):
 				# 远景特写：几乎平视，台沿压在画面下缘，四层山脊与雾带占满画面
 				_shot_cam_look = Vector3(0.0, 620.0, 0.0)

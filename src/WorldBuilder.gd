@@ -5626,7 +5626,7 @@ uniform vec4 joint_col : source_color = vec4(0.040, 0.058, 0.072, 1.0);
 uniform float ring_step = 220.0;
 uniform float radial_seg = 64.0;
 uniform float seed = 0.0;
-uniform float outer_dark = 0.30;
+uniform float outer_dark = 0.82;
 uniform float emis = 0.0;
 varying vec3 wpos;
 
@@ -5916,7 +5916,7 @@ func _leiyu_rock(col: Color, rough: float, seed_v: float, disp: float, snow := 0
 
 ## 雷域广场材质：刻槽环距按台面半径自适应
 func _leiyu_paving_mat(deck: float, stone := Color("8DABB9"),
-		outer_dark := 0.30, emis := 0.04) -> ShaderMaterial:
+		outer_dark := 0.82, emis := 0.04) -> ShaderMaterial:
 	return _shader_mat(LEIYU_PAVING_CODE, {
 		"stone_col": stone,
 		"joint_col": Color("24343C"),
@@ -6017,7 +6017,7 @@ func _leiyu() -> void:
 		var sr := deck + 52.0 - float(si) * 14.0
 		var sy := rim_top - 1.0 - float(si) * 18.0
 		var step: MeshInstance3D = _cyl(sr, sr, 18.5,
-			Vector3(0, sy - 9.25, 0), rim_mat, 96)
+			Vector3(0, sy - 9.25, 0), terrace, 96)
 		step.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 注意：这里不再铺“台沿压边石”整块圆盘。它与棋盘铺装盘（y=1，顶面 y=2）
 	# 仅差 0.5 高度、且覆盖同一片 r<2034 区域，会产生严重的 z-fighting——
@@ -6029,8 +6029,7 @@ func _leiyu() -> void:
 	# 不再让 ash 台地顶面或低平大石块充当地面——从结构上消除“两套铺装”。
 	_no_shadow(_disc(3500.0 * g + 16.0, 2.0, apron2, terrace, 160))
 	_cyl(deck + 1320.0, deck + 1360.0, 12.0, Vector3(0, apron2 - 6.0, 0), ash, 96)
-	# 低矮路缘：两级裙边外沿各一圈
-	_no_shadow(_torus(deck + 742.0, deck + 762.0, Vector3(0, apron1 + 7.0, 0), basalt))
+	# 原来两级裙边外沿各有一圈玄武岩路缘（非铺装材质，会在同一环上造成另一套表现），已删除。
 	# 原来这里有一圈二级裙边外沿路缘；铺装已扩到台地顶缘，这圈石缘会横在铺装中间断开砖缝，
 	# 故移除，让台外地面保持连续网格。
 	# 台沿磨损高光：断续短条，亮段与暗段交错，去掉连续白线
@@ -6054,8 +6053,10 @@ func _leiyu() -> void:
 		chip.rotation.z = rng.randf_range(-0.30, 0.30)
 		chip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# 棋盘台面
-	_no_shadow(_disc(deck - 8.0, 2.0, 1.0, paving, 96))
-	_no_shadow(_torus(deck - 12.0, deck + 12.0, Vector3(0, 3.0, 0), basalt))
+	# 棋盘铺装盘：一直铺到最外缘（含台沿顶盖），与裙边/外圈地面同一材质实例、同一世界网格
+	_no_shadow(_disc(deck + 52.0, 2.0, 1.0, paving, 160))
+	# 碗口一圈窄砌石台沿：唯一保留的砌石，宽度收窄，只作边界
+	_no_shadow(_torus(deck + 44.0, deck + 58.0, Vector3(0, rim_top + 0.5, 0), rim_mat))
 	# 360° 地标均布：每 30° 一组断柱巨石，每 90° 一组主地标，每 180° 一座引雷塔
 	var cam_a := deg_to_rad(CAM_YAW)
 	for i in 12:
