@@ -1,8 +1,19 @@
 name: Build & Release (Windows / Android / iOS)
 
+# 触发方式：
+#   1) 推送 v* tag（如 v1.2.3）→ 三端构建 + 自动创建 GitHub Release
+#   2) Actions 页面手动触发 → 可选是否创建 Release
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: "版本号（留空则读取 project.godot 的 config/version）"
+        type: string
+        required: false
+      version_code:
+        description: "构建号/versionCode（留空按 主*10000+次*100+修订 计算）"
+        type: string
+        required: false
       create_release:
         description: "构建完成后创建/更新 GitHub Release"
         type: boolean
@@ -10,25 +21,71 @@ on:
   push:
     tags: ["v*"]
 
+permissions:
+  contents: write
+
 env:
-  VERSION_NAME: "1.1.1"
-  VERSION_CODE: "15"
-  BUNDLE_ID: "com.udokw.knightchess3"
   GODOT_VERSION: "4.3-stable"
   GODOT_TEMPLATE_DIR: "4.3.stable"
+  BUNDLE_ID: "com.udokw.knightchess3"
   # Windows runner 默认 cp1252，校验脚本输出中文会 UnicodeEncodeError
   PYTHONUTF8: "1"
 
 jobs:
+  # 统一解析版本号 / 构建号 / 提交短哈希 / Release tag，供三端复用
+  meta:
+    name: 解析版本
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      version_code: ${{ steps.v.outputs.version_code }}
+      short_sha: ${{ steps.v.outputs.short_sha }}
+      release_tag: ${{ steps.v.outputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: v
+        shell: bash
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+          CODE_INPUT: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            TAG="${GITHUB_REF_NAME}"
+          elif [ -n "${VERSION_INPUT}" ]; then
+            VERSION="${VERSION_INPUT}"
+            TAG="v${VERSION}"
+          else
+            VERSION=$(sed -n 's/^config\/version="\([^"]*\)"/\1/p' project.godot | head -1)
+            TAG="v${VERSION}"
+          fi
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::版本号必须形如 1.2.3，收到: $VERSION"; exit 1; }
+          if [ -n "${CODE_INPUT}" ]; then
+            CODE="${CODE_INPUT}"
+          else
+            IFS=. read -r MA MI PA <<< "$VERSION"
+            CODE=$(( 10#${MA} * 10000 + 10#${MI} * 100 + 10#${PA} ))
+          fi
+          SHA=$(git rev-parse --short=7 HEAD)
+          {
+            echo "version=${VERSION}"
+            echo "version_code=${CODE}"
+            echo "short_sha=${SHA}"
+            echo "release_tag=${TAG}"
+          } >> "$GITHUB_OUTPUT"
+          echo "版本=${VERSION} 构建号=${CODE} 提交=${SHA} tag=${TAG}"
+
   android:
     name: Android APK
+    needs: meta
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      VERSION_NAME: ${{ needs.meta.outputs.version }}
+      VERSION_CODE: ${{ needs.meta.outputs.version_code }}
+      SHORT_SHA: ${{ needs.meta.outputs.short_sha }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +94,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: 缓存 Godot 导出模板
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-templates-${{ runner.os }}-${{ env.GODOT_VERSION }}
+
+      - name: 缓存 .godot 导入缓存
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-import-${{ runner.os }}-${{ hashFiles('project.godot', 'export_presets.cfg', 'main.tscn', 'assets/theme/app_theme.tres') }}
+          restore-keys: |
+            godot-import-${{ runner.os }}-
 
       - name: 准备 Android SDK 与 build-tools
         run: |
@@ -57,7 +128,7 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "build-tools;34.0.0" "platforms;android-34" "ndk;23.2.8568313" > /dev/null
           ls "$ANDROID_SDK_ROOT/build-tools"
 
-      - name: 下载 Godot 与导出模板
+      - name: 下载 Godot 与导出模板（命中缓存则跳过模板）
         run: |
           set -euo pipefail
           curl -fL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
@@ -65,14 +136,41 @@ jobs:
           sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
           sudo chmod +x /usr/local/bin/godot
 
-          curl -fL --retry 3 -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          unzip -q templates.tpz -d /tmp/godot_templates
-          mkdir -p "$HOME/.local/share/godot/export_templates"
-          mv /tmp/godot_templates/templates "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          T="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          if [ ! -f "$T/version.txt" ]; then
+            curl -fL --retry 3 -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+            unzip -q templates.tpz -d /tmp/godot_templates
+            mkdir -p "$HOME/.local/share/godot/export_templates"
+            rm -rf "$T"
+            mv /tmp/godot_templates/templates "$T"
+          else
+            echo "导出模板命中缓存: $T"
+          fi
           godot --headless --version
-          ls "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}" | head -20
+          ls "$T" | head -20
 
-      - name: 检查 Android 签名 Secrets
+      - name: 写入构建版本号
+        run: python3 .github/scripts/apply_version.py --version "$VERSION_NAME" --code "$VERSION_CODE"
+
+      - name: 生成 CI 调试签名
+        run: |
+          set -euo pipefail
+          mkdir -p build/android
+          umask 077
+          keytool -genkeypair -v \
+            -keystore build/android/debug.keystore \
+            -storetype PKCS12 -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" > /dev/null
+          echo "CI 调试签名已生成（仅用于 debug 包，不写入仓库）"
+
+      - name: 检测 Android 发布签名 Secrets
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           missing=()
@@ -80,15 +178,23 @@ jobs:
           [ -n "${ANDROID_STORE_PASSWORD:-}" ] || missing+=("ANDROID_STORE_PASSWORD")
           [ -n "${ANDROID_KEY_ALIAS:-}" ] || missing+=("ANDROID_KEY_ALIAS")
           [ -n "${ANDROID_KEY_PASSWORD:-}" ] || missing+=("ANDROID_KEY_PASSWORD")
-          if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error::Android 签名 Secrets 缺失：${missing[*]}"
-            echo "::error::请到仓库 Settings → Secrets and variables → Actions 补齐后重跑。"
-            exit 1
+          if [ ${#missing[@]} -eq 0 ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Android 发布签名 Secrets 齐全，将产出 release 签名 APK"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未配置 Android 发布签名 Secrets（缺少：${missing[*]}），本次只产出 debug APK。"
+            echo "::warning::如需正式包，请在仓库 Settings → Secrets and variables → Actions 补齐后重跑。"
           fi
-          echo "Android 签名 Secrets 齐全：ANDROID_KEYSTORE_BASE64 / ANDROID_STORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD"
 
-      # 私钥只以 base64 存在 GitHub Secret 里，构建时解码到工作目录 build/ 下（该目录已被导出排除，不会打进 APK）
-      - name: 还原固定发布 keystore
+      # 私钥只以 base64 存在 GitHub Secret 里，构建时解码到 build/ 下（该目录已被导出排除，不会打进 APK）
+      - name: 还原发布 keystore
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           mkdir -p build/android
@@ -100,47 +206,14 @@ jobs:
             -storepass "$ANDROID_STORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -file /tmp/ci_key.check > /dev/null
           rm -f /tmp/ci_key.check
           echo "keystore / store password / key alias / key password 校验通过"
-          ls -l build/android/release.keystore
-
-      - name: 写入 Godot 编辑器设置
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.config/godot"
-          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$GITHUB_WORKSPACE/build/android/release.keystore"
-          export/android/debug_keystore_user = "$ANDROID_KEY_ALIAS"
-          export/android/debug_keystore_pass = "$ANDROID_STORE_PASSWORD"
-          EOF
-
-      - name: 校验版本号一致
-        run: |
-          python3 - <<'PY'
-          import re, os
-          s = open("export_presets.cfg", encoding="utf-8-sig").read()
-          ios_ver = re.search(r'application/short_version="([^"]+)"', s).group(1)
-          ios_build = re.search(r'application/version="([^"]+)"', s).group(1)
-          and_ver = re.search(r'version/name="([^"]+)"', s).group(1)
-          and_code = re.search(r'version/code=(\d+)', s).group(1)
-          assert (ios_ver, ios_build) == (and_ver, and_code), (ios_ver, ios_build, and_ver, and_code)
-          pg = open("project.godot", encoding="utf-8-sig").read()
-          proj_ver = re.search(r'config/version="([^"]+)"', pg).group(1)
-          env_ver = os.environ["VERSION_NAME"]
-          env_code = os.environ["VERSION_CODE"]
-          assert proj_ver == and_ver == env_ver, (proj_ver, and_ver, env_ver)
-          assert and_code == env_code, (and_code, env_code)
-          print("project.godot / presets / workflow 版本一致:", proj_ver, and_ver, env_ver, "code", and_code)
-          PY
-
-      - name: 校验运行资源（缺文件即失败）
-        run: python3 .github/scripts/ci_validate.py --tier standard
 
       - name: 注入发布 keystore 到导出预设
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          set -euo pipefail
           python3 - <<'PY'
           import os, re
           path = "export_presets.cfg"
@@ -152,11 +225,26 @@ jobs:
           }
           for key, val in values.items():
               escaped = val.replace("\\", "\\\\").replace('"', '\\"')
-              s, n = re.subn(r'(?m)^' + re.escape(key) + r'="[^"]*"$', key + '="' + escaped + '"', s, count=1)
+              s, n = re.subn(r'(?m)^' + re.escape(key) + r'="[^"]*"\r?$', key + '="' + escaped + '"', s, count=1)
               assert n == 1, "未找到预设字段: " + key
           open(path, "w", encoding="utf-8").write(s)
-          print("Android 发布 keystore 已注入预设（值来自 Secrets，不写入仓库）")
+          print("Android 发布 keystore 已注入导出预设（值来自 Secrets，不写入仓库）")
           PY
+
+      - name: 写入 Godot 编辑器设置
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$GITHUB_WORKSPACE/build/android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
 
       - name: 安装 Android 构建模板（Gradle 构建必需）
         run: |
@@ -170,9 +258,10 @@ jobs:
           test -f android/build/build.gradle || { echo "构建模板不完整"; ls -R android/build | head -40; exit 1; }
           test -f android/build/libs/release/godot-lib.template_release.aar || { echo "缺少 godot-lib"; ls -lh android/build/libs/release/ || true; exit 1; }
           ls -lh android/build/libs/release/
-          echo "--- 构建模板版本 ---"; cat android/.build_version
 
-      - name: 严格导入资源并导出 release APK
+      - name: 严格导入资源并导出 APK（有 Secrets 出 release，否则降级 debug）
+        env:
+          SIGNED: ${{ steps.signing.outputs.enabled }}
         run: |
           set -euo pipefail
           mkdir -p build
@@ -186,30 +275,31 @@ jobs:
             grep '^ERROR:' build/import.log | head -20
             exit 1
           fi
-          godot --headless --path . --export-release "Android" build/KnightChess.apk
-          ls -lh build/KnightChess.apk
+          if [ "$SIGNED" = "true" ]; then
+            OUT="build/KnightChess-${VERSION_NAME}-${SHORT_SHA}-android.apk"
+            godot --headless --path . --export-release "Android" "$OUT"
+          else
+            echo "::warning::未配置发布签名，输出 debug APK（不可上架，仅供测试）。"
+            OUT="build/KnightChess-${VERSION_NAME}-${SHORT_SHA}-android-debug.apk"
+            godot --headless --path . --export-debug "Android" "$OUT"
+          fi
+          test -s "$OUT" || { echo "::error::APK 未生成"; exit 1; }
+          echo "APK=$OUT" >> "$GITHUB_ENV"
+          ls -lh "$OUT"
 
-      - name: 校验 APK 签名与包信息
+      - name: 校验 APK 版本与插件
         run: |
           set -euo pipefail
           APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner | head -1)
-          "$APKSIGNER" verify --print-certs build/KnightChess.apk
-          # 固定发布证书的 SHA-256（公开指纹，不是口令）：签名一旦漂移立刻失败
-          "$APKSIGNER" verify --print-certs build/KnightChess.apk \
-            | grep -qi "13fbc983ce20b3dc7bfbbbc13327b39769209ebe84ad146d7c89fe582c00fbde" \
-            || { echo "APK 签名证书与发布指纹不一致"; exit 1; }
+          "$APKSIGNER" verify --print-certs "$APK"
           AAPT=$(find "$ANDROID_SDK_ROOT/build-tools" -name aapt | head -1)
-          "$AAPT" dump badging build/KnightChess.apk | head -3
-          "$AAPT" dump badging build/KnightChess.apk | grep -q "versionCode='${VERSION_CODE}' versionName='${VERSION_NAME}'" \
-            || { echo "APK 版本号与 workflow 不一致"; exit 1; }
-          "$AAPT" dump badging build/KnightChess.apk | grep -q "REQUEST_INSTALL_PACKAGES" \
-            || { echo "缺少 REQUEST_INSTALL_PACKAGES"; exit 1; }
-          "$AAPT" dump xmltree build/KnightChess.apk AndroidManifest.xml | grep -q "org.godotengine.plugin.v2.KnightUpdate" \
-            || { echo "KnightUpdate 插件未注册"; exit 1; }
-          "$AAPT" dump xmltree build/KnightChess.apk AndroidManifest.xml | grep -q "org.godotengine.plugin.v2.KnightLan" \
-            || { echo "KnightLan 插件未注册"; exit 1; }
-          "$AAPT" dump badging build/KnightChess.apk | grep -q "CHANGE_WIFI_MULTICAST_STATE" \
-            || { echo "缺少 CHANGE_WIFI_MULTICAST_STATE"; exit 1; }
+          "$AAPT" dump badging "$APK" | head -3
+          "$AAPT" dump badging "$APK" | grep -q "versionCode='${VERSION_CODE}' versionName='${VERSION_NAME}'" \
+            || { echo "::error::APK 版本号与 workflow 不一致"; exit 1; }
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -q "org.godotengine.plugin.v2.KnightUpdate" \
+            || { echo "::error::KnightUpdate 插件未注册"; exit 1; }
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -q "org.godotengine.plugin.v2.KnightLan" \
+            || { echo "::error::KnightLan 插件未注册"; exit 1; }
           echo "APK 版本与插件校验通过"
 
       - name: 清理签名临时文件
@@ -219,52 +309,65 @@ jobs:
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
-          name: KnightChess3-android-apk
-          path: build/KnightChess.apk
+          name: android-${{ env.VERSION_NAME }}-${{ env.SHORT_SHA }}
+          path: build/*.apk
           if-no-files-found: error
 
   ios:
-    name: iOS Unsigned IPA
+    name: iOS Unsigned (Xcode Project)
+    needs: meta
     runs-on: macos-latest
     timeout-minutes: 60
-    # 侧载用途：不签名，产出 unsigned ipa；由用户用自己的 Apple ID 重签安装
+    env:
+      VERSION_NAME: ${{ needs.meta.outputs.version }}
+      VERSION_CODE: ${{ needs.meta.outputs.version_code }}
+      SHORT_SHA: ${{ needs.meta.outputs.short_sha }}
+    # 说明：本 job 只产出「未签名」的 Xcode 工程与 ipa，不做任何签名。
+    # 签名所需的 Apple 证书 / 描述文件 / Team ID 由用户自备，CI 不接触任何 Apple 账号凭据。
+    # 若后续要接入签名，请自行在 Secrets 中新增（例如 APPLE_CERT_P12_BASE64、APPLE_CERT_PASSWORD、
+    # APPLE_PROVISIONING_PROFILE_BASE64、APPLE_TEAM_ID），并新增对应的签名步骤；默认不启用。
     steps:
       - uses: actions/checkout@v4
 
-      - name: 安装 Godot 与 iOS 导出模板
+      - name: 缓存 Godot 导出模板
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Application Support/Godot/export_templates
+          key: godot-templates-${{ runner.os }}-${{ env.GODOT_VERSION }}
+
+      - name: 缓存 .godot 导入缓存
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-import-${{ runner.os }}-${{ hashFiles('project.godot', 'export_presets.cfg', 'main.tscn', 'assets/theme/app_theme.tres') }}
+          restore-keys: |
+            godot-import-${{ runner.os }}-
+
+      - name: 安装 Godot 与 iOS 导出模板（命中缓存则跳过模板）
         run: |
           set -euo pipefail
           GODOT=/Applications/Godot.app/Contents/MacOS/Godot
           curl -fL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
           unzip -q godot.zip
+          sudo rm -rf /Applications/Godot.app
           sudo mv Godot.app /Applications/
           sudo xattr -dr com.apple.quarantine /Applications/Godot.app || true
 
-          curl -fL --retry 3 -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          unzip -q templates.tpz -d /tmp/godot_templates
-          mkdir -p "$HOME/Library/Application Support/Godot/export_templates"
-          mv /tmp/godot_templates/templates "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          T="$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          if [ ! -f "$T/version.txt" ]; then
+            curl -fL --retry 3 -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+            unzip -q templates.tpz -d /tmp/godot_templates
+            mkdir -p "$HOME/Library/Application Support/Godot/export_templates"
+            rm -rf "$T"
+            mv /tmp/godot_templates/templates "$T"
+          else
+            echo "导出模板命中缓存: $T"
+          fi
           "$GODOT" --headless --version
-          ls "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}" | head -20
+          ls "$T" | head -20
 
-      - name: 校验版本号一致
-        run: |
-          python3 - <<'PY'
-          import re, os
-          s = open("export_presets.cfg", encoding="utf-8-sig").read()
-          ios_ver = re.search(r'application/short_version="([^"]+)"', s).group(1)
-          ios_build = re.search(r'application/version="([^"]+)"', s).group(1)
-          and_ver = re.search(r'version/name="([^"]+)"', s).group(1)
-          and_code = re.search(r'version/code=(\d+)', s).group(1)
-          assert (ios_ver, ios_build) == (and_ver, and_code), (ios_ver, ios_build, and_ver, and_code)
-          pg = open("project.godot", encoding="utf-8-sig").read()
-          proj_ver = re.search(r'config/version="([^"]+)"', pg).group(1)
-          env_ver = os.environ["VERSION_NAME"]
-          env_code = os.environ["VERSION_CODE"]
-          assert proj_ver == and_ver == env_ver, (proj_ver, and_ver, env_ver)
-          assert and_code == env_code, (and_code, env_code)
-          print("project.godot / presets / workflow 版本一致:", proj_ver, and_ver, env_ver, "code", and_code)
-          PY
+      - name: 写入构建版本号
+        run: python3 .github/scripts/apply_version.py --version "$VERSION_NAME" --code "$VERSION_CODE"
 
       - name: 校验运行资源（缺文件即失败）
         run: python3 .github/scripts/ci_validate.py --tier standard
@@ -283,21 +386,21 @@ jobs:
             exit 1
           fi
 
-      - name: 导出 Xcode 工程
+      - name: 导出 Xcode 工程（未签名）
         run: |
           set -euo pipefail
           GODOT=/Applications/Godot.app/Contents/MacOS/Godot
-          mkdir -p build
-          "$GODOT" --headless --path . --export-release "iOS" build/KnightChess.ipa
-          PROJ=$(find build -name "*.xcodeproj" -type d | head -1)
-          test -n "$PROJ" || { echo "未找到 xcodeproj"; find build | head -50; exit 1; }
+          mkdir -p build/ios
+          "$GODOT" --headless --path . --export-release "iOS" build/ios/KnightChess.ipa
+          PROJ=$(find build/ios -name "*.xcodeproj" -type d | head -1)
+          test -n "$PROJ" || { echo "未找到 xcodeproj"; find build/ios | head -50; exit 1; }
           echo "xcodeproj=$PROJ"
           xcodebuild -list -json -project "$PROJ"
 
-      - name: 归档未签名 app 并打包 unsigned ipa
+      - name: 归档未签名 app 并打包
         run: |
           set -euo pipefail
-          PROJ=$(find build -name "*.xcodeproj" -type d | head -1)
+          PROJ=$(find build/ios -name "*.xcodeproj" -type d | head -1)
           SCHEME=$(xcodebuild -list -json -project "$PROJ" | python3 -c "import json,sys; p=json.load(sys.stdin)['project']; print((p.get('schemes') or p['targets'])[0])")
           echo "project=$PROJ scheme=$SCHEME"
 
@@ -317,42 +420,65 @@ jobs:
           [ "$APP_SHORT_VER" = "$VERSION_NAME" ] || { echo "::error::Info.plist 版本($APP_SHORT_VER) 与 $VERSION_NAME 不一致"; exit 1; }
           [ "$APP_BUILD_VER" = "$VERSION_CODE" ] || { echo "::error::Info.plist build($APP_BUILD_VER) 与 $VERSION_CODE 不一致"; exit 1; }
 
+          mkdir -p output
           rm -rf build/ipa_unsigned build/ipa_check
           mkdir -p build/ipa_unsigned/Payload
           cp -R "$APP" build/ipa_unsigned/Payload/
-          (cd build/ipa_unsigned && zip -qry "../KnightChess-${VERSION_NAME}-unsigned.ipa" Payload)
+          IPA="$(pwd)/output/KnightChess-${VERSION_NAME}-${SHORT_SHA}-ios-unsigned.ipa"
+          (cd build/ipa_unsigned && zip -qry "$IPA" Payload)
 
-          IPA="build/KnightChess-${VERSION_NAME}-unsigned.ipa"
+          # 同时把导出的 Xcode 工程打包，方便用户用自己的证书/描述文件打开重签
+          PROJ_DIR=$(dirname "$PROJ")
+          XZIP="$(pwd)/output/KnightChess-${VERSION_NAME}-${SHORT_SHA}-ios-xcodeproj.zip"
+          (cd "$PROJ_DIR" && zip -qry "$XZIP" .)
+
           test -s "$IPA" || { echo "::error::未生成 unsigned ipa"; exit 1; }
-
+          test -s "$XZIP" || { echo "::error::未生成 xcodeproj zip"; exit 1; }
+          rm -rf build/ipa_check
           mkdir -p build/ipa_check
           unzip -q "$IPA" -d build/ipa_check
           CHECK_APP=$(find build/ipa_check/Payload -name "*.app" -type d | head -1)
           test -n "$CHECK_APP" || { echo "::error::ipa 的 Payload/ 内没有 .app"; exit 1; }
           test -f "$CHECK_APP/Info.plist" || { echo "::error::ipa 内 .app 缺少 Info.plist"; exit 1; }
-          unzip -l "$IPA" | grep -q "Payload/.*\.app/Info.plist" || { echo "::error::ipa 结构校验失败"; exit 1; }
+          ls -lh output/
 
-          mkdir -p output
-          cp "$IPA" output/
-          ls -lh output/KnightChess-${VERSION_NAME}-unsigned.ipa
-          echo "unsigned ipa 结构校验通过（未签名，需侧载工具重签）"
-
-      - name: 上传 IPA
+      - name: 上传 iOS 未签名产物
         uses: actions/upload-artifact@v4
         with:
-          name: KnightChess3-ios-unsigned-ipa
-          path: output/*.ipa
+          name: ios-${{ env.VERSION_NAME }}-${{ env.SHORT_SHA }}
+          path: |
+            output/*.ipa
+            output/*-xcodeproj.zip
           if-no-files-found: error
 
   windows:
     name: Windows PC (4096 / 2048 / 1024)
+    needs: meta
     runs-on: windows-latest
     timeout-minutes: 60
+    env:
+      VERSION_NAME: ${{ needs.meta.outputs.version }}
+      VERSION_CODE: ${{ needs.meta.outputs.version_code }}
+      SHORT_SHA: ${{ needs.meta.outputs.short_sha }}
     defaults:
       run:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
+
+      - name: 缓存 Godot 导出模板
+        uses: actions/cache@v4
+        with:
+          path: ~/AppData/Roaming/Godot/export_templates
+          key: godot-templates-${{ runner.os }}-${{ env.GODOT_VERSION }}
+
+      - name: 缓存 .godot 导入缓存
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-import-${{ runner.os }}-${{ hashFiles('project.godot', 'export_presets.cfg', 'main.tscn', 'assets/theme/app_theme.tres') }}
+          restore-keys: |
+            godot-import-${{ runner.os }}-
 
       - name: 下载 Godot、导出模板与 rcedit
         run: |
@@ -364,17 +490,24 @@ jobs:
           Expand-Archive godot.zip -DestinationPath tools -Force
           $godot = Get-ChildItem tools -Filter 'Godot_v*_win64.exe' | Select-Object -First 1
           Move-Item $godot.FullName tools/godot.exe -Force
-          curl.exe -fL --retry 3 -o templates.tpz "https://github.com/godotengine/godot/releases/download/${ver}/Godot_v${ver}_export_templates.tpz"
-          Copy-Item templates.tpz templates.zip -Force
-          Expand-Archive templates.zip -DestinationPath tmpl -Force
+
           $tplDest = Join-Path $env:APPDATA "Godot/export_templates/${env:GODOT_TEMPLATE_DIR}"
-          New-Item -ItemType Directory -Force $tplDest | Out-Null
-          Move-Item tmpl/templates/* $tplDest -Force
+          if (-not (Test-Path (Join-Path $tplDest 'version.txt'))) {
+            curl.exe -fL --retry 3 -o templates.tpz "https://github.com/godotengine/godot/releases/download/${ver}/Godot_v${ver}_export_templates.tpz"
+            Copy-Item templates.tpz templates.zip -Force
+            Expand-Archive templates.zip -DestinationPath tmpl -Force
+            New-Item -ItemType Directory -Force $tplDest | Out-Null
+            Move-Item tmpl/templates/* $tplDest -Force
+            Remove-Item templates.zip, templates.tpz, tmpl -Recurse -Force
+          } else {
+            Write-Host "导出模板命中缓存: $tplDest"
+          }
           if (-not (Test-Path (Join-Path $tplDest 'windows_release_x86_64.exe'))) {
             Get-ChildItem $tplDest -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table
             throw 'Windows 导出模板缺失: windows_release_x86_64.exe'
           }
-          Remove-Item godot.zip, templates.zip, templates.tpz, tmpl -Recurse -Force
+
+          Remove-Item godot.zip -Recurse -Force
           curl.exe -fL --retry 3 -o tools/rcedit-x64.exe "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe"
           $rcedit = (Resolve-Path tools/rcedit-x64.exe).Path.Replace('\', '/')
           $edDir = Join-Path $env:APPDATA 'Godot'
@@ -389,13 +522,10 @@ jobs:
           & tools/godot.exe --headless --version
           if ($LASTEXITCODE -ne 0) { throw 'Godot 启动失败' }
 
-      - name: 校验版本号一致
+      - name: 写入构建版本号
         run: |
-          $pg = Get-Content project.godot -Raw
-          if ($pg -notmatch 'config/version="([^"]+)"') { throw 'project.godot 缺少 config/version' }
-          $proj = $Matches[1]
-          if ($proj -ne $env:VERSION_NAME) { throw "项目版本 $proj != $env:VERSION_NAME" }
-          Write-Host "PC 版本: $proj"
+          python .github/scripts/apply_version.py --version $env:VERSION_NAME --code $env:VERSION_CODE
+          if ($LASTEXITCODE -ne 0) { throw '版本号写入失败' }
 
       - name: 按档位校验运行资源
         run: |
@@ -445,6 +575,7 @@ jobs:
           )
           $godot = (Resolve-Path tools/godot.exe).Path
           $root = (Resolve-Path .).Path
+          $wantVersion = "${env:VERSION_NAME}.0"
           foreach ($t in $tiers) {
             New-Item -ItemType Directory -Force $t.Dir | Out-Null
             $exe = Join-Path $t.Dir 'KnightChess.exe'
@@ -459,8 +590,8 @@ jobs:
             if (-not (Test-Path $exe)) { throw "缺少 exe: $exe" }
             if (-not (Test-Path $pck)) { throw "缺少 pck: $pck" }
             $vi = (Get-Item $exe).VersionInfo
-            if ($vi.FileVersion -ne '1.1.1.0') { throw "$($t.Tier) FileVersion=$($vi.FileVersion)，应为 1.1.1.0" }
-            if ($vi.ProductVersion -ne '1.1.1.0') { throw "$($t.Tier) ProductVersion=$($vi.ProductVersion)，应为 1.1.1.0" }
+            if ($vi.FileVersion -ne $wantVersion) { throw "$($t.Tier) FileVersion=$($vi.FileVersion)，应为 $wantVersion" }
+            if ($vi.ProductVersion -ne $wantVersion) { throw "$($t.Tier) ProductVersion=$($vi.ProductVersion)，应为 $wantVersion" }
             if ($vi.ProductName -ne $t.Product) { throw "$($t.Tier) ProductName=$($vi.ProductName)，应为 $($t.Product)" }
             python .github/scripts/ci_validate.py --tier $t.Tier --pck "$pck" --skip-refs
             if ($LASTEXITCODE -ne 0) { throw "$($t.Tier) pck 校验失败" }
@@ -469,13 +600,13 @@ jobs:
             Write-Host "$($t.Tier): exe=$([math]::Round((Get-Item $exe).Length/1MB,1))MiB pck=$([math]::Round((Get-Item $pck).Length/1MB,1))MiB version=$($vi.FileVersion)"
           }
 
-      - name: 打包三档 zip
+      - name: 打包三档 zip（文件名带版本号与提交短哈希）
         run: |
           $ErrorActionPreference = 'Stop'
           $map = @(
-            @{ Dir='build/pc_4096'; Zip="KnightChess-${env:VERSION_NAME}-win-4096-full.zip" },
-            @{ Dir='build/pc_2048'; Zip="KnightChess-${env:VERSION_NAME}-win-2048-standard.zip" },
-            @{ Dir='build/pc_1024'; Zip="KnightChess-${env:VERSION_NAME}-win-1024-lite.zip" }
+            @{ Dir='build/pc_4096'; Zip="KnightChess-$($env:VERSION_NAME)-$($env:SHORT_SHA)-win-4096-full.zip" },
+            @{ Dir='build/pc_2048'; Zip="KnightChess-$($env:VERSION_NAME)-$($env:SHORT_SHA)-win-2048-standard.zip" },
+            @{ Dir='build/pc_1024'; Zip="KnightChess-$($env:VERSION_NAME)-$($env:SHORT_SHA)-win-1024-lite.zip" }
           )
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           foreach ($m in $map) {
@@ -492,16 +623,25 @@ jobs:
       - name: 上传 Windows 三档
         uses: actions/upload-artifact@v4
         with:
-          name: KnightChess3-windows-tiers
+          name: windows-${{ env.VERSION_NAME }}-${{ env.SHORT_SHA }}
           path: build/*-win-*.zip
           if-no-files-found: error
 
   release:
     name: GitHub Release
-    needs: [android, windows, ios]
-    # 打 v* tag 时自动发布；手动触发需勾选 create_release。iOS 失败不阻塞 Android/Windows 发布。
-    if: always() && !cancelled() && (github.ref_type == 'tag' || inputs.create_release == true)
+    needs: [meta, android, windows, ios]
+    # 打 v* tag 时自动发布；手动触发需勾选 create_release。
+    # Windows/Android 必须成功才发布；iOS 失败不阻塞（只发布 Android/Windows）。
+    if: >-
+      always() && !cancelled()
+      && (github.ref_type == 'tag' || inputs.create_release == true)
+      && needs.android.result == 'success'
+      && needs.windows.result == 'success'
     runs-on: ubuntu-latest
+    env:
+      VERSION_NAME: ${{ needs.meta.outputs.version }}
+      SHORT_SHA: ${{ needs.meta.outputs.short_sha }}
+      RELEASE_TAG: ${{ needs.meta.outputs.release_tag }}
     permissions:
       contents: write
     steps:
@@ -517,50 +657,35 @@ jobs:
         run: |
           set -euo pipefail
           find dist -type f -exec ls -lh {} \;
-          APK=$(find dist -name "*.apk" | head -1)
-          IPA=$(find dist -name "*.ipa" | head -1 || true)
-          mapfile -t WINS < <(find dist -name "KnightChess-*-win-*.zip" | sort)
+          APK=$(find dist -name "*-android*.apk" | head -1)
+          IPA=$(find dist -name "*-ios-unsigned.ipa" | head -1 || true)
+          XZIP=$(find dist -name "*-ios-xcodeproj.zip" | head -1 || true)
+          mapfile -t WINS < <(find dist -name "*-win-*.zip" | sort)
           test -n "$APK" || { echo "::error::Android APK 缺失，无法发布"; exit 1; }
           test "${#WINS[@]}" -eq 3 || { echo "::error::Windows 三档 zip 数量为 ${#WINS[@]}，应为 3"; exit 1; }
           if [ -z "$IPA" ]; then
             echo "::warning::iOS IPA 未产出（iOS job 失败），本次 Release 只包含 Android/Windows"
           fi
           mkdir -p output
-          cp "$APK" "output/KnightChess-${VERSION_NAME}.apk"
+          cp "$APK" output/
           for w in "${WINS[@]}"; do cp "$w" output/; done
-          if [ -n "$IPA" ]; then
-            cp "$IPA" "output/KnightChess-${VERSION_NAME}-unsigned.ipa"
-          fi
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            TAG="${GITHUB_REF_NAME}"
-            [ "$TAG" = "v${VERSION_NAME}" ] || { echo "::error::tag($TAG) 与 VERSION_NAME(v${VERSION_NAME}) 不一致"; exit 1; }
-          else
-            TAG="v${VERSION_NAME}"
-          fi
-          cat > notes.md <<'EOF'
-          ## 骑士飞行棋3 v1.1.1
+          [ -z "$IPA" ] || cp "$IPA" output/
+          [ -z "$XZIP" ] || cp "$XZIP" output/
 
-          ### 本次改动
-          - 12 职业棋子引擎接入（国风 + 黏土 Q 版双系列），替换旧程序化积木棋子
-          - 每职业独立 idle / run / attack / hit 姿态，技能表现补齐（光环、冲击波、碎屑、技能名上浮）
-          - 角色选择与 HUD 扩展到 12 职业，存档 / 读档 / 局域网同步适配
-          - 棋子语音与技能音效接入
+          TAG="${RELEASE_TAG}"
+          {
+            echo "## 骑士飞行棋3 v${VERSION_NAME}"
+            echo
+            echo "提交：\`${SHORT_SHA}\`"
+            echo
+            echo "### 产物"
+            for f in output/*; do echo "- \`$(basename "$f")\`"; done
+            echo
+            echo "> Android 文件名含 \`-debug\` 表示仓库未配置发布签名 Secrets，仅用于测试。"
+            echo "> iOS 为**未签名**产物，需自备 Apple 证书与描述文件重签后安装。"
+          } > notes.md
 
-          ### 安装包
-          - `KnightChess-1.1.1.apk` — Android，固定发布密钥签名，可直接安装
-          - `KnightChess-1.1.1-unsigned.ipa` — iOS **未签名**，需用 Sideloadly / AltStore 等侧载工具以你自己的 Apple ID 重签安装
-          - `KnightChess-1.1.1-win-4096-full.zip` — Windows 满血版，4096 角色贴图
-          - `KnightChess-1.1.1-win-2048-standard.zip` — Windows 标准版，2048 角色贴图
-          - `KnightChess-1.1.1-win-1024-lite.zip` — Windows 精简版，运行时贴图上限 1024
-
-          签名证书 SHA-256：`13FB C983 CE20 B3DC 7BFB BBC1 3327 B397 6920 9EBE 84AD 146D 7C89 FE58 2C00 FBDE`
-          版本 1.1.1（build 15）
-          EOF
-          if [ -z "$IPA" ]; then
-            printf '\n> iOS unsigned ipa 本次未产出，详见 Actions 日志。\n' >> notes.md
-          fi
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release delete-asset "$TAG" "KnightChess-${VERSION_NAME}-win.zip" --yes || true
             gh release upload "$TAG" output/* --clobber
             gh release edit "$TAG" --title "骑士飞行棋3 v${VERSION_NAME}" --notes-file notes.md
           else

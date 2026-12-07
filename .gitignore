@@ -2,6 +2,16 @@
 .godot/
 # 构建产物
 build/
+# 临时/中间产物（不入库，避免污染 CI 检出与仓库体积）
+_staging/
+_asset_backup/
+.screenshots/
+screenshots/
+shots/
+.trae/
+.trae-html-share-packages/
+tmp_*.gd
+*.tmp
 # Android Gradle 构建缓存
 android/build/.gradle/
 android/build/app/build/
